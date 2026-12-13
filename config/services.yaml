@@ -25,12 +25,8 @@ services:
   # makes classes in src/ available to be used as services
   # this creates a service per class whose id is the fully-qualified class name
   #
-  # Chaque bounded context ajoute ici ses exclusions, sur le modele de service_identity :
-  #   - '../src/Application/<Contexte>/ReadModel/'
-  #   - '../src/Application/<Contexte>/UseCase/*/*/*Command.php'
-  #   - '../src/Application/<Contexte>/UseCase/*/*/*Query.php'
-  #   - '../src/Presentation/<Contexte>/ApiResource/'
-  #   - '../src/Presentation/<Contexte>/Dto/'
+  # Chaque bounded context ajoute ici ses exclusions : read models, messages CQRS, ressources et
+  # entrees API ne sont pas des services.
   App\:
     resource: "../src/"
     exclude:
@@ -38,12 +34,29 @@ services:
       - '../src/Infrastructure/Persistence/Doctrine/**/*Entity.php'
       - '../src/Domain/'
       - '../src/Infrastructure/Symfony/DataFixtures/'
+      # Guestbook
+      - '../src/Application/Guestbook/ReadModel/'
+      - '../src/Application/Guestbook/UseCase/*/*/*Command.php'
+      - '../src/Application/Guestbook/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Guestbook/ApiResource/'
+      - '../src/Presentation/Guestbook/Dto/'
 
   App\Application\Shared\CQRS\Command\CommandBusInterface:
     alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus
 
   App\Application\Shared\CQRS\Query\QueryBusInterface:
     alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus
+
+when@dev:
+  services:
+    _defaults:
+      autowire: true
+      autoconfigure: true
+
+    # Enregistrees uniquement en dev : elles dependent de `fakerphp/faker`, dependance de dev, et
+    # n'existent que pour peupler une base locale (`make fixtures`).
+    App\Infrastructure\Symfony\DataFixtures\dev\:
+      resource: '../src/Infrastructure/Symfony/DataFixtures/dev/'
 
 when@test:
   services:
@@ -53,13 +66,3 @@ when@test:
       alias: lexik_jwt_authentication.encoder
       public: true
 
-    # Tant qu'aucun Processor ni Provider ne les injecte, le conteneur retire ces deux alias, et
-    # `MessengerHandlerRegistrationTest` ne pourrait plus verifier quels adaptateurs les portent.
-    # Redondant des le premier bounded context, sans effet hors test.
-    App\Application\Shared\CQRS\Command\CommandBusInterface:
-      alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus
-      public: true
-
-    App\Application\Shared\CQRS\Query\QueryBusInterface:
-      alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus
-      public: true

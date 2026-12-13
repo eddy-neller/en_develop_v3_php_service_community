@@ -7,7 +7,6 @@ use Rector\CodeQuality\Rector\Class_\InlineConstructorDefaultToPropertyRector;
 use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodingStyle\Rector\Catch_\CatchExceptionNameMatchingTypeRector;
 use Rector\Config\RectorConfig;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPublicMethodParameterRector;
 use Rector\DeadCode\Rector\FunctionLike\NarrowWideUnionReturnTypeRector;
 use Rector\Doctrine\Set\DoctrineSetList;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
@@ -54,11 +53,5 @@ return static function (RectorConfig $rectorConfig): void {
         WithCallbackIdenticalToStandaloneAssertsRector::class,
         NarrowWideUnionReturnTypeRector::class,
         PreferPHPUnitThisCallRector::class,
-        // Squelette : `forEvent()` n'a encore aucun bras de `match`, donc `$event` y parait inutilise
-        // et Rector retirerait le parametre, cassant `CacheInvalidationMiddleware`. A retirer avec
-        // le premier bounded context branche dans `DomainEventCacheTags`.
-        RemoveUnusedPublicMethodParameterRector::class => [
-            __DIR__ . '/src/Infrastructure/Adapter/Cache/DomainEventCacheTags.php',
-        ],
     ]);
 };

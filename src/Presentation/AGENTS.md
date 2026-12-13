@@ -177,10 +177,10 @@ blocage n°1) : sans elle, un fichier écrit par `app` n'est pas servi par `ngin
 
 ## Tests Presentation
 
-Suites : `pres.state.shared` ; API (exécutables si la stack Docker tourne, cf. `AGENTS.md` racine) : `api.health`, `api.jwt`.
+Suites : `pres.state.guestbook`, `pres.state.shared` ; API (exécutables si la stack Docker tourne, cf. `AGENTS.md` racine) : `api.guestbook`, `api.health`, `api.jwt`.
 
-- `tests/Presentation/Api/BaseTest.php` n'existe pas encore : le premier contexte qui écrit des tests API l'apporte, sur le modèle de celui du shop (tokens forgés avec la paire de test, pas de login). Ensuite, ne jamais le modifier pour faire passer un test API spécifique : ce helper est transverse.
-- `api.jwt` vise une sonde `ROLE_ADMIN` déclarée en test seulement (`tests/Presentation/Api/Shared/Probe/`, `config/routes/test_probe.yaml`) : le squelette n'a aucune ressource protégée. Quand une ressource métier en offrira une, la viser et supprimer la sonde.
+- `tests/Presentation/Api/BaseTest.php` est repris du shop, sur Doctrine ORM : tokens forgés avec la paire de test (`test.jwt_encoder`, pas de login), utilisateurs `user_admin`, `user_moder`, `user_member`, `user_member_1`. Pas de remise à zéro de la base : DAMA annule chaque test. Ne jamais le modifier pour faire passer un test API spécifique : ce helper est transverse.
+- `api.jwt` vise le `DELETE` d'une signature, réservé à `ROLE_MODERATEUR` : chaque cas est tranché avant le Processor, sans toucher la base.
 - Tests API : ne pas utiliser `ApiTestCase::findIriBy()` pour résoudre l'IRI d'une fixture quand les `ApiResource` Presentation sont séparées des entités Doctrine (`stateOptions: entityClass`). API Platform reçoit alors l'entité Doctrine, qui n'est pas une ressource exposée, et peut générer une IRI Skolem (`/.well-known/genid/...`). Résoudre l'entité avec `getInstance(...)`, asserter son type, puis construire l'IRI attendue depuis la route API réelle (`self::URL_API_OPE . '/' . $entity->getId()->toString()`). `findIriByHttp()` reste réservé aux cas où la valeur recherchée dépend réellement du rendu HTTP, notamment les champs traduits.
 
 ### Conventions de test (à suivre pour tout nouveau test)

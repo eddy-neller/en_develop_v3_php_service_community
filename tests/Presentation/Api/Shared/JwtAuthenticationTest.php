@@ -11,18 +11,17 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Validation du JWT par le firewall, sur une route protegee.
- *
- * Le squelette n'expose encore aucune ressource protegee : la cible est une sonde `ROLE_ADMIN`
- * declaree en environnement de test seulement (`Probe/AdminProbeController`). Elle ne touche
- * aucune base. D'ou l'absence de `BaseTest` et de fixtures, comme pour `HealthTest`.
+ * Validation du JWT par le firewall, sur une route protegee : le retrait d'une signature du livre
+ * d'or, reserve a `ROLE_MODERATEUR`. Chaque cas est tranche par le firewall ou par `security`,
+ * avant le Processor : aucun ne touche la base, d'ou l'absence de `BaseTest` et de donnees,
+ * comme pour `HealthTest`.
  *
  * Le cas `ROLE_USER` -> 403 est le temoin : il prouve que les tokens forges ici sont acceptes, donc
  * que chaque 401 tient au defaut injecte, et non a un token que le test aurait mal fabrique.
  */
 final class JwtAuthenticationTest extends ApiTestCase
 {
-    private const string PROTECTED_ROUTE = '/api/community/_test/admin-probe';
+    private const string PROTECTED_ROUTE = '/api/community/signatures/550e8400-e29b-41d4-a716-446655440000';
 
     protected static ?bool $alwaysBootKernel = true;
 
@@ -121,7 +120,7 @@ final class JwtAuthenticationTest extends ApiTestCase
             $options['auth_bearer'] = $token();
         }
 
-        $client->request('GET', self::PROTECTED_ROUTE, $options);
+        $client->request('DELETE', self::PROTECTED_ROUTE, $options);
     }
 
     /**

@@ -34,8 +34,9 @@
 | `TransactionalInterface` | `DoctrineTransactional` |
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
 
-Squelette : aucun Port métier encore. Chaque bounded context ajoute ici les siens
-(`<Contexte>RepositoryInterface` → `Doctrine<Contexte>Repository`, …).
+| `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
+
+Chaque bounded context ajoute ici les siens (`<Contexte>RepositoryInterface` → `Doctrine<Contexte>Repository`, …).
 
 > **Règle** : interface dans `src/Application/…/Port`, implémentation + dépendances framework dans `src/Infrastructure/...`, **binding dans `config/services.yaml`**.
 
@@ -326,12 +327,26 @@ services:
 
 ## Fixtures
 
-- Chaque nouvelle feature persistée doit livrer ses fixtures `test` dans `src/Infrastructure/Symfony/DataFixtures/test/<Contexte>/`.
+Un seul jeu, `dev`, sous `Symfony/DataFixtures/dev/<Contexte>/` (livre d'or : 70 signatures). C'est la
+seule source de données du service : rien n'est repris de la base de l'ancienne API.
+
+- `make fixtures` **purge la base dev**, puis vide le cache des queries (`cache.tag`) : une fixture
+  écrit sans passer par le bus, aucun Domain Event ne purge donc les listes déjà en cache.
+  `make install` et `make reinstall` l'appellent.
+- Enregistrées sous `when@dev` uniquement (`config/services.yaml`) : elles dépendent de
+  `fakerphp/faker`, dépendance de dev. Les déclarer inconditionnellement casserait la compilation du
+  conteneur après un `composer install --no-dev`.
+- **Une fixture écrit des entités Doctrine, pas des agrégats** : elle court-circuite les Value Objects
+  et doit donc respecter elle-même les bornes du Domain (en citant leurs constantes, ex.
+  `SignatureAuthor::MAX_LENGTH`).
+- **Il n'existe pas de fixtures `test`**, comme dans le shop : chaque test API pose son propre jeu par
+  un seeder (`tests/Presentation/Api/<Contexte>/<Ressource>TestDataSeeder.php`) qui passe par les
+  repositories, et DAMA l'annule à la fin du test. Pas de `doctrine:fixtures:load -e test` à jouer.
 - Ajouter des fixtures `dev` uniquement si elles servent un parcours métier réaliste ou l'UX de développement ; ne pas préremplir un état qui doit naturellement démarrer vide (ex. panier utilisateur).
 - Les fixtures d'une feature déclarent leurs dépendances via `DependentFixtureInterface` et réutilisent les références des fixtures amont (`CustomerFixtures`, `ProductFixtures`, etc.) au lieu de requêter une donnée arbitraire.
-- Les fixtures `test` doivent être déterministes : références nommées, volumes limités, données stables pour les tests API/infra.
+- Un seeder de test est déterministe : identifiants nommés en constantes, volumes limités, dates fixes.
 - Ajouter des références (`addReference`) aux entités seedées si une feature aval doit composer ses propres données.
-- Toute fixture doit appartenir au bon groupe Doctrine Fixtures (`dev` ou `test`) via `FixtureGroupInterface`.
+- Toute fixture déclare le groupe `dev` via `FixtureGroupInterface`.
 
 ---
 
@@ -363,4 +378,4 @@ Deux périmètres, jamais mélangés :
 - [ ] Aucun code Infra ne dépend de `src/Presentation/`.
 - [ ] Tous les bindings Ports → Implémentations sont dans `config/services.yaml`.
 - [ ] Index/contraintes déclarés dans l'entité (`#[ORM\Index]`/`#[ORM\UniqueConstraint]`), nommés `…Idx`/`…Uniq`, identiques à la migration, sans diff `schema:update`.
-- [ ] Toute nouvelle feature persistée fournit ses fixtures `test`, et ses fixtures `dev` seulement si elles sont utiles au parcours métier local.
+- [ ] Toute nouvelle feature persistée fournit ses fixtures `dev` si elles servent le parcours métier local, et un seeder pour ses tests API.

@@ -36,12 +36,13 @@ le contrat d'identity ne transporte pas (« aucune donnée personnelle sur le bu
 ### Ordre de migration
 
 Du module le plus petit et le moins couplé au plus lourd ; chaque module = domaine + cas d'usage +
-reprise des données MySQL + bascule du front + retrait dans l'ancienne API.
+fixtures + bascule du front + retrait dans l'ancienne API. Aucune reprise des données de l'ancienne
+API : les données viennent des fixtures.
 
 | Étape | Module(s) | Ce qu'il introduit |
 |---|---|---|
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
-| 1 | Guestbook | premier contexte, première route Kong `/api/community` |
+| 1 | Guestbook (en cours) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio | traductions, uploads (décision S3, `ARCHITECTURE.md` blocage n°1) |
 | 3 | Member | consommation des faits d'identity : file SQS, inbox, réseau `bus` |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
@@ -273,8 +274,7 @@ Lancer la suite correspondante **avant chaque livraison** si le périmètre est 
 correspondances suivantes ne s'en déduisent pas :
 
 - `src/Presentation/Shared/Controller` (`GET /health`) → `api.health` ;
-- validation du JWT par le firewall → `api.jwt`, sur une sonde déclarée en test seulement
-  (`tests/Presentation/Api/Shared/Probe/`) ;
+- validation du JWT par le firewall → `api.jwt`, sur le `DELETE` d'une signature (`ROLE_MODERATEUR`) ;
 - schéma de la base (migrations) → `infra.persist`, qui couvre l'inbox `processed_domain_event`, **et**
   `infra.symfony.messenger.event`, qui écrit dans l'outbox.
 
@@ -283,30 +283,23 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|
+| `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
+| `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
+| `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
-| `infra.persist` | `tests/Infrastructure/Integration/Persistence` | **oui** |
+| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`) | **oui** |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
 | `infra.symfony.messenger.event` | `tests/Infrastructure/Unit/Symfony/Messenger/Event`, `tests/Infrastructure/Integration/Symfony/Messenger/Event` | **oui** |
 | `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |
 | `infra.symfony.messenger.transport` | `tests/Infrastructure/Unit/Symfony/Messenger/Transport`, `tests/Infrastructure/Integration/Symfony/Messenger/Transport` | non |
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
+| `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
+| `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
 | `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
 | `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |
-
-### Garde-fous du squelette, à retirer avec le premier contexte
-
-Tant qu'aucun bounded context n'existe, quelques réglages évitent des faux rouges. Chacun dit quand
-il disparaît :
-
-- `phpstan.dist.neon` : `trait.unused` ignoré pour `DomainEventTrait` et
-  `CollectionParameterNormalizerTrait` — PHPStan signalera l'ignore devenu inutile ;
-- `rector.php` : `RemoveUnusedPublicMethodParameterRector` ignoré pour `DomainEventCacheTags` ;
-- `HandlerConventionTest` : `expectNotToPerformAssertions()` quand aucun Command/Query n'existe ;
-- `config/services.yaml` (`when@test`) : alias publics des deux bus CQRS ;
-- `MessengerHandlerRegistrationTest::busProvider()` : compteurs de handlers à 0.
 
 Règles :
 
@@ -321,7 +314,7 @@ Règles :
   suivi du suffixe `_test` de `doctrine.yaml` — et exige `make up` + `make install`.
   Une suite à « non » ne doit jamais en dépendre ; `api.health`, qui boote le noyau sans hériter de
   `BaseTest`, en est l'exemple.
-- **Un fichier `*Test.php` abstrait** (le futur `BaseTest`) n'appartient à aucune suite, et c'est normal.
+- **Un fichier `*Test.php` abstrait** (`BaseTest`) n'appartient à aucune suite, et c'est normal.
 
 Vérification — aucun fichier de test hors suite, stack démarrée :
 
@@ -329,7 +322,7 @@ Vérification — aucun fichier de test hors suite, stack démarrée :
 docker compose exec -T app vendor/bin/phpunit --list-test-files \
   | grep -oE 'tests/.*Test\.php' | sort -u > /tmp/phpunit_listed.txt
 find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
-# ne doit rien sortir (puis seulement BaseTest.php, abstraite, quand elle existera)
+# ne doit sortir que tests/Presentation/Api/BaseTest.php, abstraite
 ```
 
 - Les suites API (`api.*`) sont exécutables dès que la stack Docker tourne et que la DB de test

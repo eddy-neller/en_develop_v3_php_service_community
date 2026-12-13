@@ -18,14 +18,23 @@
     </php>
 
     <testsuites>
+        <testsuite name="appli.guestbook">
+            <directory>tests/Application/Unit/Guestbook</directory>
+        </testsuite>
         <testsuite name="appli.shared">
             <directory>tests/Application/Unit/Shared</directory>
         </testsuite>
 
+        <testsuite name="domain.guestbook">
+            <directory>tests/Domain/Guestbook/Unit</directory>
+        </testsuite>
         <testsuite name="domain.shared">
             <directory>tests/Domain/SharedKernel/Unit</directory>
         </testsuite>
 
+        <testsuite name="infra.adapter.cache">
+            <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>
+        </testsuite>
         <testsuite name="infra.api_platform">
             <directory>tests/Infrastructure/Unit/ApiPlatform</directory>
             <directory>tests/Infrastructure/Integration/ApiPlatform</directory>
@@ -52,10 +61,16 @@
             <directory>tests/Infrastructure/Unit/Symfony/Security</directory>
         </testsuite>
 
+        <testsuite name="pres.state.guestbook">
+            <directory>tests/Presentation/Unit/State/Guestbook</directory>
+        </testsuite>
         <testsuite name="pres.state.shared">
             <directory>tests/Presentation/Unit/State/Shared</directory>
         </testsuite>
 
+        <testsuite name="api.guestbook">
+            <directory>tests/Presentation/Api/Guestbook</directory>
+        </testsuite>
         <testsuite name="api.health">
             <file>tests/Presentation/Api/Shared/HealthTest.php</file>
         </testsuite>

@@ -9,9 +9,8 @@ valider avec la clé publique de l'émetteur.
 
 ## État
 
-Squelette (étape 0) : stack Docker, CQRS (Messenger), outbox des Domain Events, validation JWT,
-`GET /health`. Aucun bounded context encore — le premier sera **Guestbook**. Ordre de migration et
-décisions : [`AGENTS.md`](AGENTS.md).
+Étape 1 en cours : **Guestbook** (livre d'or), sous `/api/community/signatures`. Ordre de migration
+et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

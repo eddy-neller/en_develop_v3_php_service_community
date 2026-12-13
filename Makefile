@@ -66,6 +66,7 @@ install:
 	@echo "$(YELLOW)** Manage DEV database **$(RESET)"
 	@$(APP) sh -c "bin/console doctrine:database:create --if-not-exists && \
 		bin/console doctrine:migrations:migrate --no-interaction"
+	@make fixtures
 	@echo "$(YELLOW)** Manage TEST database **$(RESET)"
 	@$(APP) sh -c "bin/console doctrine:database:create -e test --if-not-exists && \
 		bin/console doctrine:migrations:migrate -e test --no-interaction"
@@ -113,11 +114,22 @@ reinstall:
 	@$(APP) sh -c "bin/console doctrine:database:drop --force --if-exists && \
 		bin/console doctrine:database:create --if-not-exists && \
 		bin/console doctrine:migrations:migrate --no-interaction"
+	@make fixtures
 	@echo "$(YELLOW)** Manage TEST database **$(RESET)"
 	@$(APP) sh -c "bin/console doctrine:database:drop -e test --force --if-exists && \
 		bin/console doctrine:database:create -e test --if-not-exists && \
 		bin/console doctrine:migrations:migrate -e test --no-interaction"
 	@echo "$(GREEN)** Re-installation completed!!! **$(RESET)"
+
+## Charge les donnees de developpement (livre d'or). Purge la base dev au passage, d'ou le
+## groupe `dev`, jamais joue ailleurs : les tests posent leur propre jeu (src/Infrastructure/AGENTS.md).
+## Les fixtures ecrivent sans passer par le bus : aucun evenement ne purge le cache des queries,
+## qu'il faut donc vider, sinon l'API sert encore l'etat d'avant.
+.PHONY: fixtures
+fixtures: ## Charge les fixtures de dev (purge la base dev et le cache des queries)
+	@$(APP) sh -c "bin/console doctrine:fixtures:load --no-interaction --group=dev && \
+		bin/console cache:pool:clear cache.tag"
+	@echo "$(GREEN)** Fixtures de developpement chargees **$(RESET)"
 
 ## Execute bin/console dans le container app (Ex: make console c="debug:router")
 .PHONY: console

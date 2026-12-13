@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Adapter\Cache;
 
+use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
 
 /**
@@ -16,7 +17,7 @@ use App\Domain\SharedKernel\Event\DomainEventInterface;
  *
  * Le typage porte sur le marqueur de contexte (`<Contexte>DomainEventInterface`), jamais sur les
  * événements un à un : sans lui, l'oubli d'un événement ne se verrait qu'à la lecture périmée.
- * Aucun contexte n'est encore branché : chaque bounded context ajoute son bras au `match`.
+ * Chaque bounded context ajoute son bras au `match`.
  */
 final readonly class DomainEventCacheTags
 {
@@ -26,6 +27,9 @@ final readonly class DomainEventCacheTags
     public function forEvent(DomainEventInterface $event): array
     {
         return match (true) {
+            // Une signature figure dans sa vue et dans toutes les pages de la liste : tout fait du
+            // livre d'or purge le tag que portent les deux (`DisplaySignatureQuery::CACHE_TAG`).
+            $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],
             default => [],
         };
     }

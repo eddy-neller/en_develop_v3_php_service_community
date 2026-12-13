@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
+
+use App\Domain\Guestbook\Event\SignatureDeletedEvent;
+use App\Domain\Guestbook\Event\SignatureModeratedEvent;
+use App\Domain\Guestbook\Event\SignaturePostedEvent;
+use App\Domain\Guestbook\ValueObject\SignatureId;
+use App\Domain\SharedKernel\Event\DomainEventInterface;
+use App\Infrastructure\Adapter\Cache\DomainEventCacheTags;
+use App\Tests\Domain\SharedKernel\Unit\Event\FakeDomainEvent;
+use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class DomainEventCacheTagsTest extends TestCase
+{
+    public static function provideGuestbookEvents(): iterable
+    {
+        $id = SignatureId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $now = new DateTimeImmutable('2026-12-13 12:00:00');
+
+        yield 'posted' => [new SignaturePostedEvent($id, $now)];
+        yield 'moderated' => [new SignatureModeratedEvent($id, $now)];
+        yield 'deleted' => [new SignatureDeletedEvent($id, $now)];
+    }
+
+    /**
+     * Le tag doit rester celui que posent les deux queries du livre d'or
+     * (`DisplaySignatureQuery::CACHE_TAG`) : sans quoi une signature modifiée resterait servie
+     * périmée jusqu'à l'expiration du cache.
+     */
+    #[DataProvider('provideGuestbookEvents')]
+    public function testEveryGuestbookEventPurgesTheSignatureQueries(DomainEventInterface $event): void
+    {
+        $this->assertSame(['guestbook-signatures'], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public function testAnEventOutsideAnyContextPurgesNothing(): void
+    {
+        $this->assertSame([], new DomainEventCacheTags()->forEvent(new FakeDomainEvent()));
+    }
+}

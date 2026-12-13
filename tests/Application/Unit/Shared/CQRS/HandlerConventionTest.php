@@ -20,11 +20,6 @@ final class HandlerConventionTest extends TestCase
         $baseDir = dirname(__DIR__, 5) . '/src/Application';
         $commandFiles = $this->findFiles($baseDir, '/Command\\.php$/');
 
-        if ([] === $commandFiles) {
-            // Squelette : aucun cas d'usage encore. La garde disparait d'elle-meme des le premier.
-            $this->expectNotToPerformAssertions();
-        }
-
         foreach ($commandFiles as $file) {
             $commandClass = $this->classFromFile($file, $baseDir, 'App\\Application\\');
 
@@ -42,11 +37,6 @@ final class HandlerConventionTest extends TestCase
     {
         $baseDir = dirname(__DIR__, 5) . '/src/Application';
         $queryFiles = $this->findFiles($baseDir, '/Query\\.php$/');
-
-        if ([] === $queryFiles) {
-            // Squelette : aucun cas d'usage encore. La garde disparait d'elle-meme des le premier.
-            $this->expectNotToPerformAssertions();
-        }
 
         foreach ($queryFiles as $file) {
             $queryClass = $this->classFromFile($file, $baseDir, 'App\\Application\\');
@@ -66,11 +56,6 @@ final class HandlerConventionTest extends TestCase
         $baseDir = dirname(__DIR__, 5) . '/src/Application';
         $commandFiles = $this->findFiles($baseDir, '/Command\\.php$/');
 
-        if ([] === $commandFiles) {
-            // Squelette : aucun cas d'usage encore. La garde disparait d'elle-meme des le premier.
-            $this->expectNotToPerformAssertions();
-        }
-
         foreach ($commandFiles as $file) {
             $commandClass = $this->classFromFile($file, $baseDir, 'App\\Application\\');
             $testClass = $this->expectedTestClass($commandClass, 'Command');
@@ -86,11 +71,6 @@ final class HandlerConventionTest extends TestCase
     {
         $baseDir = dirname(__DIR__, 5) . '/src/Application';
         $queryFiles = $this->findFiles($baseDir, '/Query\\.php$/');
-
-        if ([] === $queryFiles) {
-            // Squelette : aucun cas d'usage encore. La garde disparait d'elle-meme des le premier.
-            $this->expectNotToPerformAssertions();
-        }
 
         foreach ($queryFiles as $file) {
             $queryClass = $this->classFromFile($file, $baseDir, 'App\\Application\\');
