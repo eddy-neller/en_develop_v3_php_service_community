@@ -1,0 +1,72 @@
+# Surcharges de DEVELOPPEMENT LOCAL uniquement.
+#
+# Compose charge ce fichier automatiquement ; une production ne le deploie pas. Tout
+# ce qui est ici doit donc etre inutile au fonctionnement du service : confort de
+# debogage, acces direct depuis l'hote, code monte a chaud.
+#
+# Les stockages (Postgres, Redis) ne sont publies que sur `127.0.0.1`. Publies sur toutes
+# les interfaces, ils seraient joignables depuis les conteneurs des autres services par la
+# passerelle du bridge Docker — ce qui contournerait l'isolation par la topologie
+# (back_php/AGENTS.md, regle 2) — et depuis le reseau local, sans authentification
+# serieuse. Seul `nginx`, point d'entree HTTP, reste publie partout.
+
+services:
+###> doctrine/doctrine-bundle ###
+  database:
+    ports:
+      - "127.0.0.1:${POSTGRES_EXPOSED_PORT:-20922}:5432"
+###< doctrine/doctrine-bundle ###
+
+  app:
+    # Composer et les outils reseau ne vivent que dans cette etape.
+    build:
+      target: dev
+    volumes:
+      # Code monte depuis l'hote : l'image `prod` embarque deja le code et ses
+      # dependances, ce montage ne sert qu'a voir ses modifications sans reconstruire.
+      - ./:/var/www:rw
+
+  # Le worker ne rejoint pas encore le reseau `en_shop_php_bus` : ce service ne consomme
+  # aucun evenement d'un autre service. Il le rejoindra avec l'etape Member (consommation
+  # des faits publics de service_identity), et lui seul — ni `app`, ni `nginx`, ni les bases.
+  worker:
+    build:
+      target: dev
+    volumes:
+      - ./:/var/www:rw
+
+  nginx:
+    ports:
+      - "${NGINX_EXPOSED_PORT:-20920}:80"
+    volumes:
+      - ./:/var/www:rw
+      - ./var/log/nginx:/var/log/nginx:cached
+    # `default` DOIT etre liste explicitement : declarer `networks:` sur un service
+    # remplace son rattachement implicite, et sans lui nginx perdrait l'acces a `app`
+    # (symptome : 502 de la passerelle, qui accuse le mauvais coupable).
+    networks:
+      default: {}
+      edge:
+        # Alias explicite, et NON negociable : Compose declare deja `nginx` comme
+        # alias sur chaque reseau rejoint — or toutes les stacks ont un service nomme
+        # `nginx`, donc `nginx` est ambigu sur le reseau partage. La passerelle vise
+        # cet alias-ci, qui est unique. C'est l'equivalent d'un Service Kubernetes,
+        # et il survit a la disparition des `container_name`.
+        aliases:
+          - service-community
+
+  redis:
+    ports:
+      - "127.0.0.1:${REDIS_EXPOSED_PORT:-20923}:6379"
+
+# Seul `nginx` rejoint le reseau de la passerelle. Postgres et Redis restent sur le
+# reseau par defaut de la stack : c'est ce qui garantit *par la topologie* qu'aucun
+# autre service ne peut joindre cette base.
+#
+# Reseau `external` : il doit exister avant `docker compose up`, sinon la stack
+# refuse de monter. C'est `make up` qui le cree (idempotent), pour que le service
+# continue de demarrer seul sans dependre de la passerelle.
+networks:
+  edge:
+    external: true
+    name: en_shop_php_edge

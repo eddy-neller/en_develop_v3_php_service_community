@@ -1,0 +1,413 @@
+# AGENTS.md
+
+> Guide pour humains **et** agents (Claude/Copilot/Cursor/LLM) : conventions transverses, architecture, workflow.
+> Objectif : code **lisible**, **testable**, **orienté métier**, API **robuste**.
+>
+> **Ne consigner ici que des règles transverses et des résumés.** Toute règle spécifique à une couche doit être écrite — en détail — dans le `AGENTS.md` de cette couche, jamais dans ce fichier.
+>
+> **Règles spécifiques à une couche** → fichier `AGENTS.md` du dossier correspondant (chargé à la demande) :
+> - [`src/Domain/AGENTS.md`](src/Domain/AGENTS.md) — DDD, agrégats, Value Objects, events, règles métier
+> - [`src/Application/AGENTS.md`](src/Application/AGENTS.md) — use cases, CQRS, Ports, handlers
+> - [`src/Infrastructure/AGENTS.md`](src/Infrastructure/AGENTS.md) — adapters, Doctrine, mappers, index
+> - [`src/Presentation/AGENTS.md`](src/Presentation/AGENTS.md) — API Platform, DTOs, State, sécurité
+
+---
+
+## Périmètre : les fonctionnalités communautaires
+
+Ce service accueille les fonctionnalités communautaires reprises de l'API `en_develop_v2` :
+livre d'or, portfolio, partenaires, contact, sondages, jukebox, galerie, actualités, messagerie,
+forum. **Pas les comptes** : ils restent dans [`../service_identity`](../service_identity), émetteur
+des JWT. Ne pas y réintroduire d'utilisateur, de mot de passe ni d'émission de token.
+
+### Ce que ce service sait des utilisateurs
+
+Uniquement ce que porte le JWT : `sub` (l'`userAccountId` d'identity) et `roles`. Un contenu écrit
+par un membre garde son `userAccountId`, jamais une relation vers un utilisateur. Ce que l'ancienne
+API stockait dans son `User` sans qu'identity l'ait repris (statistiques forum et messagerie,
+signature, userbar) appartient à ce service, dans un agrégat `Member` provisionné par les faits
+publics d'identity (`identity.user.registered`, `created_by_admin`, `deleted`) — sur le modèle du
+`Customer` de service_shop. **Aucun appel HTTP vers identity**, aucune lecture de sa base
+(`back_php/AGENTS.md`, règles 2 et 4).
+
+Décision ouverte, à trancher **avant Forum et News** : comment afficher le pseudo d'un auteur, que
+le contrat d'identity ne transporte pas (« aucune donnée personnelle sur le bus »).
+
+### Ordre de migration
+
+Du module le plus petit et le moins couplé au plus lourd ; chaque module = domaine + cas d'usage +
+reprise des données MySQL + bascule du front + retrait dans l'ancienne API.
+
+| Étape | Module(s) | Ce qu'il introduit |
+|---|---|---|
+| 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
+| 1 | Guestbook | premier contexte, première route Kong `/api/community` |
+| 2 | Portfolio | traductions, uploads (décision S3, `ARCHITECTURE.md` blocage n°1) |
+| 3 | Member | consommation des faits d'identity : file SQS, inbox, réseau `bus` |
+| 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
+| 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
+| 6 | News | premier affichage public d'auteurs |
+| 7 | Mailbox, Forum | échanges entre membres, statistiques |
+
+---
+
+## Stack & versions
+
+- **PHP** 8.4 (`declare(strict_types=1);` obligatoire dans tout fichier PHP)
+- **Symfony** 7.4 · **API Platform** 4.4 · **Doctrine ORM** 3 + Migrations · **PostgreSQL** 18
+- **Redis** 8 : cache de queries et verrous, dédié à ce service
+- **Tests** : PHPUnit + DAMA DoctrineTestBundle
+- **Qualité** : PHPStan (+ PHPat), PHP-CS-Fixer, Rector, PHPCS, PhpMD, GrumPHP
+- Ne pas introduire de dépendances imposant PHP < 8, Symfony < 7 ou API Platform < 4.
+- Utiliser les attributs PHP natifs (Doctrine mapping, API Platform Metadata, listeners/decorators Symfony).
+
+---
+
+## Commandes principales
+
+Utiliser **`make`** — **tout s'exécute dans le conteneur `app`** (`docker compose exec app`).
+Ne jamais lancer `composer`, `bin/console` ou `vendor/bin/*` directement sur l'hôte.
+
+```bash
+make install              # Build images, containers, vendors, clé publique JWT, init DB dev+test
+make reinstall            # Recrée les DB dev+test (migrations) sans rebuild
+make up / make down       # Docker up/down (down-hard pour prune images/volumes)
+make network              # Crée `en_shop_php_edge` si absent (idempotent, appelé par `up`)
+make jwt-public-key       # Copie la clé PUBLIQUE de ../service_identity (jamais la privée)
+make jwt-test-keys        # Renouvelle la paire de TEST versionnée (config/jwt/test/)
+make bash-app             # Shell dans le conteneur applicatif
+make console c="…"        # bin/console dans le conteneur
+make logs s=app           # Logs d'un service
+
+# Qualité
+make stan                 # PHPStan (porte aussi la règle de dépendance, PHPat)
+make phpcsfixer_dry       # PHP-CS-Fixer dry-run
+make phpcsfixer_fix       # PHP-CS-Fixer auto-fix
+make phpcs                # PHPCS
+make phpmd                # PhpMD
+make rector-dry / rector  # Rector dry-run / auto-fix
+
+# Tests
+make unit                         # Suite complète
+make unit-filter f=ClassNameTest  # Test ciblé
+make unit-suite s=<suite>         # Suite ciblée (voir table)
+make unit-coverage                # Coverage HTML dans coverage/
+```
+
+`make install` commence par `git f && git plr` : il suppose une branche suivie sur GitLab.
+
+### Les clés JWT
+
+Ce service **valide** les tokens, il n'en émet pas. Même règle que service_shop :
+
+- `config/jwt/public.pem` — clé **publique** de service_identity, copiée par `make jwt-public-key`.
+  Non versionnée. Un changement de clé chez l'émetteur impose de relancer la cible (écart connu,
+  `back_php/ARCHITECTURE.md`, « Vers JWKS »).
+- **Ne jamais copier `private.pem` ni `JWT_PASSPHRASE` ici.** Un service qui valide ne doit pas
+  pouvoir émettre.
+- `config/jwt/test/` — paire dédiée aux tests, **versionnée volontairement** : elle ne protège rien et
+  rend la suite reproductible sans que l'émetteur tourne. Sa clé privée n'est déclarée que sous
+  `when@test` (`config/packages/lexik_jwt_authentication.yaml`).
+- Un compte révoqué garde l'accès au plus `JWT_TTL` (900 s) : le claim `auth_version` est
+  volontairement ignoré, comme dans le shop (`service_shop/AGENTS.md`, « fenêtre de révocation »).
+
+### Topologie Docker
+
+```text
+front ──> gateway Kong :20800 ──> nginx (alias `service-community`) ──> app  (php-fpm:9000)
+          (back_php/gateway)      │                                     worker (Messenger)
+                                  │                                         │
+                                  └── réseau `en_shop_php_edge` ────────────┘
+                                                                        ├─ database (postgres)
+                                                                        └─ redis
+```
+
+Ports hôte : nginx **20920**, PostgreSQL 20922 et Redis 20923 (ces deux-là sur `127.0.0.1` seulement :
+publiés sur toutes les interfaces, les conteneurs des autres services les joindraient par la
+passerelle du bridge Docker, et la règle 2 ne tiendrait plus que par convention).
+
+Dans `.env`, les hôtes sont les **noms de services** (`database`, `redis`) avec leurs ports internes ;
+les variables `*_EXPOSED_PORT` ne servent qu'à publier les ports sur la machine hôte.
+
+Aucune route Kong ne vise encore ce service : la première (`/api/community`) arrive avec Guestbook,
+dans `gateway/kong/kong.yml` **et** le `vite.config.ts` des fronts (`back_php/AGENTS.md`).
+
+#### Une seule image, deux rôles
+
+`app` et `worker` sont **le même artefact**, distingué par la variable `SUPERVISOR_ROLE` que lit le
+`[include]` de `supervisor.conf` : `web` ne lance que php-fpm, `worker` ne lance que les
+consommateurs de l'outbox (`domain_events`). Pas de cron : répliqué, le worker exécuterait chaque
+tâche une fois par instance. **Ne pas séparer les Dockerfile** : un worker qui ne tourne pas sur le
+binaire testé est une classe de panne entière. Détail : [`docs/docker_compose_architecture.md`](docs/docker_compose_architecture.md).
+
+#### `docker-compose.yaml` décrit le workload, l'override décrit le poste de dev
+
+Le fichier de base ne contient que ce qui doit tourner partout. Ports publiés, bind mount du code,
+Xdebug et le rattachement au réseau de la passerelle vivent dans `docker-compose.override.yaml`.
+**Ne pas remettre de réglage de développement dans le fichier de base.**
+
+#### Le Dockerfile est multi-étages, et l'étape `prod` doit le rester
+
+`base` → `vendor` → `prod` / `dev` / `ci`. L'étape `prod` est la cible par défaut ; `dev` n'est
+sélectionnée que par l'override, `ci` que par `make ci-image` (image des jobs de `.gitlab-ci.yml`).
+
+- **Xdebug, `nano`, `telnet`, `ping` ne sont que dans `dev` ; Composer, dans `dev` et `ci`.** Xdebug
+  est un débogueur : coût à l'exécution sur chaque appel de fonction, et surface d'attaque.
+- **L'image de CI part de `base`, jamais d'un Dockerfile à part** : les tests tournent sur les
+  extensions PHP de l'image déployée. L'ancien `docker/ci/` en avait dérivé en silence (cron lancé à
+  chaque job, Xdebug actif, `php.ini` propre). Après toute modification de `base` : `make ci-image-push`.
+- **L'image `:ci` du registre vieillit seule, et c'est `composer install` qui le dit.** `base` part du
+  tag flottant `php:8.4-fpm`, mais l'image du registre n'est reconstruite qu'à la main. Or
+  `roave/security-advisories` est verrouillé en `dev-latest` : dès qu'une version de PHP sort pour une
+  faille, le job échoue sur « roave/security-advisories dev-latest conflicts with php … <8.4.27 »,
+  alors que tout passe en local, où la base a été retirée entre-temps. **Le lock n'y est pour rien,
+  ne pas y toucher** : `make ci-image` (qui tire la base avec `--pull`), vérifier la version de PHP
+  dans l'image, puis `make ci-image-push`. Vécu le 22/10/2026 dans service_identity : image en 8.4.25, 8.4.27 exigée.
+  L'image `prod` est dans le même cas : la reconstruire avec `--pull`.
+- L'étape `vendor` lance `composer install --no-dev` **dans l'image**. Avant, `vendor/` étant exclu
+  par `.dockerignore` et jamais installé, l'image ne contenait **aucune dépendance** : elle ne
+  pouvait démarrer que grâce au bind mount de développement. Le symptôme était nul en local et total
+  ailleurs.
+- `assets:install` y est lancé avec **`APP_ENV=prod`**, et ce n'est pas décoratif : `.env` est exclu
+  du contexte, donc sans lui le noyau démarre en `dev` et charge MakerBundle, que `--no-dev` vient de
+  ne pas installer. Le build échoue alors sur un « class not found » sans rapport apparent.
+
+#### Ni `container_name`, ni `fastcgi_pass` en dur sur `app` et `nginx`
+
+Docker refuse de répliquer un service portant un `container_name`. Il n'en reste que sur les
+singletons (`database`, `redis`).
+
+Le `fastcgi_pass` de nginx passe par une variable et le résolveur `127.0.0.11`. **Écrit en dur, le nom
+est résolu une seule fois au démarrage** : toutes les répliques sauf une restent à zéro requête, sans
+la moindre erreur. Mesuré dans service_identity : `151627 / 0 / 0` octets de logs avant correction, une répartition réelle
+après. Vérification :
+
+```bash
+docker compose up -d --scale app=3
+for c in $(docker compose ps -q app); do
+  printf "%-40s %s
+" "$(docker inspect --format '{{.Name}}' $c)" \
+    "$(docker logs $c 2>&1 | grep -c 'GET /index.php')"
+done
+```
+
+Compter des **lignes** d'access log, pas des octets : le volume dépend de l'état des caches, le nombre
+de requêtes non.
+
+#### Le réseau `en_shop_php_edge`
+
+Seul `nginx` le rejoint, sous l'**alias `service-community`** — que la passerelle visera. Un alias
+explicite est obligatoire : toutes les stacks ont un service nommé `nginx`, donc `nginx` y est ambigu.
+
+Postgres et Redis restent sur le réseau par défaut : c'est ce qui garantit **par la topologie**, et non
+par discipline, qu'aucun autre service ne joint cette base.
+
+Le réseau est `external` : c'est `make network` (idempotent, appelée par `make up`) qui le crée, pour
+que le service **démarre seul** sans dépendre de la passerelle.
+
+> Routage, cloisonnement et règles de la passerelle : `back_php/gateway/AGENTS.md`.
+> Vue d'ensemble de la pile PHP : `back_php/ARCHITECTURE.md`.
+
+---
+
+## Architecture (Clean Architecture + DDD)
+
+```text
+Presentation  →  Application  →  Domain
+                     ↓
+                  Ports (interfaces)
+                     ↑
+              Infrastructure (adapters)
+```
+
+### Règles d'or (dépendances)
+
+- **Domain** : PHP pur uniquement. Aucune dépendance vers Application/Infrastructure/Presentation ni framework (Symfony, Doctrine, API Platform, Ramsey).
+- **Application** : dépend de Domain + Ports. Jamais de Presentation/Infrastructure ni framework. **Orchestration uniquement, pas de logique métier.**
+- **Infrastructure** : implémente les Ports. Dépend de Domain + frameworks. Jamais de Presentation.
+- **Presentation** : expose l'API, parle à Application **uniquement via les Buses CQRS** + DTOs. Jamais d'accès direct aux repos/services Infrastructure ni aux implémentations concrètes des Ports.
+
+**Ces règles sont vérifiées, pas seulement écrites** : `tests/Architecture/DependencyRule.php`
+(PHPat, extension de PHPStan) les traduit en règles que `make stan` applique — donc GrumPHP à chaque
+commit et la CI. Une violation sort comme une erreur PHPStan `phpat.<règle>`. Changer une règle de
+dépendance, c'est changer **les deux** : le `AGENTS.md` de la couche et la méthode correspondante.
+Ne jamais faire taire une violation par un `ignoreErrors` sans l'écrire comme écart connu dans le
+`AGENTS.md` de la couche. Diagnostic et remèdes : skill `regle-dependance` (`back_php/.claude/skills/`).
+
+### CQRS — mantra transverse
+
+- Tout cas d'usage passe par `CommandBusInterface` (écritures) / `QueryBusInterface` (lectures).
+- **« Toujours via le Bus, jamais via le Handler »** : aucun code hors Application n'appelle `handle()`.
+- Découverte automatique par Messenger, avec convention obligatoire : `FooCommand` → `FooCommandHandler`, `BarQuery` → `BarQueryHandler`. Détails : [`src/Application/AGENTS.md`](src/Application/AGENTS.md).
+
+### Structure des dossiers
+
+```text
+src/Domain/         Cœur métier pur, par bounded context (Model/, ValueObject/, Event/, Exception/)
+src/Application/    Cas d'usage & orchestration (UseCase/Command|Query, Port/, Shared/CQRS)
+src/Infrastructure/ Adapters & implémentations (Persistence/, Service/, Notification/, Command/)
+src/Presentation/   Interface HTTP/API (ApiResource/, Dto/, State/, Presenter/, Security/, Validator/)
+tests/              Tests des couches, organisés de la même façon que le code source
+```
+
+---
+
+## Conventions de code
+
+- PSR-12 + conventions Symfony : indentation 4 espaces, 1 classe/fichier, types de retour explicites.
+- Nommage : Classes/interfaces `PascalCase` · Méthodes/propriétés/paramètres `camelCase` · Constantes `UPPER_SNAKE_CASE` · Clés d'env/config `SNAKE_CASE`.
+- Services `final` et `readonly` (handlers, providers, processors, adapters).
+- `mixed` uniquement aux frontières (`ProcessorInterface`, `ProviderInterface`).
+- Imports `use` explicites (pas de FQCN inline). Après un move/rename, vérifier et ajuster les `use` en haut de fichier.
+
+---
+
+## Tests — suites par périmètre
+
+**`phpunit.dist.xml` est la référence et doit décrire l'intégralité de `tests/`.** Un `phpunit.xml`
+local est gitignoré et peut le surcharger, mais une suite qui n'existerait que là-bas ne serait
+jouée nulle part en CI — et l'oubli passerait pour un run vert.
+
+Lancer la suite correspondante **avant chaque livraison** si le périmètre est touché
+(`make unit-suite s=...`). L'arborescence de `tests/` reflète celle de `src/` ; seules les
+correspondances suivantes ne s'en déduisent pas :
+
+- `src/Presentation/Shared/Controller` (`GET /health`) → `api.health` ;
+- validation du JWT par le firewall → `api.jwt`, sur une sonde déclarée en test seulement
+  (`tests/Presentation/Api/Shared/Probe/`) ;
+- schéma de la base (migrations) → `infra.persist`, qui couvre l'inbox `processed_domain_event`, **et**
+  `infra.symfony.messenger.event`, qui écrit dans l'outbox.
+
+Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>`,
+`pres.state.<contexte>`, `api.<contexte>`) dans `phpunit.dist.xml` **et** dans ce tableau.
+
+| Suite | Répertoire | Touche Postgres |
+|---|---|---|
+| `appli.shared` | `tests/Application/Unit/Shared` | non |
+| `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
+| `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
+| `infra.persist` | `tests/Infrastructure/Integration/Persistence` | **oui** |
+| `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
+| `infra.symfony.messenger.event` | `tests/Infrastructure/Unit/Symfony/Messenger/Event`, `tests/Infrastructure/Integration/Symfony/Messenger/Event` | **oui** |
+| `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |
+| `infra.symfony.messenger.transport` | `tests/Infrastructure/Unit/Symfony/Messenger/Transport`, `tests/Infrastructure/Integration/Symfony/Messenger/Transport` | non |
+| `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
+| `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
+| `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
+| `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |
+
+### Garde-fous du squelette, à retirer avec le premier contexte
+
+Tant qu'aucun bounded context n'existe, quelques réglages évitent des faux rouges. Chacun dit quand
+il disparaît :
+
+- `phpstan.dist.neon` : `trait.unused` ignoré pour `DomainEventTrait` et
+  `CollectionParameterNormalizerTrait` — PHPStan signalera l'ignore devenu inutile ;
+- `rector.php` : `RemoveUnusedPublicMethodParameterRector` ignoré pour `DomainEventCacheTags` ;
+- `HandlerConventionTest` : `expectNotToPerformAssertions()` quand aucun Command/Query n'existe ;
+- `config/services.yaml` (`when@test`) : alias publics des deux bus CQRS ;
+- `MessengerHandlerRegistrationTest::busProvider()` : compteurs de handlers à 0.
+
+Règles :
+
+- **Un test hors de toute suite n'est jamais joué**, même par `make unit` : PHPUnit ne découvre que
+  les répertoires et fichiers déclarés dans `<testsuites>`. Aucune erreur, aucun avertissement.
+- **Toute nouvelle suite est déclarée dans `phpunit.dist.xml` et dans ce tableau, dans le même
+  commit.** Même ordre dans les deux, pour qu'un écart saute aux yeux.
+- **Un renommage de suite se reporte partout où elle est citée** : ce tableau, les `AGENTS.md` de
+  couche, les commandes `make unit-suite s=…` documentées. Un nom obsolète fait échouer la commande
+  sans rien dire du test qu'elle était censée lancer.
+- **« Touche Postgres » = oui** : la suite écrit dans la base de test `app_test` — `POSTGRES_DB`
+  suivi du suffixe `_test` de `doctrine.yaml` — et exige `make up` + `make install`.
+  Une suite à « non » ne doit jamais en dépendre ; `api.health`, qui boote le noyau sans hériter de
+  `BaseTest`, en est l'exemple.
+- **Un fichier `*Test.php` abstrait** (le futur `BaseTest`) n'appartient à aucune suite, et c'est normal.
+
+Vérification — aucun fichier de test hors suite, stack démarrée :
+
+```bash
+docker compose exec -T app vendor/bin/phpunit --list-test-files \
+  | grep -oE 'tests/.*Test\.php' | sort -u > /tmp/phpunit_listed.txt
+find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
+# ne doit rien sortir (puis seulement BaseTest.php, abstraite, quand elle existera)
+```
+
+- Les suites API (`api.*`) sont exécutables dès que la stack Docker tourne et que la DB de test
+  est initialisée (`make up` + `make install`) : elles émettent de vraies requêtes HTTP in-process
+  contre `app_test`. Sans conteneurs ni DB de test, elles échouent en bloc — vérifier
+  `docker compose ps` avant d'en conclure quoi que ce soit.
+- **`Unit/` vs `Integration/`, sous la couche** : l'arborescence de `tests/` reproduit celle de `src/`,
+  et c'est **à l'intérieur** de chaque couche que la distinction se fait — `tests/Application/Unit/`,
+  `tests/Infrastructure/Unit/`, `tests/Infrastructure/Integration/`. Il n'existe pas de `tests/Unit/`
+  ni de `tests/Integration/` à la racine. Un test qui boote le kernel Symfony, touche la DB ou lit le
+  conteneur DI est un test d'**intégration** ; `Unit/` n'accueille que des
+  `PHPUnit\Framework\TestCase` sans kernel (doubles pour toutes les dépendances). Seule
+  `Infrastructure` a aujourd'hui un dossier `Integration/`.
+- Ne pas ajouter de tests dans les dossiers exclus de `phpunit.dist.xml` (`<exclude>`) ; placer un
+  nouveau test dans une suite existante, ou déclarer une nouvelle suite selon les règles ci-dessus.
+- DB de test dédiée, initialisée par `make install` — ne **jamais** réutiliser la DB de dev pour les tests.
+
+---
+
+## Git & PR workflow
+
+- Branches : `main` (stable), `feat/*`, `fix/*`, `chore/*`.
+- La branche `main` est protégée : avant tout commit local, créer et utiliser une branche
+  dédiée (`feat/*`, `fix/*` ou `chore/*`) adaptée au périmètre.
+- Commits : sujet impératif ≤ 70 chars (« Add … », « Fix … », « Refactor … »). Body pour contexte, breaking changes, décisions d'architecture.
+- Ne jamais committer de secrets (`.env`, `makefile.conf`, secrets CI). `.env.test` = valeurs par défaut test uniquement.
+- `.env` est l’unique configuration locale, ignorée par Git ; `.env.dist` est son modèle complet et versionné.
+- Si les ports/services Docker changent : mettre à jour **à la fois** `.env`, `.env.dist` ET `docker-compose*.yml`.
+
+---
+
+## Performance & observabilité
+
+- Collections toujours paginées.
+- Éviter N+1 (joins, fetch modes, DTO read model).
+- Cache Symfony si pertinent.
+- Logs structurés et corrélables (request ID si possible).
+
+---
+
+## Documentation
+
+- `README.md` : quickstart, env, commandes, architecture courte.
+- `docs/` : références techniques (`CQRS_messenger.md`, `domain_events.md`) et **audits** d'architecture datés, `docs/audits/AAAA-MM-JJ-architecture.md` (instantanés **non normatifs**, jamais réécrits — les règles font foi dans les `AGENTS.md` ; produits par le skill `audit-archi`, qui compare chaque audit au précédent).
+- `docs/config/` et `docs/src/` **reflètent l'arborescence du code** : la doc d'un fichier vit au
+  même chemin, avec l'extension `.md` — par exemple
+  [`docs/config/packages/messenger.md`](docs/config/packages/messenger.md), qui explique chaque
+  option de `config/packages/messenger.yaml` et pourquoi elle a cette valeur.
+
+---
+
+## Git et hygiene
+
+- Convention Git locale : pour committer, utiliser `git cm "<message>"`; pour pousser, utiliser `git ps && git f`.
+- GitLab est le seul dépôt distant. GitHub est alimenté par le miroir GitLab : ne jamais y pousser directement.
+
+---
+
+## Checklist architecture (transverse)
+
+- [ ] `make stan` vert : il porte la règle de dépendance (`tests/Architecture/DependencyRule.php`) —
+      Domain pur, Application sans framework, Infrastructure sans use case ni Presentation,
+      Presentation par les Buses seulement.
+- [ ] Chaque Port Application a son implémentation dans Infrastructure avec binding dans `config/services.yaml`.
+- [ ] `declare(strict_types=1);` dans tout nouveau fichier PHP.
+- [ ] `make stan` et `make phpcsfixer_dry` passent ; suite(s) de tests concernée(s) vertes.
+- [ ] Aucun réglage de développement (port publié, bind mount, Xdebug) dans `docker-compose.yaml` —
+      il décrit le workload ; l'override décrit le poste.
+- [ ] Ni Xdebug ni Composer dans l'étape `prod` du Dockerfile.
+- [ ] Aucun `container_name` sur `app`, `worker` ou `nginx` — ils doivent rester réplicables.
+- [ ] `app` et `worker` partagent la même image (ancre `&app_image`), jamais deux Dockerfile.
+- [ ] `nginx` joint `en_shop_php_edge` sous l'alias `service-community`, et **lui seul** y est rattaché.
+- [ ] `make up` fonctionne sans que la passerelle ait jamais tourné (le service démarre seul).
+- [ ] `session: false` dans `framework.yaml`, **y compris en test** : le service est sans état (JWT),
+      une session écrirait sur le disque local d'une seule réplique.
+
+- [ ] Seule la clé **publique** de l'émetteur dans `config/jwt/` (hors `test/`) ; jamais `private.pem`
+      ni `JWT_PASSPHRASE` hors de `when@test`.
+- [ ] Toute ressource API sous `routePrefix: '/community'`.
+
+> Checklists détaillées par couche : voir le `AGENTS.md` de chaque dossier.

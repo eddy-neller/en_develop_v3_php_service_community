@@ -1,0 +1,8 @@
+# Sonde protegee reservee a la suite de tests : cf. tests/Presentation/Api/Shared/Probe/.
+# Elle doit rester sous `when@test` — en dev ou en prod, la classe n'est meme pas chargee
+# (autoload-dev) et la route n'a aucune raison d'exister.
+when@test:
+    test_admin_probe:
+        path: /api/community/_test/admin-probe
+        controller: App\Tests\Presentation\Api\Shared\Probe\AdminProbeController
+        methods: [GET]

@@ -1,0 +1,36 @@
+api_platform:
+    title: "%env(APP_TITLE)%"
+    version: "%env(APP_VERSION)%"
+    show_webby: false
+    mapping:
+        paths:
+            - "%kernel.project_dir%/src/Presentation"
+    formats:
+        json: ["application/json"]
+    docs_formats:
+        html: ["text/html"]
+    error_formats:
+        json: ["application/json"]
+    defaults:
+        stateless: true
+        cache_headers:
+            max_age: 0
+            shared_max_age: 0
+            vary: ["Content-Type", "Authorization", "Origin"]
+            etag: true
+    # Résolution par is_a() : le 1er match dans l'ordre gagne → spécifiques, puis catégories, puis fallback.
+    exception_to_status:
+        # Catégories sémantiques du domaine (interfaces, chaque BC les implémente sur ses feuilles)
+        App\Domain\SharedKernel\Exception\InvalidArgumentInterface: 422
+        App\Domain\SharedKernel\Exception\ConflictInterface: 409
+        App\Domain\SharedKernel\Exception\EntityNotFoundInterface: 404
+        # Fallback : toute DomainException non catégorisée (inclut les bases par BC)
+        App\Domain\SharedKernel\Exception\DomainException: 400
+        # Erreurs de forme du corps, levées par le sérialiseur avant tout cas d'usage : 400, pas
+        # 422. Cette liste REMPLACE celle d'API Platform au lieu de la compléter : ces deux
+        # lignes en sont la copie. Sans elles, tout corps mal formé — JSON invalide, objet ou
+        # nombre à la place d'une chaîne — répondait 500. La
+        # 3e valeur par défaut, `Doctrine\ORM\OptimisticLockException: 409`, n'a pas d'objet
+        # ici : aucune entité ne porte `#[ORM\Version]`.
+        Symfony\Component\Serializer\Exception\ExceptionInterface: 400
+        ApiPlatform\Metadata\Exception\InvalidArgumentException: 400

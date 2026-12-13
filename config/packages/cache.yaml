@@ -1,0 +1,29 @@
+framework:
+    cache:
+        # Namespace stable des cles Symfony Cache, meme si le backend etait partage par erreur.
+        prefix_seed: en_shop_php_service_community
+
+        # The "app" cache stores to the filesystem by default.
+        # The data in this cache should persist between deploys.
+        # Other options include:
+
+        # Redis
+        app: cache.adapter.redis
+        default_redis_provider: '%env(REDIS_URL)%'
+
+        # APCu (not recommended with heavy random-write workloads as memory fragmentation can cause perf issues)
+        #app: cache.adapter.apcu
+
+        # Namespaced pools use the above "app" backend by default
+        pools:
+            cache.tag:
+                adapter: cache.adapter.redis_tag_aware
+
+when@test:
+    framework:
+        cache:
+            app: cache.adapter.array
+            pools:
+                cache.tag:
+                    adapter: cache.app
+                    tags: cache.app

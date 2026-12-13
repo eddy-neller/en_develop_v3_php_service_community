@@ -1,0 +1,33 @@
+parameters:
+    level: 6
+    paths:
+        - src/
+        - tests/
+    ignoreErrors:
+        - identifier: missingType.iterableValue
+        # Sans objet tant qu'aucun repository Doctrine n'existe : `reportUnmatched: false` evite
+        # d'avoir a le retirer puis le remettre avec le premier bounded context.
+        - identifier: missingType.generics
+          reportUnmatched: false
+        # Squelette : ces deux traits attendent le premier bounded context (agregat qui enregistre
+        # ses evenements, Provider de collection). Volontairement SANS `reportUnmatched: false` :
+        # des qu'un contexte les utilise, PHPStan signale l'ignore devenu inutile, et il faut le
+        # retirer.
+        - identifier: trait.unused
+          paths:
+              - src/Domain/SharedKernel/Event/DomainEventTrait.php
+              - src/Presentation/Shared/State/CollectionParameterNormalizerTrait.php
+    treatPhpDocTypesAsCertain: false
+    excludePaths:
+        - tests/bootstrap.php
+    # Regle de dependance (PHPat) : les classes natives de PHP sont permises dans toutes les couches.
+    phpat:
+        ignore_built_in_classes: true
+        show_rule_names: true
+
+services:
+    # Regle de dependance de la Clean Architecture — voir tests/Architecture/DependencyRule.php.
+    -
+        class: App\Tests\Architecture\DependencyRule
+        tags:
+            - phpat.test

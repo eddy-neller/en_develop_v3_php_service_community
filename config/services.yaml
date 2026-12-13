@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# config/services.yaml
+imports:
+  - { resource: 'services/*.yaml' }
+
+services:
+  # default configuration for services in *this* file
+  _defaults:
+    autowire: true      # Automatically injects dependencies in your services.
+    autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+
+  _instanceof:
+    App\Application\Shared\CQRS\Command\CommandHandlerInterface:
+      tags:
+        - { name: "messenger.message_handler", bus: "command.bus", method: "handle" }
+    App\Application\Shared\CQRS\Query\QueryHandlerInterface:
+      tags:
+        - { name: "messenger.message_handler", bus: "query.bus", method: "handle" }
+
+  # makes classes in src/ available to be used as services
+  # this creates a service per class whose id is the fully-qualified class name
+  #
+  # Chaque bounded context ajoute ici ses exclusions, sur le modele de service_identity :
+  #   - '../src/Application/<Contexte>/ReadModel/'
+  #   - '../src/Application/<Contexte>/UseCase/*/*/*Command.php'
+  #   - '../src/Application/<Contexte>/UseCase/*/*/*Query.php'
+  #   - '../src/Presentation/<Contexte>/ApiResource/'
+  #   - '../src/Presentation/<Contexte>/Dto/'
+  App\:
+    resource: "../src/"
+    exclude:
+      - '../src/Kernel.php'
+      - '../src/Infrastructure/Persistence/Doctrine/**/*Entity.php'
+      - '../src/Domain/'
+      - '../src/Infrastructure/Symfony/DataFixtures/'
+
+  App\Application\Shared\CQRS\Command\CommandBusInterface:
+    alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus
+
+  App\Application\Shared\CQRS\Query\QueryBusInterface:
+    alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus
+
+when@test:
+  services:
+    # Rendu public pour que les tests fonctionnels puissent forger des tokens
+    # aux exp arbitraires (cas « token expire »).
+    test.jwt_encoder:
+      alias: lexik_jwt_authentication.encoder
+      public: true
+
+    # Tant qu'aucun Processor ni Provider ne les injecte, le conteneur retire ces deux alias, et
+    # `MessengerHandlerRegistrationTest` ne pourrait plus verifier quels adaptateurs les portent.
+    # Redondant des le premier bounded context, sans effet hors test.
+    App\Application\Shared\CQRS\Command\CommandBusInterface:
+      alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus
+      public: true
+
+    App\Application\Shared\CQRS\Query\QueryBusInterface:
+      alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus
+      public: true
