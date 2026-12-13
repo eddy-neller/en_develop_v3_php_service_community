@@ -36,13 +36,17 @@ le contrat d'identity ne transporte pas (« aucune donnée personnelle sur le bu
 ### Ordre de migration
 
 Du module le plus petit et le moins couplé au plus lourd ; chaque module = domaine + cas d'usage +
-fixtures + bascule du front + retrait dans l'ancienne API. Aucune reprise des données de l'ancienne
-API : les données viennent des fixtures.
+fixtures + route Kong. Un module est terminé une fois mergé ici.
+
+- **Back seul** : les fronts basculeront plus tard, dans un chantier séparé.
+- **Aucune reprise des données** de l'ancienne API : les données viennent des fixtures.
+- **Rien n'est retiré de l'ancienne API** : une fois tous les modules migrés, `en_develop_v2` est
+  archivé tel quel, pour conserver le code obsolète.
 
 | Étape | Module(s) | Ce qu'il introduit |
 |---|---|---|
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
-| 1 | Guestbook (en cours) | premier contexte, première route Kong `/api/community` |
+| 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio | traductions, uploads (décision S3, `ARCHITECTURE.md` blocage n°1) |
 | 3 | Member | consommation des faits d'identity : file SQS, inbox, réseau `bus` |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |

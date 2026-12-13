@@ -9,8 +9,8 @@ valider avec la clé publique de l'émetteur.
 
 ## État
 
-Étape 1 en cours : **Guestbook** (livre d'or), sous `/api/community/signatures`. Ordre de migration
-et décisions : [`AGENTS.md`](AGENTS.md).
+Étape 1 faite : **Guestbook** (livre d'or), sous `/api/community/signatures`. Prochain module :
+Portfolio. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 
