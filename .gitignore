@@ -13,8 +13,8 @@
 .codex
 .claude
 
-# Assets and user uploads
-/assets/*
+# User uploads. Le module Portfolio les portera dans un bucket S3, comme shop et identity
+# (back_php/ARCHITECTURE.md, blocage n°1) : cette ligne tombera avec lui.
 /public/uploads/
 
 ###> lexik/jwt-authentication-bundle ###
