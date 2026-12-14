@@ -40,12 +40,36 @@ services:
       - '../src/Application/Guestbook/UseCase/*/*/*Query.php'
       - '../src/Presentation/Guestbook/ApiResource/'
       - '../src/Presentation/Guestbook/Dto/'
+      # Portfolio
+      - '../src/Application/Portfolio/ReadModel/'
+      - '../src/Application/Portfolio/UseCase/*/*/*Command.php'
+      - '../src/Application/Portfolio/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Portfolio/ApiResource/'
+      - '../src/Presentation/Portfolio/Dto/'
 
   App\Application\Shared\CQRS\Command\CommandBusInterface:
     alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus
 
   App\Application\Shared\CQRS\Query\QueryBusInterface:
     alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus
+
+  # Client S3 : il vit dans vendor/, donc le `resource: ../src/` ne l'enregistre pas.
+  # Aucun identifiant n'est passe : la chaine par defaut d'AsyncAws s'en charge, ce qui donne
+  # EKS Pod Identity en production, et les cles factices du `.env` en dev. `endpoint` est
+  # toujours renseigne : vide, AsyncAws viserait AWS, ce qui masquerait une erreur de
+  # configuration en developpement. La fabrique borne chaque requete et rend a AsyncAws ses
+  # nouvelles tentatives, que l'autowiring de son client HTTP lui retirerait.
+  AsyncAws\S3\S3Client:
+    factory: ['@App\Infrastructure\Adapter\Storage\BoundedS3ClientFactory', 'create']
+    arguments:
+      $configuration:
+        region: '%app.storage.region%'
+        endpoint: '%app.storage.endpoint%'
+        pathStyleEndpoint: '%app.storage.path_style_endpoint%'
+
+  App\Infrastructure\Adapter\Portfolio\Storage\S3SiteImageStorage:
+    arguments:
+      $bucket: '%app.image.bucket%'
 
 when@dev:
   services:
@@ -64,5 +88,18 @@ when@test:
     # aux exp arbitraires (cas « token expire »).
     test.jwt_encoder:
       alias: lexik_jwt_authentication.encoder
+      public: true
+
+    # Depot en memoire : aucune suite ne doit dependre d'un S3, que la CI n'a pas. L'adaptateur
+    # S3 est teste a part, contre un client HTTP simule.
+    App\Tests\Infrastructure\Double\Storage\InMemorySiteImageStorage: ~
+
+    App\Application\Portfolio\Port\SiteImageStorageInterface:
+      alias: App\Tests\Infrastructure\Double\Storage\InMemorySiteImageStorage
+
+    # Garde le client S3 de production joignable par `S3ClientWiringTest` : sans autre usage en
+    # test, le conteneur le retirerait, et rien ne verrait sa fabrique disparaitre.
+    test.s3_client:
+      alias: AsyncAws\S3\S3Client
       public: true
 

@@ -168,10 +168,19 @@ d'abord à ces points :
 
 ## Uploads & fichiers (multipart)
 
-Aucun upload encore. Les modules qui en apportent (Portfolio, Partner, News, Gallery, Jukebox)
-reprendront le modèle de service_identity (`MultipartDecoder`, `UploadedFileDenormalizer`,
-`SymfonyFileAdapter` → `FileInterface`) — et d'abord la décision S3 (`back_php/ARCHITECTURE.md`,
-blocage n°1) : sans elle, un fichier écrit par `app` n'est pas servi par `nginx` hors bind mount.
+Modèle de service_identity et du shop : `MultipartDecoder` (Infrastructure) décode le
+`multipart/form-data`, `UploadedFileDenormalizer` remet l'`UploadedFile` dans l'Input, et le
+Processor l'adapte en `FileInterface` par `Shared/Adapter/SymfonyFileAdapter` **avant** de dispatcher.
+`UploadedFile` n'entre jamais dans Application ni Domain.
+
+- **`FileInterface` est le seul Port admis en Presentation** (exception de
+  `testPresentationTalksToApplicationThroughBuses`, `tests/Architecture/DependencyRule.php`) : c'est
+  une forme de donnée portée par la Command, pas un service appelé. Les Commands restent scalaires,
+  à cette exception près.
+- L'Input ne vérifie que la présence du fichier : type, poids et dimensions relèvent du validateur
+  Infrastructure (`SiteImageValidatorInterface`), qui relit le contenu au lieu de croire le
+  `Content-Type` du client.
+- Les fichiers vont dans le bucket S3 du service, jamais sur le disque (`docs/image_storage.md`).
 
 ---
 

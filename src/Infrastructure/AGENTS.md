@@ -33,8 +33,15 @@
 | `ClockInterface` | `SystemClock` |
 | `TransactionalInterface` | `DoctrineTransactional` |
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
-
+| `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
+| `Portfolio\Port\SiteRepositoryInterface` | `Persistence\Doctrine\Portfolio\DoctrineSiteRepository` |
+| `Portfolio\Port\SiteImageStorageInterface` | `Adapter\Portfolio\Storage\S3SiteImageStorage` (en test : `InMemorySiteImageStorage`) |
+| `Portfolio\Port\SiteImageValidatorInterface` | `Adapter\Portfolio\Storage\NativeSiteImageValidator` |
+| `Portfolio\Port\SiteImageUrlResolverInterface` | `Adapter\Portfolio\Storage\SiteImageUrlResolver` |
+
+`Shared\Port\FileInterface` n'a pas d'implémentation ici : c'est la forme du fichier téléversé, que
+la Presentation fournit (`Shared\Adapter\SymfonyFileAdapter`).
 
 Chaque bounded context ajoute ici les siens (`<Contexte>RepositoryInterface` → `Doctrine<Contexte>Repository`, …).
 

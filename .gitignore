@@ -13,10 +13,6 @@
 .codex
 .claude
 
-# User uploads. Le module Portfolio les portera dans un bucket S3, comme shop et identity
-# (back_php/ARCHITECTURE.md, blocage n°1) : cette ligne tombera avec lui.
-/public/uploads/
-
 ###> lexik/jwt-authentication-bundle ###
 # La cle publique de production est copiee localement (`make jwt-public-key`), pas versionnee.
 /config/jwt/public.pem

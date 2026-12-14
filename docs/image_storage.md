@@ -1,0 +1,81 @@
+# Stockage des images
+
+> **En bref.** Une image téléversée part dans le **bucket S3 de ce service**, jamais sur le disque
+> d'un conteneur. Un seul bucket pour tous les modules, un préfixe de clé par module (`site/` pour
+> le portfolio). L'API rend une URL publique construite à partir d'une base configurable : en
+> développement, un chemin que nginx relaie vers un émulateur S3 ; en production, un CDN placé
+> devant le bucket.
+
+Même mécanisme que `service_shop` (`service_shop/docs/image_storage.md`), recopié et non partagé :
+les services ne partagent aucun code (`back_php/AGENTS.md`).
+
+## Pourquoi pas le disque
+
+`app` et `nginx` sont deux images, donc deux systèmes de fichiers. Hors du bind mount de dev, une
+image écrite par `app` dans `public/uploads/` serait introuvable pour `nginx`, dès une seule instance
+(`back_php/ARCHITECTURE.md`, blocage n°1). Le bucket est commun à toutes les instances.
+
+## Le parcours (portfolio)
+
+```text
+POST /api/community/sites/{id}/image          (multipart, champ imageFile, ROLE_ADMIN)
+  └─ ReplaceSiteImageCommandHandler
+       ├─ SiteImageValidatorInterface::validate()  PNG ou JPEG, 2 Mio, 1280x960 au plus
+       ├─ SiteImageStorageInterface::store()       → PutObject site/<nom>  (avant la transaction)
+       ├─ transaction : Site::replaceImage()
+       │    └─ échec → remove() du nouvel objet, le site garde l'ancien
+       └─ après le commit : remove() de l'ancienne image → DeleteObject
+```
+
+- **Nom** : 32 caractères aléatoires et une extension dérivée du MIME vérifié. Aucun nom fourni par
+  le client n'atteint le bucket.
+- **Validation sur le contenu** : `NativeSiteImageValidator` relit l'image (`getimagesize()`) et
+  exige que son type réel corresponde au `Content-Type` annoncé.
+- **Un objet n'est jamais réécrit** : il porte `Cache-Control: public, max-age=31536000, immutable`.
+- **Suppression après le commit** : un échec n'annule pas la commande déjà validée. Il laisse un
+  objet orphelin, journalisé (`Unable to delete site image object.`). La suppression d'un site
+  retire son image de la même façon.
+- **S3 injoignable** : le dépôt échoue (500, `Unable to store site image.`) au bout de 30 s au plus,
+  tentatives comprises (`BoundedS3ClientFactory`), et le site garde son image précédente.
+
+## Développement
+
+| Pièce | Rôle |
+|---|---|
+| service `s3` de l'override | Adobe S3Mock, bucket `community-images` créé au démarrage, volume `s3_data`, port `127.0.0.1:20924` |
+| `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket |
+| `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/`, sous le nom qu'elles avaient dans l'API en_develop_v2 |
+
+L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
+peut joindre le bucket, et la stack démarre sans la brique `aws_local`.
+
+S3Mock ne vérifie aucune signature : son port n'est publié que sur `127.0.0.1`, et nginx refuse tout
+autre verbe que GET (403). Sans ce verrou, un `curl -X PUT` sur le port public de nginx écrirait
+dans le bucket.
+
+Le style de chemin est obligatoire avec l'émulateur : en style d'hôte virtuel, AsyncAws viserait
+`community-images.s3`, qu'aucun DNS Docker ne résout. `S3ClientWiringTest` le vérifie.
+
+Inspecter le bucket depuis l'hôte : `curl localhost:20924/community-images`.
+
+Certaines captures des fixtures dépassent les bornes d'un téléversement (jusqu'à 3,3 Mio,
+1920x1080) : elles datent d'avant ces bornes, et une fixture ne passe pas par le validateur.
+
+## Production
+
+| Local | Production |
+|---|---|
+| S3Mock dans l'override | bucket S3 créé par l'IaC, propre à ce service |
+| clés `test`/`test` dans `.env` | aucune clé : EKS Pod Identity, rôle IAM limité à `s3:PutObject` et `s3:DeleteObject` sur ce bucket |
+| `S3_ENDPOINT=http://s3:9090`, style de chemin | `https://s3.${AWS_REGION}.amazonaws.com`, `S3_PATH_STYLE_ENDPOINT=false` |
+| `IMAGE_PUBLIC_URL=/uploads/images/community`, relayé par nginx | URL du CDN (CloudFront avec accès d'origine restreint) ; le bucket reste privé |
+
+## Tests
+
+Aucune suite ne dépend d'un S3, que la CI n'a pas : en test, le Port est servi par
+`InMemorySiteImageStorage`, dont l'état est statique pour survivre au redémarrage du noyau entre
+deux requêtes d'un même test (`api.portfolio` vérifie ainsi qu'une image remplacée ou d'un site
+supprimé est bien retirée). L'adaptateur S3 est éprouvé sur le vrai `S3Client` contre un client HTTP
+simulé (`infra.adapter.portfolio`), la fabrique et le câblage du conteneur par
+`infra.adapter.storage`.

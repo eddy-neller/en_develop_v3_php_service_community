@@ -1,0 +1,310 @@
+# Sites du portfolio de developpement, repris des fixtures de l'API en_develop_v2.
+# Les captures vivent dans `assets/images/portfolio/site/`, sous le nom de l'ancienne API, que
+# `SiteFixtures` depose tel quel dans le bucket.
+sites:
+- title: Concours Outremer
+  url: http://www.concours-outremer.org
+  date: '2011-03-31'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: PHP, SQL, Javascript, HTML, CSS, AJAX, Flash
+  description:
+    en: Since 2000, Concours Outremer has been developing a unique know-how which has enabled many candidates
+      to succeed in their competition or to find the right vein. Thanks to a mixture of various techniques
+      which allow a self-preparation unique in France without the drawbacks of conventional training.
+      A competition is a real competition, there is no more room for improvisations. Learning differently
+      in a personalized way is a necessity. Physical, psychological and strategic preparation for an exam
+      or a competition requires impeccable logistics or, more simply, flawless organization.
+    fr: Depuis l'année 2000, Concours Outremer développe un savoir-faire unique qui a permis à de nombreux
+      candidats de réussir leur concours ou de dénicher le bon filon. Grâce à un mélange de diverses techniques
+      qui permettent une auto préparation unique en France sans les inconvénients des formations classiques.
+      Un concours est une véritable compétition, il n'y a plus de place pour les improvisations. Apprendre
+      autrement de façon personnalisée est une nécessité. La préparation physique, psychique et stratégique
+      à un examen ou à un concours suppose une logistique impeccable ou plus simplement, une organisation
+      sans faille.
+  imageName: xmkth4zqg70oic5zqtfr7okyv5aeljmd.jpg
+- title: Radio Fréquence Atlantique
+  url: http://www.rfaradio.fr
+  date: '2010-12-09'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: PHP (WordPress), SQL, Javascript, HTML, CSS
+  description:
+    en: Born in the Paris region, more precisely in the Val de Marne department.
+    fr: Née en région parisienne, plus précisément dans le département du Val de Marne.
+  imageName: dgdyiv16xcuptf05nbhn667j7u1xe8as.png
+- title: Carib Expo Auto
+  url: http://www.caribexpoauto.com
+  date: '2010-07-30'
+  role:
+    en: Developer, integrator
+    fr: Développeur, Intégrateur
+  technology: PHP (WordPress), SQL, Javascript, HTML, CSS
+  description:
+    en: The CARIB EXPO AUTO show, the largest AUTO event for D.O.M. (Overseas Departments) provides Caribbean
+      auto repair professionals with answers and benchmarks in the face of ongoing developments and changes
+      in the sector. This year, CARIB EXPO AUTO will open its doors for its fourth edition to professionals
+      and individuals, on October 26, 27 and 28, 2012 in the parking lot of HO HIO HEN Automobile Lamentin,
+      in Martinique.
+    fr: Le salon CARIB EXPO AUTO, le plus grand événement AUTO des D.O.M. (Départements d'Outre-Mer) apporte
+      aux professionnels caribéens de la réparation automobile, des réponses et repères face aux évolutions
+      et changements permanents du secteur. Cette année, CARIB EXPO AUTO ouvrira ses portes pour sa quatrième
+      édition aux professionnels et aux particuliers, les 26, 27 et 28 Octobre 2012 sur le parking de
+      HO HIO HEN Automobile Lamentin, en Martinique.
+  imageName: a5fz2d5ueuz0pzvqcdrxd4imnnyj5gy4.png
+- title: LeRepaire
+  url: http://www.lerepaire.biz
+  date: '2010-04-28'
+  role:
+    en: Developer, integrator
+    fr: Développeur, Intégrateur
+  technology: PHP, Flash, SQL
+  description:
+    en: In the heart of Fort-de-France, Le Repaire makes the nights of the capital city throb for a colorful,
+      mixed, diverse clientele ... but selected. A warm, intimate and comfortable universe, the best DJs
+      and the most beautiful barmaids on the island to ensure an exceptional atmosphere, and then always
+      this feeling, among all the acquaintances, of being at home!
+    fr: Au coeur de Fort-de-France, Le Repaire fait palpiter les nuits de la ville capitale pour une clientèle
+      bigarrée, métissée, plurielle ... mais sélectionnée. Un univers chaleureux, intime et confortable,
+      les meilleurs DJs et les plus belles barmaids de l'île pour assurer une ambiance exceptionnelle,
+      et puis toujours cette sensation, parmi toutes les connaissances, d'être chez soi !.
+  imageName: eg1lfpdnhu0wl4qbaatotuy6ruxrdmxy.png
+- title: Village Pomme Canelle
+  url: http://www.villagepommecannelle.com
+  date: '2010-04-09'
+  role:
+    en: Developer (booking module), integrator
+    fr: Développeur, intégrateur
+  technology: PHP, Spip, SQL, HTML, CSS, Javascript
+  description:
+    en: Located in Le Prêcheur, a small fishing village at the northern end of Martinique, the Pomme Cannelle
+      village awaits you for a stay combining conviviality and authenticity. 1h30 from Martinique Aimé
+      Césaire airport and 10 minutes from Saint-Pierre, city of Art and History, the Pomme Cannelle village
+      reflects authentic and deep Martinique. Located high up, in a green setting, near the Caribbean
+      Sea and the countryside, the “Pomme Cannelle” village offers its guests an exceptional panoramic
+      view of Mount Pelée.
+    fr: Situé au Prêcheur, petit village de pêcheurs à l'extrémité Nord de la Martinique, le village Pomme
+      Cannelle vous attend pour un séjour alliant convivialité et authenticité. À 1h30 de l'aéroport Martinique
+      Aimé Césaire et à 10 mn de Saint-Pierre, ville d'Art et d'Histoire, le village Pomme Cannelle reflète
+      la Martinique authentique et profonde. Situé tout en hauteur, dans un cadre de verdure, à proximité
+      de la mer des caraïbes et de la campagne, le village « Pomme Cannelle » offre à ses hôtes une vue
+      panoramique exceptionnelle sur la montagne Pelée.
+  imageName: rkzkd3b84ayhcq302lmee1ia7a9enqn0.png
+- title: Hairstar
+  url: http://www.hairstar.net
+  date: '2010-02-28'
+  role:
+    en: Developer (photo gallery & contact), integrator
+    fr: Développeur, intégrateur
+  technology: Flash, PHP, SQL
+  description:
+    en: Born in Martinique, HAIR STAR quickly took the leadership in the local hairdressing market. The
+      objective is to enter and offer its style & spirit on a national and international scale.
+    fr: Né à la Martinique, HAIR STAR a vite pris le leadership sur le marché local de la coiffure. L'objectif
+      étant d'entrer et de proposer son style & spirit à l'échelle nationale et internationale.
+  imageName: 7zt9fo4lo4jz48ixl3uq7ypzg5l3rjid.png
+- title: Maximus
+  url: http://www.maximus.fr
+  date: '2009-05-31'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: Flash, PHP, SQL
+  description:
+    en: Martinican nightclub.
+    fr: Boîte de nuit martiniquaise.
+  imageName: mup5x6icfdy49y15w19tmpafby07uvy1.png
+- title: ComeOnline.fr
+  url: http://www.comeonline.fr
+  date: '2009-03-31'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: PHP, SQL, HTML, CSS, Javascript, AJAX
+  description:
+    en: Whether you are professional or private, COME ONLINE offers you to use a modern, fast and inexpensive
+      mode of communication - SMS - in order to transmit your events, your invitations, your after-sales
+      follow-ups, your marketing campaigns, your appointment reminders. you, etc.
+    fr: Que vous soyez professionnel ou particulier, COME ONLINE vous propose d'utiliser un mode de communication
+      moderne, rapide et peu onéreux - le SMS - afin de transmettre vos événements, vos invitations, vos
+      suivis SAV, vos campagnes marketing, vos rappels de rendez-vous, etc.
+  imageName: ijc901i93n9yo47ssxvgxbms73aqlbwj.jpg
+- title: Nasdy.biz
+  url: http://www.nasdy.biz
+  date: '2008-12-31'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: PHP, SQL, Javascript, HTML, CSS, AJAX, Flash
+  description:
+    en: Whether you are professional or private, COME ONLINE offers you to use a modern, fast and inexpensive
+      mode of communication - SMS - in order to transmit your events, your invitations, your after-sales
+      follow-ups, your marketing campaigns, your appointment reminders. you, etc.
+    fr: Que vous soyez professionnel ou particulier, NASDY MOBILE vous propose d'utiliser un mode de communication
+      moderne, rapide et peu onéreux - le SMS - afin de transmettre vos événements, vos invitations, vos
+      suivis SAV, vos campagnes marketing, vos rappels de rendez-vous, etc.
+  imageName: rumq746749tuyv1has94z917bzrw9die.png
+- title: Revercible
+  url: http://www.revercible.com
+  date: '2008-10-31'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: Flash
+  description:
+    en: REVERCIBLE, event communication agency, creates and organizes your events for YOU and with YOU.
+      We ensure the development and marketing of turnkey events.
+    fr: REVERCIBLE, Agence de communication événementielle, crée et organise vos événements pour VOUS
+      et avec VOUS. Nous assurons le développement  et la commercialisation d’événements livrés clé en
+      main.
+  imageName: ixr2f44km4qv9x55yklul0u529qzqvdz.png
+- title: Night-2-night
+  url: http://www.night-2-night.com
+  date: '2008-09-30'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: Flash, PHP, SQL
+  description:
+    en: Site listing the different evenings of all clubs in Martinique.
+    fr: Site recensant les différentes soirées de toutes les boîtes de la Martinique.
+  imageName: null
+- title: Nasdy
+  url: http://www.nasdy.fr
+  date: '2008-04-30'
+  role:
+    en: Developer, integrator
+    fr: Développeur, intégrateur
+  technology: Flash, PHP, SQL
+  description:
+    en: Founded in 2000, Nasdy is a Web Agency specializing in the development of high added value applications.
+      Mainly made up of computer engineers, it has in-house all the skills necessary to lead projects
+      in information and communication technologies.
+    fr: Créée en l'an 2000, la société Nasdy est une Web Agency spécialisée dans le développement d'applications
+      à forte valeur ajoutée. Principalement composée d'ingénieurs informaticiens, elle dispose en interne
+      de l'ensemble des compétences nécessaires à la conduite de projets dans les technologies de l'information
+      et la communication.
+  imageName: uagmbbasx754qy9vt71dqhmtwtypwxkh.jpg
+- title: Licence professionnelle TDI
+  url: http://www2.univ-ag.fr/lp-TDI
+  date: '2008-02-29'
+  role:
+    en: Author, graphic designer, integrator, developer
+    fr: Auteur, graphiste, intégrateur, développeur
+  technology: PHP, SQL, Javascript, HTML, CSS
+  description:
+    en: The professional license is a national diploma in French higher education. At bac + 3 level, it
+      was created in November 1999. The originality of this diploma lies in its method of development
+      based on the establishment of close partnerships between universities, training establishments,
+      companies and professional branches.
+    fr: La licence professionnelle est un diplôme national de l'enseignement supérieur français. De niveau
+      bac + 3, il a été créé en novembre 1999. L'originalité de ce diplôme réside dans son mode d'élaboration
+      fondé sur la mise en place de partenariats étroits entre universités, établissements de formation,
+      entreprises et branches professionnelles.
+  imageName: qli66r6ech61794qp4pazhoksyzv8gp8.png
+- title: Fanouk Evenements
+  url: http://www.fanoukevenements.com
+  date: '2007-07-31'
+  role:
+    en: Developer
+    fr: Développeur
+  technology: PHP, SQL, HTML, CSS, Javascript
+  description:
+    en: Site created while being freelance for Pixell. FANOUK EVENEMENTNTS is a Martiniquaise company.
+      Its vocation is to offer its customers benefits and services that meet their expectations.
+    fr: Site créé en étant freelance pour Pixell. FANOUK EVENEMENTNTS est une société Martiniquaise. Elle
+      a pour vocation de proposer à ses clients des prestations et des services à la hauteur de leurs
+      attentes.
+  imageName: 7vvru4m8rv7ryxak8zyg3jit6v8nylud.jpg
+- title: Le Coin des Marmousets
+  url: http://www.lecoindesmarmousets.com
+  date: '2007-07-31'
+  role:
+    en: Developer
+    fr: Développeur
+  technology: PHP, SQL, Javascript, HTML, CSS
+  description:
+    en: Site created while being freelance for Pixell.
+    fr: Site créé en étant freelance pour Pixell.
+  imageName: dqai4yubuhv9xq9vn259b97b453se560.jpg
+- title: Tempo Interim
+  url: http://www.tempointerim.com
+  date: '2007-06-30'
+  role:
+    en: Developer
+    fr: Développeur
+  technology: PHP, SQL, Javascript, HTML, CSS
+  description:
+    en: Site created while being freelance for Pixell. To meet the needs of its customers as closely as
+      possible and adapt perfectly to the specificities of each of the sectors of activity, TEMPO INTERIM
+      DOM is today one of the first recruitment companies to be organized into specialized networks by
+      profession.
+    fr: Site créé en étant freelance pour Pixell. Pour répondre au plus près des besoins de ses clients
+      et s'adapter parfaitement aux spécificités de chacun des secteurs d'activités, TEMPO INTERIM DOM
+      est aujourd'hui l'une des premières entreprises de recrutement à être organisée en réseaux spécialisés
+      par métier.
+  imageName: 5xw605volkaoq49jzltdqkru6kpgz69f.jpg
+- title: EMPH Martinique
+  url: http://www.emph-martinique.com
+  date: '2007-05-31'
+  role:
+    en: Developer
+    fr: Développeur
+  technology: PHP, SQL, Javascript, HTML, CSS
+  description:
+    en: Site created while being freelance for Pixell. EMPH, located in the Lézarde au Lamentin industrial
+      zone, has been your Antillo-Guyanese partner since 1993. We distribute a wide range of products
+      and provide a quality maintenance service.
+    fr: Site créé en étant freelance pour Pixell. La société EMPH, située à la zone industrielle de la
+      Lézarde au Lamentin, est votre partenaire antillo-guyanais depuis 1993. Nous distribuons une vaste
+      gamme de produits et assurons un service de maintenance de qualité.
+  imageName: 2pldqj4zu5bcsldmwi0e3mj6d1kbuv46.jpg
+- title: Negos-pneus
+  url: http://www.negos-pneus.com
+  date: '2007-05-31'
+  role:
+    en: Developer
+    fr: Développeur
+  technology: PHP, SQL, CSS, HTML, Javascript
+  description:
+    en: Site created while being freelance for Pixell.
+    fr: Site créé en étant freelance pour Pixell.
+  imageName: 9on15xdsmuii8d7q6laku0jolwiy7s6t.jpg
+- title: Dansia
+  url: http://www.dansia.fr
+  date: '2007-04-30'
+  role:
+    en: Developer
+    fr: Développeur
+  technology: PHP, SQL, Flash, HTML, CSS, Javascript, AJAX
+  description:
+    en: Site created while being freelance for Pixell. The DANSIA store opened its doors in September
+      2004 on the 1st floor of the Village de Bellevue, Boulevard de la Marne in Fort-de-France. Dance
+      needed a place just for her and in all the styles that compose it. Several universes then developed.
+      Classical dance, jazz dance, hip-hop, contemporary dance, ballroom dances, oriental dance, and everything
+      related to the world of costume and accessories.
+    fr: Site créé en étant freelance pour Pixell. La boutique DANSIA a ouvert ses portes en Septembre
+      2004 au 1er étage du Village de Bellevue, Boulevard de la Marne à Fort-de-France. La danse avait
+      besoin d'un lieu rien qu'à elle et dans tous les styles qui l'a compose. Plusieurs univers se sont
+      alors développés. La danse classique, la danse jazz, le hip-hop, la danse contemporaine, les danses
+      de salon, la danse orientale, et tout ce qui concerne l'univers du costume et des accessoires.
+  imageName: hor99xsm62wtajebqnm17z4zct0xgtjy.jpg
+- title: Kazaneedy
+  url: http://www.kazaneedy.fr
+  date: '2006-09-30'
+  role:
+    en: Author, graphic designer, developer, integrator, animator
+    fr: Auteur, graphiste, développeur, intégrateur, animateur
+  technology: PHP, SQL, Javascript, Ajax, Flash, HTML, CSS
+  description:
+    en: 'Hello, my name is Eddy alias Needy (my nickname), I live in Paris and I am a web developer. This
+      site was created initially for pure pleasure but you can also use it as a reference in order to
+      gauge my level of developer and also of graphic designer at the same time: D Otherwise, I can only
+      wish you a good navigation on This site.'
+    fr: Bonjour, je m'appelle Eddy alias Venom (mon pseudo), j'habite à Paris et je suis développeur web.
+      Ce site a été fait dans un premier temps par pur plaisir mais vous pouvez aussi l'utiliser comme
+      référence afin de jauger mon niveau de développeur et aussi de graphiste par la même occasion :D
+      Sinon, je ne peux que vous souhaiter une bonne navigation sur ce site.
+  imageName: iktjnsoak34b8ij73no7i6qtassmcflh.jpg

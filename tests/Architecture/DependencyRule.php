@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Architecture;
 
+use App\Application\Shared\Port\FileInterface;
 use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
 use PHPat\Test\PHPat;
@@ -103,6 +104,9 @@ final class DependencyRule
                     Selector::Not(Selector::classname('/Handler$/', true)),
                 ),
                 Selector::inNamespace('/^App\\\Application\\\[A-Za-z]+\\\ReadModel(\\\|$)/', true),
+                // Le fichier téléversé traverse la Command derrière ce Port, adapté par
+                // `Shared\Adapter\SymfonyFileAdapter` : sans lui, `UploadedFile` entrerait dans l'Application.
+                Selector::classname(FileInterface::class),
             )
             ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un Port ni un handler (src/Presentation/AGENTS.md).');
     }

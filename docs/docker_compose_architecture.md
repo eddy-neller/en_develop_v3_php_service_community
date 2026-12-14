@@ -15,12 +15,13 @@ nginx ──> app (PHP-FPM)
             |
             +── database (PostgreSQL)
             +── redis
+            +── s3 (émulateur, dev seulement)
 
 worker ─────┘
 ```
 
 `nginx` est le seul service rejoint au réseau externe `en_shop_php_edge`, dans l'override local. Il
-porte l'alias `service-community`, que Kong visera dès que la première route y sera déclarée. Les
+porte l'alias `service-community`, que Kong vise pour `/api/community` et `/uploads/images/community`. Les
 services de données restent sur le réseau Compose `default` : ni la passerelle ni les autres services
 ne peuvent les joindre.
 
@@ -40,6 +41,7 @@ service_identity), par son seul `worker`, et uniquement dans l'override.
 | `app` | PHP-FPM, trafic HTTP | attend les deux dépendances saines |
 | `worker` | consommateur de l'outbox `domain_events` | même image que `app`, attend les mêmes dépendances |
 | `nginx` | proxy FastCGI vers les replicas `app` | attend `app` |
+| `s3` | **override seulement** : émulateur S3 (Adobe S3Mock) du bucket des images | singleton, volume `s3_data` ; en production, un bucket S3 ([`image_storage.md`](image_storage.md)) |
 
 Les healthchecks de PostgreSQL et Redis forment une vraie barrière pour `app` et `worker`.
 
@@ -92,5 +94,6 @@ Xdebug ou une dépendance au système de fichiers du développeur.
 | 20920 | nginx (toutes interfaces) |
 | 20922 | PostgreSQL (`127.0.0.1`) |
 | 20923 | Redis (`127.0.0.1`) |
+| 20924 | émulateur S3 (`127.0.0.1`, dev seulement) |
 
 Plage réservée à ce service : 20920–20929 (identity 20900–20909, shop 20910–20919).

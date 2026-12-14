@@ -4,7 +4,7 @@
 # ce qui est ici doit donc etre inutile au fonctionnement du service : confort de
 # debogage, acces direct depuis l'hote, code monte a chaud.
 #
-# Les stockages (Postgres, Redis) ne sont publies que sur `127.0.0.1`. Publies sur toutes
+# Les stockages (Postgres, Redis, S3) ne sont publies que sur `127.0.0.1`. Publies sur toutes
 # les interfaces, ils seraient joignables depuis les conteneurs des autres services par la
 # passerelle du bridge Docker — ce qui contournerait l'isolation par la topologie
 # (back_php/AGENTS.md, regle 2) — et depuis le reseau local, sans authentification
@@ -41,6 +41,8 @@ services:
     volumes:
       - ./:/var/www:rw
       - ./var/log/nginx:/var/log/nginx:cached
+      # Relais des images vers l'emulateur S3 : sans objet en production, ou elles passent par le CDN.
+      - ./docker/nginx/dev.d:/etc/nginx/dev.d:ro
     # `default` DOIT etre liste explicitement : declarer `networks:` sur un service
     # remplace son rattachement implicite, et sans lui nginx perdrait l'acces a `app`
     # (symptome : 502 de la passerelle, qui accuse le mauvais coupable).
@@ -58,6 +60,40 @@ services:
   redis:
     ports:
       - "127.0.0.1:${REDIS_EXPOSED_PORT:-20923}:6379"
+
+  # Emulateur S3 (Adobe S3Mock) : le bucket des images du service. Developpement seulement — en
+  # production, c'est un bucket S3 propre a ce service, cree par l'IaC, auquel `app` accede par IAM.
+  #
+  # Il vit dans **cette** stack, sur son reseau par defaut, comme la base : c'est la topologie qui
+  # garantit qu'aucun autre service ne lit ni n'ecrit ce bucket (back_php/AGENTS.md, regle 2). La
+  # brique `aws_local` n'y est pour rien, et la stack demarre sans elle.
+  #
+  # L'emulateur ne verifie aucune signature : son port n'est publie que sur `127.0.0.1`, et nginx
+  # ne relaie que les GET (`docker/nginx/dev.d/community-images.conf`).
+  s3:
+    # Version figee : un `latest` changerait d'emulateur au gre des pulls.
+    image: adobe/s3mock:5.2.3
+    container_name: en_shop_php_service_community_s3
+    restart: unless-stopped
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${IMAGE_BUCKET:-community-images}
+      COM_ADOBE_TESTING_S3MOCK_STORE_REGION: ${AWS_REGION:-eu-west-3}
+      # Le volume garde les images d'un `make down` a l'autre, comme ceux des bases.
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    ports:
+      - "127.0.0.1:${S3_EXPOSED_PORT:-20924}:9090"
+    volumes:
+      - s3_data:/s3mockroot
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/favicon.ico"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  s3_data:
 
 # Seul `nginx` rejoint le reseau de la passerelle. Postgres et Redis restent sur le
 # reseau par defaut de la stack : c'est ce qui garantit *par la topologie* qu'aucun

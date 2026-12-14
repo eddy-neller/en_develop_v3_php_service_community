@@ -47,7 +47,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 |---|---|---|
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
-| 2 | Portfolio | traductions, uploads (décision S3, `ARCHITECTURE.md` blocage n°1) |
+| 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
 | 3 | Member | consommation des faits d'identity : file SQS, inbox, réseau `bus` |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
@@ -124,18 +124,20 @@ front ──> gateway Kong :20800 ──> nginx (alias `service-community`) ─�
                                   │                                         │
                                   └── réseau `en_shop_php_edge` ────────────┘
                                                                         ├─ database (postgres)
-                                                                        └─ redis
+                                                                        ├─ redis
+                                                                        └─ s3 (émulateur, dev seulement)
 ```
 
-Ports hôte : nginx **20920**, PostgreSQL 20922 et Redis 20923 (ces deux-là sur `127.0.0.1` seulement :
+Ports hôte : nginx **20920**, PostgreSQL 20922, Redis 20923 et l'émulateur S3 20924 (ces trois-là sur `127.0.0.1` seulement :
 publiés sur toutes les interfaces, les conteneurs des autres services les joindraient par la
 passerelle du bridge Docker, et la règle 2 ne tiendrait plus que par convention).
 
 Dans `.env`, les hôtes sont les **noms de services** (`database`, `redis`) avec leurs ports internes ;
 les variables `*_EXPOSED_PORT` ne servent qu'à publier les ports sur la machine hôte.
 
-Aucune route Kong ne vise encore ce service : la première (`/api/community`) arrive avec Guestbook,
-dans `gateway/kong/kong.yml` **et** le `vite.config.ts` des fronts (`back_php/AGENTS.md`).
+Kong route vers ce service `/api/community` et `/uploads/images/community` (images de tous les
+modules, relayées en dev par nginx vers l'émulateur S3 : [`docs/image_storage.md`](docs/image_storage.md)).
+Le compteur de clics anonyme du portfolio a sa route, sous quota par IP (`gateway/kong/kong.yml`).
 
 #### Une seule image, deux rôles
 
@@ -288,20 +290,27 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
+| `appli.portfolio` | `tests/Application/Unit/Portfolio` | non |
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
+| `domain.portfolio` | `tests/Domain/Portfolio/Unit` | non |
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
+| `infra.adapter.portfolio` | `tests/Infrastructure/Unit/Adapter/Portfolio` | non |
+| `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
+| `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
-| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`) | **oui** |
+| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`, `Portfolio/`) | **oui** |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
 | `infra.symfony.messenger.event` | `tests/Infrastructure/Unit/Symfony/Messenger/Event`, `tests/Infrastructure/Integration/Symfony/Messenger/Event` | **oui** |
 | `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |
 | `infra.symfony.messenger.transport` | `tests/Infrastructure/Unit/Symfony/Messenger/Transport`, `tests/Infrastructure/Integration/Symfony/Messenger/Transport` | non |
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
+| `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
+| `api.portfolio` | `tests/Presentation/Api/Portfolio` | **oui** |
 | `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
 | `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |
 

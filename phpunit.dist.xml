@@ -21,6 +21,9 @@
         <testsuite name="appli.guestbook">
             <directory>tests/Application/Unit/Guestbook</directory>
         </testsuite>
+        <testsuite name="appli.portfolio">
+            <directory>tests/Application/Unit/Portfolio</directory>
+        </testsuite>
         <testsuite name="appli.shared">
             <directory>tests/Application/Unit/Shared</directory>
         </testsuite>
@@ -28,12 +31,25 @@
         <testsuite name="domain.guestbook">
             <directory>tests/Domain/Guestbook/Unit</directory>
         </testsuite>
+        <testsuite name="domain.portfolio">
+            <directory>tests/Domain/Portfolio/Unit</directory>
+        </testsuite>
         <testsuite name="domain.shared">
             <directory>tests/Domain/SharedKernel/Unit</directory>
         </testsuite>
 
         <testsuite name="infra.adapter.cache">
             <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>
+        </testsuite>
+        <testsuite name="infra.adapter.portfolio">
+            <directory>tests/Infrastructure/Unit/Adapter/Portfolio</directory>
+        </testsuite>
+        <testsuite name="infra.adapter.slug">
+            <directory>tests/Infrastructure/Unit/Adapter/Slug</directory>
+        </testsuite>
+        <testsuite name="infra.adapter.storage">
+            <directory>tests/Infrastructure/Unit/Adapter/Storage</directory>
+            <directory>tests/Infrastructure/Integration/Adapter/Storage</directory>
         </testsuite>
         <testsuite name="infra.api_platform">
             <directory>tests/Infrastructure/Unit/ApiPlatform</directory>
@@ -64,12 +80,19 @@
         <testsuite name="pres.state.guestbook">
             <directory>tests/Presentation/Unit/State/Guestbook</directory>
         </testsuite>
+
+        <testsuite name="pres.state.portfolio">
+            <directory>tests/Presentation/Unit/State/Portfolio</directory>
+        </testsuite>
         <testsuite name="pres.state.shared">
             <directory>tests/Presentation/Unit/State/Shared</directory>
         </testsuite>
 
         <testsuite name="api.guestbook">
             <directory>tests/Presentation/Api/Guestbook</directory>
+        </testsuite>
+        <testsuite name="api.portfolio">
+            <directory>tests/Presentation/Api/Portfolio</directory>
         </testsuite>
         <testsuite name="api.health">
             <file>tests/Presentation/Api/Shared/HealthTest.php</file>

@@ -4,3 +4,17 @@ parameters:
     app.enabled_locales: "%kernel.enabled_locales%"
     app.default_locale: "%kernel.default_locale%"
     app_title: "%env(resolve:APP_TITLE)%"
+
+    # Capture d'ecran d'un site du portfolio : bornes de l'API en_develop_v2.
+    app.site_image.max_size: 2097152
+    app.site_image.max_width: 1280
+    app.site_image.max_height: 960
+
+    # Un bucket pour tout le service, un prefixe de cle par module (`site/`, puis `partner/`…).
+    # La base des URL publiques est un chemin relatif en dev, que nginx relaie vers le bucket
+    # (`docker/nginx/dev.d/`), l'URL du CDN place devant le bucket en production.
+    app.image.bucket: '%env(IMAGE_BUCKET)%'
+    app.image.public_url: '%env(IMAGE_PUBLIC_URL)%'
+    app.storage.region: '%env(AWS_REGION)%'
+    app.storage.endpoint: '%env(S3_ENDPOINT)%'
+    app.storage.path_style_endpoint: '%env(S3_PATH_STYLE_ENDPOINT)%'

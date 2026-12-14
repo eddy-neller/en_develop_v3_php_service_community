@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Adapter\Cache;
 
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
+use App\Domain\Portfolio\Event\PortfolioDomainEventInterface;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
 
 /**
@@ -30,6 +31,10 @@ final readonly class DomainEventCacheTags
             // Une signature figure dans sa vue et dans toutes les pages de la liste : tout fait du
             // livre d'or purge le tag que portent les deux (`DisplaySignatureQuery::CACHE_TAG`).
             $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],
+            // Même raisonnement pour un site : sa fiche et toutes les pages de la liste
+            // (`DisplaySiteQuery::CACHE_TAG`). Le compteur de clics, lui, n'émet aucun fait : il ne
+            // purge rien (`RecordSiteClickCommandHandler`).
+            $event instanceof PortfolioDomainEventInterface => ['portfolio-sites'],
             default => [],
         };
     }

@@ -8,6 +8,13 @@ use App\Domain\Guestbook\Event\SignatureDeletedEvent;
 use App\Domain\Guestbook\Event\SignatureModeratedEvent;
 use App\Domain\Guestbook\Event\SignaturePostedEvent;
 use App\Domain\Guestbook\ValueObject\SignatureId;
+use App\Domain\Portfolio\Event\SiteCreatedEvent;
+use App\Domain\Portfolio\Event\SiteDeletedEvent;
+use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
+use App\Domain\Portfolio\Event\SitePublishedEvent;
+use App\Domain\Portfolio\Event\SiteRevisedEvent;
+use App\Domain\Portfolio\Event\SiteUnpublishedEvent;
+use App\Domain\Portfolio\ValueObject\SiteId;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
 use App\Infrastructure\Adapter\Cache\DomainEventCacheTags;
 use App\Tests\Domain\SharedKernel\Unit\Event\FakeDomainEvent;
@@ -36,6 +43,29 @@ final class DomainEventCacheTagsTest extends TestCase
     public function testEveryGuestbookEventPurgesTheSignatureQueries(DomainEventInterface $event): void
     {
         $this->assertSame(['guestbook-signatures'], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function providePortfolioEvents(): iterable
+    {
+        $id = SiteId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $now = new DateTimeImmutable('2026-12-14 12:00:00');
+
+        yield 'created' => [new SiteCreatedEvent($id, $now)];
+        yield 'revised' => [new SiteRevisedEvent($id, $now)];
+        yield 'published' => [new SitePublishedEvent($id, $now)];
+        yield 'unpublished' => [new SiteUnpublishedEvent($id, $now)];
+        yield 'image replaced' => [new SiteImageReplacedEvent($id, $now)];
+        yield 'deleted' => [new SiteDeletedEvent($id, $now)];
+    }
+
+    /**
+     * Le tag doit rester celui que posent les deux queries du portfolio
+     * (`DisplaySiteQuery::CACHE_TAG`).
+     */
+    #[DataProvider('providePortfolioEvents')]
+    public function testEveryPortfolioEventPurgesTheSiteQueries(DomainEventInterface $event): void
+    {
+        $this->assertSame(['portfolio-sites'], new DomainEventCacheTags()->forEvent($event));
     }
 
     public function testAnEventOutsideAnyContextPurgesNothing(): void
