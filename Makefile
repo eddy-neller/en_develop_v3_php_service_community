@@ -168,17 +168,17 @@ down-hard:
 	@$(DOCKER) down --rmi all -v --remove-orphans
 
 ## Stoppe les containers SANS les détruire (Ex: make stop s=app)
-.PHONY: stop $(s)
+.PHONY: stop
 stop:
 	@$(DOCKER) stop ${s}
 
 ## Redémarre les containers stoppés (Ex: make start s=app)
-.PHONY: start $(s)
+.PHONY: start
 start:
 	@$(DOCKER) start ${s}
 
 ## Redémarre les containers (Ex: make restart s=app)
-.PHONY: restart $(s)
+.PHONY: restart
 restart:
 	@$(DOCKER) restart ${s}
 
@@ -213,7 +213,7 @@ bash-redis:
 	@$(DOCKER) exec redis sh
 
 ## Affiche les logs des containers (Ex: make logs s=app)
-.PHONY: logs $(s)
+.PHONY: logs
 logs:
 	@$(DOCKER) logs -f ${s}
 
@@ -267,17 +267,17 @@ cda:
 	@$(APP) sh -c "composer dump-autoload"
 
 ## Execute composer require
-.PHONY: creq $(p)
+.PHONY: creq
 creq:
 	@$(APP) sh -c "composer require ${p}"
 
 ## Execute composer require --dev
-.PHONY: creqdev $(p)
+.PHONY: creqdev
 creqdev:
 	@$(APP) sh -c "composer require --dev ${p}"
 
 ## Execute composer remove
-.PHONY: crem $(p)
+.PHONY: crem
 crem:
 	@$(APP) sh -c "composer remove ${p}"
 
@@ -351,7 +351,7 @@ unit-filter:
 	@$(APP) sh -c "vendor/bin/phpunit --configuration phpunit.dist.xml --filter ${f} --display-warnings --display-deprecations --display-phpunit-deprecations --display-notices"
 
 ## Execute a suite of tests, by setting testsuite name (Ex: make unit-suite s=api.health)
-.PHONY: unit-suite $(s)
+.PHONY: unit-suite
 unit-suite:
 	@$(APP) sh -c "vendor/bin/phpunit --configuration phpunit.dist.xml --testsuite ${s} --display-warnings --display-deprecations --display-phpunit-deprecations --display-notices"
 
