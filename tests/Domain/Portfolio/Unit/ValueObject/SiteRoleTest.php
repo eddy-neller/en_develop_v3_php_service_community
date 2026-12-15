@@ -84,4 +84,9 @@ final class SiteRoleTest extends TestCase
     {
         $this->assertSame('Developer', (string) SiteRole::fromTranslations(['en' => 'Developer', 'fr' => 'Développeur']));
     }
+
+    public function testToStringReturnsTheDefaultTranslation(): void
+    {
+        $this->assertSame('Developer', SiteRole::fromTranslations(['en' => 'Developer', 'fr' => 'Développeur'])->toString());
+    }
 }

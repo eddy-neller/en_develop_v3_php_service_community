@@ -6,7 +6,6 @@ namespace App\Domain\Portfolio\ValueObject;
 
 use App\Domain\Portfolio\Exception\InvalidSiteDateException;
 use DateTimeImmutable;
-use LogicException;
 
 /**
  * Date de mise en ligne du site : un jour, pas un instant. Sans heure, une même date envoyée deux
@@ -40,15 +39,13 @@ final readonly class SiteDate
         return new self($date->format(self::FORMAT));
     }
 
+    /**
+     * Minuit du jour. La valeur, validée à la construction, est toujours un `Y-m-d` que le
+     * constructeur lit comme `createFromFormat('!Y-m-d')`, sans le `false` qu'il faudrait garder.
+     */
     public function toDateTime(): DateTimeImmutable
     {
-        $date = DateTimeImmutable::createFromFormat('!' . self::FORMAT, $this->value);
-
-        if (false === $date) {
-            throw new LogicException('A validated site date can always be parsed.');
-        }
-
-        return $date;
+        return new DateTimeImmutable($this->value);
     }
 
     public function equals(self $other): bool

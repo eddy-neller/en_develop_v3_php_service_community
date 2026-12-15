@@ -84,4 +84,9 @@ final class SiteDescriptionTest extends TestCase
     {
         $this->assertSame('Developer', (string) SiteDescription::fromTranslations(['en' => 'Developer', 'fr' => 'Développeur']));
     }
+
+    public function testToStringReturnsTheDefaultTranslation(): void
+    {
+        $this->assertSame('Developer', SiteDescription::fromTranslations(['en' => 'Developer', 'fr' => 'Développeur'])->toString());
+    }
 }
