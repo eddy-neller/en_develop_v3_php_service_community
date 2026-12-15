@@ -38,6 +38,7 @@ final class MemberMapper
             createdAt: $entity->getCreatedAt(),
             updatedAt: $entity->getUpdatedAt(),
             profile: MemberProfile::fromArray($entity->getProfile()),
+            userbarName: $entity->getUserbarName(),
         );
     }
 
@@ -56,6 +57,7 @@ final class MemberMapper
         $entity->setUsername($member->getUsername()?->toString());
         $entity->setUsernameAsOf($member->getUsernameAsOf()?->setTimezone(new DateTimeZone('UTC')));
         $entity->setStatus($member->getStatus()->value);
+        $entity->setUserbarName($member->getUserbarName());
         $entity->setProfile(array_filter($member->getProfile()->toArray(), static fn (?string $value): bool => null !== $value));
         $entity->setUpdatedAt($member->getUpdatedAt());
 

@@ -8,11 +8,15 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Member\Dto\Member\MemberProfileInput;
+use App\Presentation\Member\Dto\Member\MemberUserbarInput;
 use App\Presentation\Member\State\Member\MemberGetProvider;
 use App\Presentation\Member\State\Member\MemberProfileProcessor;
+use App\Presentation\Member\State\Member\MemberUserbarProcessor;
 use App\Presentation\RouteRequirements;
+use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
 
@@ -51,6 +55,38 @@ use Symfony\Component\Serializer\Attribute\Groups;
             name: self::PREFIX_NAME . 'me-patch',
             processor: MemberProfileProcessor::class,
         ),
+        new Post(
+            uriTemplate: '/members/me/userbar',
+            inputFormats: ['multipart' => ['multipart/form-data']],
+            uriVariables: [],
+            status: 200,
+            openapi: new Model\Operation(
+                summary: 'Uploads the userbar of the authenticated account',
+                description: 'PNG, GIF or JPEG, at most 200 KB, exactly 350x19 pixels. Replaces the previous userbar.',
+                requestBody: new Model\RequestBody(
+                    content: new ArrayObject([
+                        'multipart/form-data' => [
+                            'schema' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'userbarFile' => [
+                                        'type' => 'string',
+                                        'format' => 'binary',
+                                        'description' => 'Userbar (PNG, GIF or JPEG, max 200 KB, 350x19px)',
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ]),
+                ),
+                security: [['JWT' => []]]
+            ),
+            security: "is_granted('IS_AUTHENTICATED_FULLY')",
+            input: MemberUserbarInput::class,
+            read: false,
+            name: self::PREFIX_NAME . 'me-userbar',
+            processor: MemberUserbarProcessor::class,
+        ),
         new Get(
             uriTemplate: '/members/{userAccountId}',
             requirements: ['userAccountId' => RouteRequirements::UUID],
@@ -70,6 +106,38 @@ use Symfony\Component\Serializer\Attribute\Groups;
             read: false,
             name: self::PREFIX_NAME . 'patch',
             processor: MemberProfileProcessor::class,
+        ),
+        new Post(
+            uriTemplate: '/members/{userAccountId}/userbar',
+            inputFormats: ['multipart' => ['multipart/form-data']],
+            requirements: ['userAccountId' => RouteRequirements::UUID],
+            status: 200,
+            openapi: new Model\Operation(
+                summary: 'Uploads the userbar of a member',
+                description: 'PNG, GIF or JPEG, at most 200 KB, exactly 350x19 pixels. Replaces the previous userbar.',
+                requestBody: new Model\RequestBody(
+                    content: new ArrayObject([
+                        'multipart/form-data' => [
+                            'schema' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'userbarFile' => [
+                                        'type' => 'string',
+                                        'format' => 'binary',
+                                        'description' => 'Userbar (PNG, GIF or JPEG, max 200 KB, 350x19px)',
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ]),
+                ),
+                security: [['JWT' => []]]
+            ),
+            security: "is_granted('ROLE_ADMIN')",
+            input: MemberUserbarInput::class,
+            read: false,
+            name: self::PREFIX_NAME . 'userbar',
+            processor: MemberUserbarProcessor::class,
         ),
     ],
     routePrefix: '/community',
@@ -102,6 +170,9 @@ final class MemberResource
 
     #[Groups(['community_member:read'])]
     public ?string $website = null;
+
+    #[Groups(['community_member:read'])]
+    public ?string $userbarUrl = null;
 
     #[Groups(['community_member:read'])]
     public DateTimeImmutable $createdAt;

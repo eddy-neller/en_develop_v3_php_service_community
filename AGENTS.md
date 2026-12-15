@@ -50,7 +50,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
-| 3 | Member (en cours) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) ; puis la userbar |
+| 3 | Member (en cours) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
 | 6 | News | premier affichage public d'auteurs |
@@ -322,6 +322,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `domain.portfolio` | `tests/Domain/Portfolio/Unit` | non |
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
+| `infra.adapter.member` | `tests/Infrastructure/Unit/Adapter/Member` | non |
 | `infra.adapter.portfolio` | `tests/Infrastructure/Unit/Adapter/Portfolio` | non |
 | `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
 | `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |

@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Member\UseCase\Command\ReplaceMemberUserbar;
+
+use App\Application\Member\Port\MemberRepositoryInterface;
+use App\Application\Member\Port\MemberUserbarStorageInterface;
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
+use App\Application\Member\Port\MemberUserbarValidatorInterface;
+use App\Application\Member\ReadModel\MemberItem;
+use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
+use App\Application\Shared\Port\ClockInterface;
+use App\Application\Shared\Port\DomainEventBusInterface;
+use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Member\Exception\MemberNotFoundException;
+use App\Domain\Member\Model\Member;
+use App\Domain\Member\ValueObject\UserAccountId;
+use Exception;
+
+/**
+ * Même ordre que la capture d'un site (`ReplaceSiteImageCommandHandler`) : le fichier est rangé
+ * **avant** la transaction, retiré si elle échoue ; l'ancien n'est retiré qu'après le commit. Un
+ * échec laisse au pire un objet orphelin dans le bucket, jamais un membre pointant vers un objet
+ * absent.
+ */
+final readonly class ReplaceMemberUserbarCommandHandler implements CommandHandlerInterface
+{
+    public function __construct(
+        private MemberRepositoryInterface $repository,
+        private MemberUserbarValidatorInterface $userbarValidator,
+        private MemberUserbarStorageInterface $userbarStorage,
+        private MemberUserbarUrlResolverInterface $userbarUrlResolver,
+        private ClockInterface $clock,
+        private TransactionalInterface $transactional,
+        private DomainEventBusInterface $eventBus,
+    ) {
+    }
+
+    public function handle(ReplaceMemberUserbarCommand $command): MemberItem
+    {
+        $userAccountId = UserAccountId::fromString($command->userAccountId);
+        $this->userbarValidator->validate($command->userbarFile);
+
+        $userbarName = $this->userbarStorage->store($command->userbarFile);
+
+        try {
+            $replacement = $this->transactional->transactional(function () use ($userAccountId, $userbarName): array {
+                $member = $this->repository->findByUserAccountId($userAccountId);
+
+                if (!$member instanceof Member || $member->isDeleted()) {
+                    throw new MemberNotFoundException();
+                }
+
+                $previousUserbarName = $member->getUserbarName();
+                $member->replaceUserbar($userbarName, $this->clock->now());
+
+                $this->repository->save($member);
+                $this->eventBus->publishAll($member->releaseEvents());
+
+                return ['previousUserbarName' => $previousUserbarName, 'member' => $member];
+            });
+        } catch (Exception $exception) {
+            $this->userbarStorage->remove($userbarName);
+
+            throw $exception;
+        }
+
+        if (null !== $replacement['previousUserbarName']) {
+            $this->userbarStorage->remove($replacement['previousUserbarName']);
+        }
+
+        return MemberItem::fromMember($replacement['member'], $this->userbarUrlResolver->resolve($userbarName));
+    }
+}

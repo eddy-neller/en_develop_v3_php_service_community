@@ -74,7 +74,7 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
         $this->assertNull($this->repository->findByUserAccountId($this->account()));
     }
 
-    public function testSavePersistsTheProfile(): void
+    public function testSavePersistsTheProfileAndTheUserbar(): void
     {
         $this->repository->add(Member::provision($this->account(), MemberUsername::fromString('venom'), new DateTimeImmutable('2026-12-01 09:00:00'), new DateTimeImmutable('2026-12-01 09:00:00')));
         $this->em->clear();
@@ -82,12 +82,15 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
         $member = $this->repository->findByUserAccountId($this->account());
         $this->assertNotNull($member);
         $member->updateProfile(MemberProfile::fromArray(['city' => 'Paris', 'signature' => 'Bonjour à tous']), new DateTimeImmutable('2026-12-02 09:00:00'));
+        $member->replaceUserbar('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.gif', new DateTimeImmutable('2026-12-02 09:00:00'));
+
         $this->repository->save($member);
         $this->em->clear();
 
         $reloaded = $this->repository->findByUserAccountId($this->account());
         $this->assertNotNull($reloaded);
         $this->assertSame(['city' => 'Paris', 'hobbies' => null, 'job' => null, 'quote' => null, 'signature' => 'Bonjour à tous', 'website' => null], $reloaded->getProfile()->toArray());
+        $this->assertSame('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.gif', $reloaded->getUserbarName());
     }
 
     public function testSavePersistsADeletion(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Application\Unit\Member\UseCase\Query;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQueryHandler;
 use App\Domain\Member\Exception\MemberNotFoundException;
@@ -27,6 +28,7 @@ final class DisplayMemberTest extends TestCase
         $this->assertSame(self::ACCOUNT, $item->userAccountId);
         $this->assertSame('venom', $item->username);
         $this->assertSame('Paris', $item->city);
+        $this->assertSame('/uploads/images/community/userbar/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png', $item->userbarUrl);
     }
 
     public function testHandleHidesADeletedMember(): void
@@ -57,7 +59,10 @@ final class DisplayMemberTest extends TestCase
         $repository = $this->createStub(MemberRepositoryInterface::class);
         $repository->method('findByUserAccountId')->willReturn($member);
 
-        return new DisplayMemberQueryHandler($repository);
+        $urls = $this->createStub(MemberUserbarUrlResolverInterface::class);
+        $urls->method('resolve')->willReturnCallback(static fn (?string $name): ?string => null === $name ? null : '/uploads/images/community/userbar/' . $name);
+
+        return new DisplayMemberQueryHandler($repository, $urls);
     }
 
     private function member(MemberStatus $status): Member
@@ -72,6 +77,7 @@ final class DisplayMemberTest extends TestCase
             $at,
             $at,
             MemberProfile::fromArray(['city' => 'Paris']),
+            'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png',
         );
     }
 }

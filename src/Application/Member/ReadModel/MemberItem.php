@@ -22,12 +22,13 @@ final readonly class MemberItem
         public ?string $quote,
         public ?string $signature,
         public ?string $website,
+        public ?string $userbarUrl,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
     ) {
     }
 
-    public static function fromMember(Member $member): self
+    public static function fromMember(Member $member, ?string $userbarUrl): self
     {
         $profile = $member->getProfile();
 
@@ -40,6 +41,7 @@ final readonly class MemberItem
             quote: $profile->getQuote(),
             signature: $profile->getSignature(),
             website: $profile->getWebsite(),
+            userbarUrl: $userbarUrl,
             createdAt: $member->getCreatedAt(),
             updatedAt: $member->getUpdatedAt(),
         );

@@ -73,6 +73,6 @@ final class MemberGetProviderTest extends TestCase
     {
         $at = new DateTimeImmutable('2026-12-01 10:00:00');
 
-        return new MemberItem($userAccountId, 'venom', 'Paris', null, null, null, null, null, $at, $at);
+        return new MemberItem($userAccountId, 'venom', 'Paris', null, null, null, null, null, null, $at, $at);
     }
 }

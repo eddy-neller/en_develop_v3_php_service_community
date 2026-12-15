@@ -8,6 +8,7 @@ use App\Domain\Member\Event\MemberDeletedEvent;
 use App\Domain\Member\Event\MemberProfileUpdatedEvent;
 use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
+use App\Domain\Member\Event\MemberUserbarReplacedEvent;
 use App\Domain\Member\Exception\MemberNotFoundException;
 use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
@@ -44,6 +45,7 @@ final class Member
         private ?DateTimeImmutable $usernameAsOf,
         private MemberStatus $status,
         private MemberProfile $profile,
+        private ?string $userbarName,
         private readonly DateTimeImmutable $createdAt,
         private DateTimeImmutable $updatedAt,
     ) {
@@ -64,6 +66,7 @@ final class Member
             $username instanceof MemberUsername ? $asOf : null,
             MemberStatus::Active,
             MemberProfile::empty(),
+            null,
             $now,
             $now,
         );
@@ -79,7 +82,7 @@ final class Member
      */
     public static function tombstone(UserAccountId $userAccountId, DateTimeImmutable $now): self
     {
-        $member = new self($userAccountId, null, null, MemberStatus::Deleted, MemberProfile::empty(), $now, $now);
+        $member = new self($userAccountId, null, null, MemberStatus::Deleted, MemberProfile::empty(), null, $now, $now);
 
         $member->recordEvent(new MemberDeletedEvent($userAccountId, $now));
 
@@ -94,8 +97,9 @@ final class Member
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
         ?MemberProfile $profile = null,
+        ?string $userbarName = null,
     ): self {
-        return new self($userAccountId, $username, $usernameAsOf, $status, $profile ?? MemberProfile::empty(), $createdAt, $updatedAt);
+        return new self($userAccountId, $username, $usernameAsOf, $status, $profile ?? MemberProfile::empty(), $userbarName, $createdAt, $updatedAt);
     }
 
     /**
@@ -155,6 +159,24 @@ final class Member
         $this->recordEvent(new MemberProfileUpdatedEvent($this->userAccountId, $now));
     }
 
+    /**
+     * Le fichier est déjà rangé par le stockage, qui en a choisi le nom ; l'ancien, s'il y en a un,
+     * est à retirer par l'appelant une fois la transaction validée.
+     *
+     * @throws MemberNotFoundException si le membre est supprimé
+     */
+    public function replaceUserbar(string $userbarName, DateTimeImmutable $now): void
+    {
+        if ($this->isDeleted()) {
+            throw new MemberNotFoundException();
+        }
+
+        $this->userbarName = $userbarName;
+        $this->touch($now);
+
+        $this->recordEvent(new MemberUserbarReplacedEvent($this->userAccountId, $now));
+    }
+
     public function delete(DateTimeImmutable $now): void
     {
         if ($this->isDeleted()) {
@@ -165,6 +187,7 @@ final class Member
         $this->username = null;
         $this->usernameAsOf = null;
         $this->profile = MemberProfile::empty();
+        $this->userbarName = null;
         $this->touch($now);
 
         $this->recordEvent(new MemberDeletedEvent($this->userAccountId, $now));
@@ -198,6 +221,11 @@ final class Member
     public function getProfile(): MemberProfile
     {
         return $this->profile;
+    }
+
+    public function getUserbarName(): ?string
+    {
+        return $this->userbarName;
     }
 
     public function getCreatedAt(): DateTimeImmutable

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Member\UseCase\Command\DeleteMember;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
+use App\Application\Member\Port\MemberUserbarStorageInterface;
 use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
 use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
@@ -22,6 +23,7 @@ final readonly class DeleteMemberCommandHandler implements CommandHandlerInterfa
 {
     public function __construct(
         private MemberRepositoryInterface $repository,
+        private MemberUserbarStorageInterface $userbarStorage,
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
         private DomainEventBusInterface $eventBus,
@@ -32,9 +34,10 @@ final readonly class DeleteMemberCommandHandler implements CommandHandlerInterfa
     {
         $userAccountId = UserAccountId::fromString($command->userAccountId);
 
-        $this->transactional->transactional(function () use ($userAccountId): void {
+        $forgottenUserbar = $this->transactional->transactional(function () use ($userAccountId): ?string {
             $now = $this->clock->now();
             $member = $this->repository->findByUserAccountId($userAccountId);
+            $userbarName = $member?->getUserbarName();
 
             if (!$member instanceof Member) {
                 $member = Member::tombstone($userAccountId, $now);
@@ -45,6 +48,13 @@ final readonly class DeleteMemberCommandHandler implements CommandHandlerInterfa
             }
 
             $this->eventBus->publishAll($member->releaseEvents());
+
+            return $userbarName;
         });
+
+        // Après le commit, comme tout retrait de fichier : une transaction annulée garde sa userbar.
+        if (null !== $forgottenUserbar) {
+            $this->userbarStorage->remove($forgottenUserbar);
+        }
     }
 }

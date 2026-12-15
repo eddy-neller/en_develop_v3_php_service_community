@@ -42,6 +42,10 @@ class MemberEntity
     #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
     private array $profile = [];
 
+    /** Nom de l'objet sous `userbar/` dans le bucket du service, choisi par le stockage. */
+    #[ORM\Column(type: Types::STRING, length: 64, nullable: true)]
+    private ?string $userbarName = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private DateTimeImmutable $createdAt;
 
@@ -102,6 +106,16 @@ class MemberEntity
     public function setProfile(array $profile): void
     {
         $this->profile = $profile;
+    }
+
+    public function getUserbarName(): ?string
+    {
+        return $this->userbarName;
+    }
+
+    public function setUserbarName(?string $userbarName): void
+    {
+        $this->userbarName = $userbarName;
     }
 
     public function getCreatedAt(): DateTimeImmutable

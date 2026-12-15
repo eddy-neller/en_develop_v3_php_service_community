@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Member\UseCase\Command\UpdateMemberProfile;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
 use App\Application\Shared\Port\ClockInterface;
@@ -23,6 +24,7 @@ final readonly class UpdateMemberProfileCommandHandler implements CommandHandler
 {
     public function __construct(
         private MemberRepositoryInterface $repository,
+        private MemberUserbarUrlResolverInterface $userbarUrlResolver,
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
         private DomainEventBusInterface $eventBus,
@@ -52,7 +54,7 @@ final readonly class UpdateMemberProfileCommandHandler implements CommandHandler
             $this->repository->save($member);
             $this->eventBus->publishAll($member->releaseEvents());
 
-            return MemberItem::fromMember($member);
+            return MemberItem::fromMember($member, $this->userbarUrlResolver->resolve($member->getUserbarName()));
         });
     }
 }

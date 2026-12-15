@@ -11,10 +11,12 @@ use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Tests\Infrastructure\Double\Storage\InMemoryMemberUserbarStorage;
 use App\Tests\Presentation\Api\BaseTest;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
@@ -32,9 +34,31 @@ final class MemberTest extends BaseTest
     private const string MERGE_PATCH = 'application/merge-patch+json';
 
     private const array ITEM_SERIALIZATION = [
+        // `userbarUrl` est omis quand il est nul (`skip_null_values` d'API Platform).
         'hasKey' => ['userAccountId', 'username', 'city', 'signature', 'createdAt', 'updatedAt'],
         'hasNotKey' => ['status', 'usernameAsOf', 'birthDate', 'dateNaissance'],
     ];
+
+    /** @var list<string> */
+    private array $tempFiles = [];
+
+    protected function setUp(): void
+    {
+        InMemoryMemberUserbarStorage::reset();
+
+        parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->tempFiles as $path) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+
+        parent::tearDown();
+    }
 
     protected function seedTestData(): void
     {
@@ -201,6 +225,115 @@ final class MemberTest extends BaseTest
             'code' => Response::HTTP_FORBIDDEN,
             'message' => null,
         ]);
+    }
+
+    public function testUploadMeReplacesTheUserbarAndRemovesThePreviousOne(): void
+    {
+        $first = $this->uploadUserbar(self::ME, self::PLACEHOLDERS['TOKENS']['MEMBER']);
+        $second = $this->uploadUserbar(self::ME, self::PLACEHOLDERS['TOKENS']['MEMBER']);
+
+        $this->assertMatchesRegularExpression('#^/uploads/images/community/userbar/[a-f0-9]{32}\.png$#', (string) $second);
+        $this->assertNotSame($first, $second);
+        $this->assertFalse(InMemoryMemberUserbarStorage::has(basename((string) $first)));
+        $this->assertTrue(InMemoryMemberUserbarStorage::has(basename((string) $second)));
+
+        // La fiche publique, relue après la purge du cache, montre la nouvelle userbar.
+        $member = $this->request(Request::METHOD_GET, $this->itemOf('user_member'))?->toArray();
+        $this->assertSame($second, $member['userbarUrl'] ?? null);
+    }
+
+    public function testAnAdministratorUploadsTheUserbarOfAnyMember(): void
+    {
+        $this->assertNotNull($this->uploadUserbar($this->itemOf('user_member'), self::PLACEHOLDERS['TOKENS']['ADMIN']));
+    }
+
+    /**
+     * Le type retenu est celui que lit `SymfonyFileAdapter` dans le contenu, jamais celui que
+     * déclare le client : un texte annoncé `image/png` est vu comme `text/plain`.
+     */
+    public static function provideUserbarErrors(): iterable
+    {
+        yield 'wrong size' => [self::png(351, 19), 'image/png', 'The userbar must be exactly 350x19 pixels.'];
+        yield 'gif of the wrong size' => [base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', true), 'image/gif', 'The userbar must be exactly 350x19 pixels.'];
+        yield 'not an image' => ['not-an-image', 'image/png', 'Please upload a valid userbar (PNG, GIF or JPEG), "text/plain" given.'];
+    }
+
+    #[DataProvider('provideUserbarErrors')]
+    public function testUploadRejectsAnInvalidUserbarWithoutStoringIt(string $contents, string $mimeType, string $message): void
+    {
+        $this->testException(Request::METHOD_POST, self::ME . '/userbar', [
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER'],
+        ] + $this->userbarUpload($contents, $mimeType), [
+            'class' => ClientExceptionInterface::class,
+            'code' => Response::HTTP_UNPROCESSABLE_ENTITY,
+            'message' => $message,
+        ]);
+    }
+
+    public function testUploadForAMissingMemberIsNotFound(): void
+    {
+        $this->testException(Request::METHOD_POST, self::ME . '/userbar', [
+            'auth_bearer' => $this->getToken('user_moder'),
+        ] + $this->userbarUpload(self::png(350, 19), 'image/png'), [
+            'class' => ClientExceptionInterface::class,
+            'code' => Response::HTTP_NOT_FOUND,
+            'message' => 'Member not found.',
+        ]);
+    }
+
+    public function testOnlyAnAdministratorUploadsTheUserbarOfAnotherMember(): void
+    {
+        $this->testException(Request::METHOD_POST, $this->itemOf('user_member') . '/userbar', [
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['MODER'],
+        ] + $this->userbarUpload(self::png(350, 19), 'image/png'), [
+            'class' => ClientExceptionInterface::class,
+            'code' => Response::HTTP_FORBIDDEN,
+            'message' => null,
+        ]);
+    }
+
+    private function uploadUserbar(string $item, string $token): ?string
+    {
+        $result = $this->testSuccess(Request::METHOD_POST, $item . '/userbar', [
+            'auth_bearer' => $token,
+        ] + $this->userbarUpload(self::png(350, 19), 'image/png'), Response::HTTP_OK);
+
+        $url = $result['userbarUrl'] ?? null;
+
+        return is_string($url) ? $url : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function userbarUpload(string $contents, string $mimeType): array
+    {
+        $path = tempnam(sys_get_temp_dir(), 'userbar-api-');
+        if (false === $path) {
+            self::fail('Unable to create a temporary file.');
+        }
+
+        file_put_contents($path, $contents);
+        $this->tempFiles[] = $path;
+
+        return [
+            'headers' => ['Content-Type' => 'multipart/form-data'],
+            'extra' => ['files' => ['userbarFile' => new UploadedFile($path, 'userbar.png', $mimeType, null, true)]],
+        ];
+    }
+
+    /**
+     * PNG construit octet par octet : l'image `ci` n'embarque pas GD.
+     */
+    private static function png(int $width, int $height): string
+    {
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data))
+            . $type . $data . pack('N', crc32($type . $data));
+
+        return "\x89PNG\r\n\x1a\n"
+            . $chunk('IHDR', pack('NNCCCCC', $width, $height, 8, 0, 0, 0, 0))
+            . $chunk('IDAT', (string) gzcompress(str_repeat("\x00" . str_repeat("\x80", $width), $height)))
+            . $chunk('IEND', '');
     }
 
     private function itemOf(string $username): string

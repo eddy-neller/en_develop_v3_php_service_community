@@ -2,7 +2,7 @@
 
 > **En bref.** Une image téléversée part dans le **bucket S3 de ce service**, jamais sur le disque
 > d'un conteneur. Un seul bucket pour tous les modules, un préfixe de clé par module (`site/` pour
-> le portfolio). L'API rend une URL publique construite à partir d'une base configurable : en
+> le portfolio, `userbar/` pour les membres). L'API rend une URL publique construite à partir d'une base configurable : en
 > développement, un chemin que nginx relaie vers un émulateur S3 ; en production, un CDN placé
 > devant le bucket.
 
@@ -26,6 +26,11 @@ POST /api/community/sites/{id}/image          (multipart, champ imageFile, ROLE_
        │    └─ échec → remove() du nouvel objet, le site garde l'ancien
        └─ après le commit : remove() de l'ancienne image → DeleteObject
 ```
+
+La userbar d'un membre suit le même trajet (`POST /api/community/members/me/userbar`, champ
+`userbarFile`, ou `/members/{userAccountId}/userbar` pour un administrateur), sous `userbar/` :
+PNG, GIF ou JPEG, 200 Kio, **exactement** 350x19. La suppression du compte chez identity retire
+aussi l'objet, après le commit (`DeleteMemberCommandHandler`).
 
 - **Nom** : 32 caractères aléatoires et une extension dérivée du MIME vérifié. Aucun nom fourni par
   le client n'atteint le bucket.

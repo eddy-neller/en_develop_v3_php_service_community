@@ -14,6 +14,7 @@ use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Member\Event\MemberProfileUpdatedEvent;
 use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
+use App\Domain\Member\Event\MemberUserbarReplacedEvent;
 use App\Domain\Member\ValueObject\UserAccountId;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
@@ -83,6 +84,7 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'provisioned' => [new MemberProvisionedEvent($id, $now)];
         yield 'renamed' => [new MemberRenamedEvent($id, $now)];
         yield 'profile updated' => [new MemberProfileUpdatedEvent($id, $now)];
+        yield 'userbar replaced' => [new MemberUserbarReplacedEvent($id, $now)];
         yield 'deleted' => [new MemberDeletedEvent($id, $now)];
     }
 

@@ -21,6 +21,7 @@ final readonly class MemberResourcePresenter
         $resource->quote = $member->quote;
         $resource->signature = $member->signature;
         $resource->website = $member->website;
+        $resource->userbarUrl = $member->userbarUrl;
         $resource->createdAt = $member->createdAt;
         $resource->updatedAt = $member->updatedAt;
 

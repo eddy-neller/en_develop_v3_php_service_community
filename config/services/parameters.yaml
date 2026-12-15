@@ -10,6 +10,11 @@ parameters:
     app.site_image.max_width: 1280
     app.site_image.max_height: 960
 
+    # Userbar d'un membre : bornes de l'API en_develop_v2, dimensions exactes.
+    app.member_userbar.max_size: 204800
+    app.member_userbar.width: 350
+    app.member_userbar.height: 19
+
     # Un bucket pour tout le service, un prefixe de cle par module (`site/`, puis `partner/`…).
     # La base des URL publiques est un chemin relatif en dev, que nginx relaie vers le bucket
     # (`docker/nginx/dev.d/`), l'URL du CDN place devant le bucket en production.

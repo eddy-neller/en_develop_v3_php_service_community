@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Member\UseCase\Query\DisplayMember;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Shared\CQRS\Query\QueryHandlerInterface;
 use App\Domain\Member\Exception\MemberNotFoundException;
@@ -20,6 +21,7 @@ final readonly class DisplayMemberQueryHandler implements QueryHandlerInterface
 {
     public function __construct(
         private MemberRepositoryInterface $repository,
+        private MemberUserbarUrlResolverInterface $userbarUrlResolver,
     ) {
     }
 
@@ -31,6 +33,6 @@ final readonly class DisplayMemberQueryHandler implements QueryHandlerInterface
             throw new MemberNotFoundException();
         }
 
-        return MemberItem::fromMember($member);
+        return MemberItem::fromMember($member, $this->userbarUrlResolver->resolve($member->getUserbarName()));
     }
 }
