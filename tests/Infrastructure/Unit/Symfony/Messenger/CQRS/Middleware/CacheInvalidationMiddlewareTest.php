@@ -11,7 +11,7 @@ use App\Domain\Guestbook\ValueObject\SignatureId;
 use App\Infrastructure\Adapter\Cache\DomainEventCacheTags;
 use App\Infrastructure\Adapter\Cache\QueryCacheInterface;
 use App\Infrastructure\Symfony\Messenger\CQRS\Middleware\CacheInvalidationMiddleware;
-use App\Infrastructure\Symfony\Messenger\Event\PublishedDomainEventCollector;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\PublishedDomainEventCollector;
 use App\Tests\Domain\SharedKernel\Unit\Event\FakeDomainEvent;
 use DateTimeImmutable;
 use PHPUnit\Framework\MockObject\MockObject;

@@ -26,12 +26,14 @@ Uniquement ce que porte le JWT : `sub` (l'`userAccountId` d'identity) et `roles`
 par un membre garde son `userAccountId`, jamais une relation vers un utilisateur. Ce que l'ancienne
 API stockait dans son `User` sans qu'identity l'ait repris (statistiques forum et messagerie,
 signature, userbar) appartient à ce service, dans un agrégat `Member` provisionné par les faits
-publics d'identity (`identity.user.registered`, `created_by_admin`, `deleted`) — sur le modèle du
-`Customer` de service_shop. **Aucun appel HTTP vers identity**, aucune lecture de sa base
-(`back_php/AGENTS.md`, règles 2 et 4).
+publics d'identity (`identity.user.registered`, `created_by_admin`, `renamed`, `deleted`) — sur le
+modèle du `Customer` de service_shop. **Aucun appel HTTP vers identity**, aucune lecture de sa base
+(`back_php/AGENTS.md`, règles 2 et 4). Réception, ordre et pièges :
+[`docs/integration_events.md`](docs/integration_events.md).
 
-Décision ouverte, à trancher **avant Forum et News** : comment afficher le pseudo d'un auteur, que
-le contrat d'identity ne transporte pas (« aucune donnée personnelle sur le bus »).
+**Le pseudo voyage sur le bus** (décision du 2026-12-14) : c'est par lui que News et Forum
+afficheront un auteur. Seule donnée de profil du contrat, publique par nature ; `service_identity`
+reste son propriétaire, ce service n'en garde qu'une copie datée, où le fait le plus récent gagne.
 
 ### Ordre de migration
 
@@ -48,7 +50,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
-| 3 | Member | consommation des faits d'identity : file SQS, inbox, réseau `bus` |
+| 3 | Member (en cours) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; puis le profil (signature, userbar) |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
 | 6 | News | premier affichage public d'auteurs |
@@ -77,7 +79,8 @@ Ne jamais lancer `composer`, `bin/console` ou `vendor/bin/*` directement sur l'h
 make install              # Build images, containers, vendors, clé publique JWT, init DB dev+test
 make reinstall            # Recrée les DB dev+test (migrations) sans rebuild
 make up / make down       # Docker up/down (down-hard pour prune images/volumes)
-make network              # Crée `en_shop_php_edge` si absent (idempotent, appelé par `up`)
+make network              # Crée `en_shop_php_edge` et `en_shop_php_bus` si absents (idempotent, appelé par `up`)
+make consume-user-events  # Dépile la file SQS des faits d'identity, dans `worker` (brique `aws_local` requise)
 make jwt-public-key       # Copie la clé PUBLIQUE de ../service_identity (jamais la privée)
 make jwt-test-keys        # Renouvelle la paire de TEST versionnée (config/jwt/test/)
 make bash-app             # Shell dans le conteneur applicatif
@@ -126,6 +129,9 @@ front ──> gateway Kong :20800 ──> nginx (alias `service-community`) ─�
                                                                         ├─ database (postgres)
                                                                         ├─ redis
                                                                         └─ s3 (émulateur, dev seulement)
+
+worker ──> réseau `en_shop_php_bus` ──> aws_local : LocalStack (SNS + SQS), file `community-user-events`
+           (dev uniquement)             — en production, AWS, joint par l'egress normal
 ```
 
 Ports hôte : nginx **20920**, PostgreSQL 20922, Redis 20923 et l'émulateur S3 20924 (ces trois-là sur `127.0.0.1` seulement :
@@ -143,7 +149,8 @@ Le compteur de clics anonyme du portfolio a sa route, sous quota par IP (`gatewa
 
 `app` et `worker` sont **le même artefact**, distingué par la variable `SUPERVISOR_ROLE` que lit le
 `[include]` de `supervisor.conf` : `web` ne lance que php-fpm, `worker` ne lance que les
-consommateurs de l'outbox (`domain_events`). Pas de cron : répliqué, le worker exécuterait chaque
+consommateurs Messenger — deux sur l'outbox (`domain_events`), un sur la file SQS des faits
+d'identity (`user_events`). Pas de cron : répliqué, le worker exécuterait chaque
 tâche une fois par instance. **Ne pas séparer les Dockerfile** : un worker qui ne tourne pas sur le
 binaire testé est une classe de panne entière. Détail : [`docs/docker_compose_architecture.md`](docs/docker_compose_architecture.md).
 
@@ -211,6 +218,15 @@ par discipline, qu'aucun autre service ne joint cette base.
 
 Le réseau est `external` : c'est `make network` (idempotent, appelée par `make up`) qui le crée, pour
 que le service **démarre seul** sans dépendre de la passerelle.
+
+#### Le réseau `en_shop_php_bus`
+
+Seul `worker` le rejoint, dans l'override, et liste `default` à côté — déclarer `networks:` remplace
+le rattachement implicite, et l'oublier couperait le worker de Postgres et de Redis. Ni `app`, ni
+`nginx`, ni les bases : les y attacher donnerait à LocalStack un chemin vers eux. Conséquence à
+connaître : `messenger:stats` sans argument échoue depuis `app`, qui ne joint pas SQS — c'est le
+cloisonnement qui fonctionne. `make network` crée ce réseau aussi : brique `aws_local` éteinte, le
+service démarre et répond, et son consommateur attend le retour du bus.
 
 > Routage, cloisonnement et règles de la passerelle : `back_php/gateway/AGENTS.md`.
 > Vue d'ensemble de la pile PHP : `back_php/ARCHITECTURE.md`.
@@ -281,7 +297,7 @@ correspondances suivantes ne s'en déduisent pas :
 
 - `src/Presentation/Shared/Controller` (`GET /health`) → `api.health` ;
 - validation du JWT par le firewall → `api.jwt`, sur le `DELETE` d'une signature (`ROLE_MODERATEUR`) ;
-- schéma de la base (migrations) → `infra.persist`, qui couvre l'inbox `processed_domain_event`, **et**
+- schéma de la base (migrations) → `infra.persist`, qui couvre l'inbox `processed_event`, **et**
   `infra.symfony.messenger.event`, qui écrit dans l'outbox.
 
 Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>`,
@@ -290,9 +306,11 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
+| `appli.member` | `tests/Application/Unit/Member` | non |
 | `appli.portfolio` | `tests/Application/Unit/Portfolio` | non |
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
+| `domain.member` | `tests/Domain/Member/Unit` | non |
 | `domain.portfolio` | `tests/Domain/Portfolio/Unit` | non |
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
@@ -300,7 +318,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
 | `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
-| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`, `Portfolio/`) | **oui** |
+| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`, `Member/`, `Portfolio/`) | **oui** |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
 | `infra.symfony.messenger.event` | `tests/Infrastructure/Unit/Symfony/Messenger/Event`, `tests/Infrastructure/Integration/Symfony/Messenger/Event` | **oui** |
 | `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |
@@ -415,5 +433,11 @@ find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
 - [ ] Seule la clé **publique** de l'émetteur dans `config/jwt/` (hors `test/`) ; jamais `private.pem`
       ni `JWT_PASSPHRASE` hors de `when@test`.
 - [ ] Toute ressource API sous `routePrefix: '/community'`.
+- [ ] Seul `worker` rejoint `en_shop_php_bus`, et il liste `default` à côté.
+- [ ] Aucun message d'intégration n'implémente `DomainEventInterface`, aucun de leurs handlers ne
+      déclare `sign: true`.
+- [ ] Aucune suite ne dépend de la brique `aws_local` : `USER_EVENTS_TRANSPORT_DSN=in-memory://` en test.
+- [ ] Le transport `user_events` reste décoré par `BusOutageTolerantTransport`, et
+      `messenger.transport.sqs.factory` est `BoundedSqsTransportFactory` (`SqsTransportFactoryWiringTest`).
 
 > Checklists détaillées par couche : voir le `AGENTS.md` de chaque dossier.

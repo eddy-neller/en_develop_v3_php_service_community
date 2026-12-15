@@ -167,6 +167,39 @@ de réglage propre. Pour `failed_domain_events` elle-même, qui est sa propre fi
 supprime la ligne : le message est **perdu**. Déclarer une file comme sa propre `failure_transport`
 ne corrige rien : c'est précisément le cas où Messenger renonce.
 
+### `user_events` — les faits de `service_identity`
+
+```yaml
+user_events:
+  dsn: "%env(USER_EVENTS_TRANSPORT_DSN)%"
+  serializer: App\Infrastructure\Symfony\Messenger\Event\Integration\Identity\UserIntegrationEventSerializer
+  failure_transport: failed_user_events
+  retry_strategy: { max_retries: 6, delay: 10000, multiplier: 2, max_delay: 300000, jitter: 0.1 }
+```
+
+Le seul transport dont le contenu vienne d'un autre service, d'où les trois réglages qui le
+distinguent :
+
+- **`serializer`** : le corps est le contrat JSON d'identity, pas une enveloppe Messenger. Le
+  sérialiseur dédié le traduit, et conserve ce qui le viole au lieu de lever
+  ([`../../integration_events.md`](../../integration_events.md)).
+- **`auto_setup=false`**, dans le DSN : la file et son abonnement appartiennent à la brique
+  `aws_local` en développement, à l'IaC en production. Les créer ici demanderait des droits IAM de
+  création de file pour une ressource que ce service ne possède pas.
+- **`max_delay: 300000`** : le retry renvoie le message dans SQS avec un `DelaySeconds`, plafonné à
+  900 s par SQS — **silencieusement**, une valeur plus grande serait ignorée.
+
+En test, `USER_EVENTS_TRANSPORT_DSN=in-memory://` (`.env.test`) : aucune suite ne dépend de
+LocalStack. Le transport est décoré par `BusOutageTolerantTransport`, et sa fabrique remplacée par
+`BoundedSqsTransportFactory` (`SqsTransportFactoryWiringTest`).
+
+### `failed_user_events`
+
+Locale, sur Doctrine comme `failed_domain_events` : un message épuisé appartient à ce service, pas à
+l'émetteur. Le renvoyer dans SQS le ferait reconsommer en boucle. Séparée de la globale pour qu'un
+corps refusé par le contrat se lise et se rejoue à part :
+`messenger:failed:show --transport=failed_user_events -vv`.
+
 ---
 
 ## `routing`

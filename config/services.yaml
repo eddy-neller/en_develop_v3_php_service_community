@@ -40,6 +40,8 @@ services:
       - '../src/Application/Guestbook/UseCase/*/*/*Query.php'
       - '../src/Presentation/Guestbook/ApiResource/'
       - '../src/Presentation/Guestbook/Dto/'
+      # Member
+      - '../src/Application/Member/UseCase/*/*/*Command.php'
       # Portfolio
       - '../src/Application/Portfolio/ReadModel/'
       - '../src/Application/Portfolio/UseCase/*/*/*Command.php'

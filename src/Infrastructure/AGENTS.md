@@ -21,8 +21,12 @@
 - « Ports seulement » se lit au sens large : ce qu'Application expose comme **contrat** —
   `…\Port\*`, `Shared\CQRS\*` (buses, interfaces de messages, pour les adapters Messenger),
   `Shared\Messenger\Message\*` et `…\ReadModel\*`. Jamais un use case (Command, Query, Handler) ni un
-  service applicatif. Vérifié par `DependencyRule::testInfrastructureSeesOnlyApplicationContracts` et
-  `testInfrastructureIgnoresPresentation` (`make stan`).
+  service applicatif.
+- **Une exception, les handlers d'intégration** (`Symfony/Messenger/Event/Integration/Identity/Handler/`) :
+  adaptateurs d'entrée du bus, ils traduisent un fait de `service_identity` en **Command** qu'ils
+  dispatchent sur `CommandBusInterface`. Ils peuvent nommer la Command, jamais son handler ni une Query.
+- Vérifié par `DependencyRule::testInfrastructureSeesOnlyApplicationContracts`,
+  `testIntegrationHandlersDispatchCommandsOnly` et `testInfrastructureIgnoresPresentation` (`make stan`).
 
 ---
 
@@ -35,6 +39,7 @@
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
+| `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `Portfolio\Port\SiteRepositoryInterface` | `Persistence\Doctrine\Portfolio\DoctrineSiteRepository` |
 | `Portfolio\Port\SiteImageStorageInterface` | `Adapter\Portfolio\Storage\S3SiteImageStorage` (en test : `InMemorySiteImageStorage`) |
 | `Portfolio\Port\SiteImageValidatorInterface` | `Adapter\Portfolio\Storage\NativeSiteImageValidator` |
@@ -56,7 +61,7 @@ reste dans `src/Infrastructure/`, à côté de son implémentation.
 |---|---|---|
 | `Adapter\Cache\QueryCacheInterface` | `SymfonyTagAwareQueryCache` | `QueryCacheMiddleware`, `CacheInvalidationMiddleware` |
 | `Adapter\Uuid\UuidGeneratorInterface` | `RamseyUuidGenerator` | repositories Doctrine |
-| `Symfony\Messenger\Event\DomainEventLedgerInterface` | `Persistence\Doctrine\Inbox\DoctrineDomainEventLedger` | handlers `Symfony\Messenger\Event\Handler` |
+| `Symfony\Messenger\Event\Inbox\ProcessedEventLedgerInterface` | `Persistence\Doctrine\Inbox\DoctrineProcessedEventLedger` | handlers `Symfony\Messenger\Event\Domain\Handler` et `…\Event\Integration\Identity\Handler` |
 
 > Avant de créer une interface dans `src/Application/…/Port`, vérifier qu'elle est bien injectée par un
 > handler ou un service applicatif. Sinon → `src/Infrastructure/`.
@@ -66,8 +71,8 @@ reste dans `src/Infrastructure/`, à côté de son implémentation.
 **Un fichier qui connaît le schéma vit dans `src/Infrastructure/Persistence/`.** Le critère n'est pas
 « est-ce une entité ? » mais « ce fichier nomme-t-il une table, une colonne, ou du SQL dialectal ? ».
 
-C'est pour cela que `DoctrineDomainEventLedger` a quitté `Symfony/Messenger/Event/` : il porte le nom
-de la table `processed_domain_event` et un `ON CONFLICT` propre à PostgreSQL. Avec la migration, ce
+C'est pour cela que `DoctrineProcessedEventLedger` a quitté `Symfony/Messenger/Event/` : il porte le nom
+de la table `processed_event` et un `ON CONFLICT` propre à PostgreSQL. Avec la migration, ce
 sont les deux seuls fichiers à dépendre de cette table ; les garder voisins évite qu'un renommage
 oblige à fouiller un dossier `Symfony/`. Son **interface**, elle, reste auprès de ses consommateurs :
 c'est le contrat, il ne connaît aucun schéma.
@@ -80,9 +85,9 @@ ni colonne.
 **Sauf quand l'implémentation connaît le schéma** : elle part alors dans `Persistence/`, et le
 contrat reste auprès de ses consommateurs. C'est le cas des repositories —
 `<Contexte>RepositoryInterface` dans `Application/<Contexte>/Port/`, `Doctrine<Contexte>Repository`
-dans `Persistence/Doctrine/<Contexte>/` — et c'est pour la même raison que `DomainEventLedgerInterface` reste dans
+dans `Persistence/Doctrine/<Contexte>/` — et c'est pour la même raison que `ProcessedEventLedgerInterface` reste dans
 `Symfony/Messenger/Event/`. La mettre auprès de son adaptateur donnerait aux handlers un
-`use App\Infrastructure\Persistence\Doctrine\Inbox\DomainEventLedgerInterface` : la flèche de
+`use App\Infrastructure\Persistence\Doctrine\Inbox\ProcessedEventLedgerInterface` : la flèche de
 dépendance s'inverserait, le nom laisserait croire que Doctrine fait partie du contrat, et un second
 adaptateur — une inbox Redis, un double en mémoire — n'aurait plus de place logique.
 
@@ -107,7 +112,7 @@ Les use cases publient leurs Domain Events **dans** leur transaction via `Domain
 événements sont commités ensemble. Les réactions ne s'exécutent qu'au worker
 `messenger:consume domain_events`.
 
-Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Event/Handler/`) :
+Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Event/Domain/Handler/`) :
 
 - Un handler par réaction, annoté `#[AsMessageHandler(bus: 'event.bus')]` — pas de subscriber monolithique.
 - **Effet en base** : `markProcessed()` dans la même transaction que l'effet.
@@ -144,6 +149,65 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
 
 > Référence complète (outbox, worker, régimes d'idempotence, diagnostic, recettes) :
 > [`docs/domain_events.md`](../../docs/domain_events.md).
+
+---
+
+## Rangement de `Symfony/Messenger/Event/` — règle
+
+Deux compartiments, les mêmes dans service_shop, et `tests/` les reproduit :
+
+```text
+Symfony/Messenger/Event/
+├── Domain/        nos Domain Events : bus, collecteur, `Handler/` (outbox)
+├── Integration/   les faits des autres services, un dossier par émetteur
+│   └── Identity/  sérialiseur, `Message/`, `Handler/`, `Fallback/`
+└── Inbox/         `ProcessedEventLedgerInterface`, le registre d'idempotence des deux premiers ;
+                   son implémentation Doctrine connaît le schéma : `Persistence/Doctrine/Inbox/`
+```
+
+Rien ne se pose à plat dans `Event/`.
+
+## Événements d'intégration : ce qui vient de `service_identity`
+
+`Symfony/Messenger/Event/Integration/` porte ce que `service_identity` publie sur le bus — un
+message par type du contrat, leur sérialiseur, et les handlers qui les traduisent en commandes du
+contexte Member. Rien de tout cela n'appartient au Domain : ce sont des faits **de l'émetteur**, dans
+son vocabulaire, et **aucune classe n'est partagée entre les deux services**. Repris de service_shop,
+qui a payé chacun de ces pièges ; le détail est dans [`docs/integration_events.md`](../../docs/integration_events.md).
+
+Un dossier par **émetteur** (`Identity/` aujourd'hui), puis un par **rôle** — un nouvel émetteur
+ajoute son dossier sans toucher aux autres :
+
+```text
+Event/Integration/Identity/
+├── UserIntegrationEventSerializer.php   la frontière : JSON du contrat → message
+├── Message/    le contrat, une classe par type
+├── Handler/    traduit un fait en Command du contexte (`ProvisionMemberOnUserCreatedHandler`…)
+└── Fallback/   ce qui ne se traduit pas : type inconnu acquitté, corps invalide conservé
+```
+
+| Classe | Rôle |
+|---|---|
+| `Message/UserIntegrationEvent`, `UserAccountCreatedIntegrationEvent` et leurs enfants | le contrat, une classe par type ; `username` facultatif sur les créations, obligatoire sur `renamed` |
+| `UserIntegrationEventSerializer` | JSON → message, et relecture de ses propres renvois de retry. Ne lève jamais sur le contrat : rend `UndecodableIntegrationEvent` |
+| `Fallback/UndecodableIntegrationEvent` + `RejectUndecodableIntegrationEventHandler` | un corps qui viole le contrat, conservé : rejeté sans retry vers `failed_user_events`, relu à chaque `messenger:failed:retry` |
+| `Fallback/UnsupportedIntegrationEvent` + `LogUnsupportedIntegrationEventHandler` | type inconnu ou version postérieure : `warning` puis acquittement |
+| `Handler/*Member*Handler` | `hasProcessed` → dispatch → `markProcessed` ; seuls autorisés à nommer une Command (PHPat) |
+| `Symfony/Messenger/Transport/BusOutageTolerantTransport` | décore `user_events` : un bus injoignable fait attendre le consommateur au lieu de le tuer |
+| `Symfony/Messenger/Transport/BoundedSqsTransportFactory` | remplace la fabrique SQS : chaque requête bornée à 30 s |
+
+Règles, dont trois dont l'oubli ne lève rien :
+
+- **Un handler traduit, il ne décide pas.** Pas de lecture, pas de règle, et surtout **pas de
+  `transactional()`** : le cas d'usage ouvre la sienne, et une transaction englobante perdrait
+  l'atomicité en silence.
+- **Le marquage de l'inbox suit l'effet**, hors de sa transaction, déjà validée — le second usage de
+  `ProcessedEventLedgerInterface`. L'ordre inverse échangerait un doublon contre une perte.
+- **Jamais `DomainEventInterface` sur un message d'intégration, jamais `sign: true` sur leurs
+  handlers.** `LogDomainEventHandler` déclare `sign: true` ; l'émetteur n'a pas notre
+  `kernel.secret`, et chaque message serait refusé à la lecture, donc supprimé de la file.
+- **Le sérialiseur s'injecte par `SerializerInterface`**, jamais par sa classe : `sign: true` le fait
+  décorer par `SigningSerializer` (`IntegrationHandlersWiringTest`).
 
 ---
 

@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Infrastructure\Integration\Persistence\Member;
+
+use App\Domain\Member\Model\Member;
+use App\Domain\Member\ValueObject\MemberStatus;
+use App\Domain\Member\ValueObject\MemberUsername;
+use App\Domain\Member\ValueObject\UserAccountId;
+use App\Infrastructure\Persistence\Doctrine\Member\DoctrineMemberRepository;
+use DateTimeImmutable;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class DoctrineMemberRepositoryTest extends KernelTestCase
+{
+    private const string ACCOUNT = '11111111-1111-4111-8111-111111111111';
+
+    private EntityManagerInterface $em;
+
+    private DoctrineMemberRepository $repository;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertInstanceOf(EntityManagerInterface::class, $em);
+        $this->em = $em;
+
+        $repository = self::getContainer()->get(DoctrineMemberRepository::class);
+        self::assertInstanceOf(DoctrineMemberRepository::class, $repository);
+        $this->repository = $repository;
+    }
+
+    public function testAddedMemberIsReadBackWithItsUsernameAndDates(): void
+    {
+        $asOf = new DateTimeImmutable('2026-12-01 09:00:00');
+        $now = new DateTimeImmutable('2026-12-01 09:00:05');
+        $this->repository->add(Member::provision($this->account(), MemberUsername::fromString('venom'), $asOf, $now));
+        $this->em->clear();
+
+        $member = $this->repository->findByUserAccountId($this->account());
+
+        $this->assertNotNull($member);
+        $this->assertSame('venom', $member->getUsername()?->toString());
+        $this->assertEquals($asOf, $member->getUsernameAsOf());
+        $this->assertSame(MemberStatus::Active, $member->getStatus());
+        $this->assertEquals($now, $member->getCreatedAt());
+        $this->assertEquals($now, $member->getUpdatedAt());
+    }
+
+    /**
+     * La colonne n'a pas de fuseau et PHP tourne en `Europe/Paris` : sans la conversion du mapper,
+     * l'instant revenait decale d'une heure, et un renommage plus ancien passait pour plus recent.
+     */
+    public function testUsernameAsOfSurvivesTheRoundTripAsTheSameInstant(): void
+    {
+        $asOf = new DateTimeImmutable('2026-12-15T11:00:00+00:00');
+        $this->repository->add(Member::provision($this->account(), MemberUsername::fromString('venom'), $asOf, new DateTimeImmutable('2026-12-15 12:00:00')));
+        $this->em->clear();
+
+        $member = $this->repository->findByUserAccountId($this->account());
+
+        $this->assertNotNull($member);
+        $this->assertSame($asOf->getTimestamp(), $member->getUsernameAsOf()?->getTimestamp());
+    }
+
+    public function testFindReturnsNullForAnUnknownAccount(): void
+    {
+        $this->assertNull($this->repository->findByUserAccountId($this->account()));
+    }
+
+    public function testSavePersistsADeletion(): void
+    {
+        $this->repository->add(Member::provision($this->account(), MemberUsername::fromString('venom'), new DateTimeImmutable('2026-12-01 09:00:00'), new DateTimeImmutable('2026-12-01 09:00:00')));
+        $this->em->clear();
+
+        $member = $this->repository->findByUserAccountId($this->account());
+        $this->assertNotNull($member);
+        $member->delete(new DateTimeImmutable('2026-12-02 09:00:00'));
+        $this->repository->save($member);
+        $this->em->clear();
+
+        $reloaded = $this->repository->findByUserAccountId($this->account());
+        $this->assertNotNull($reloaded);
+        $this->assertTrue($reloaded->isDeleted());
+        $this->assertNull($reloaded->getUsername());
+        $this->assertEquals(new DateTimeImmutable('2026-12-02 09:00:00'), $reloaded->getUpdatedAt());
+    }
+
+    /**
+     * La cle primaire departage deux provisionnements concurrents : le second echoue, et Messenger
+     * le rejoue jusqu'a trouver le membre cree par le premier.
+     */
+    public function testASecondMemberForTheSameAccountIsRefused(): void
+    {
+        $this->repository->add(Member::tombstone($this->account(), new DateTimeImmutable('2026-12-01 09:00:00')));
+        $this->em->clear();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        $this->repository->add(Member::tombstone($this->account(), new DateTimeImmutable('2026-12-01 09:00:00')));
+    }
+
+    public function testSavingAMemberThatWasNeverAddedIsABug(): void
+    {
+        $this->expectException(LogicException::class);
+
+        $this->repository->save(Member::tombstone($this->account(), new DateTimeImmutable('2026-12-01 09:00:00')));
+    }
+
+    private function account(): UserAccountId
+    {
+        return UserAccountId::fromString(self::ACCOUNT);
+    }
+}

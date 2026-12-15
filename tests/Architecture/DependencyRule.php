@@ -31,6 +31,8 @@ final class DependencyRule
 
     private const string PRESENTATION = 'App\Presentation';
 
+    private const string INTEGRATION_HANDLERS = 'App\Infrastructure\Symfony\Messenger\Event\Integration\Identity\Handler';
+
     /**
      * Le Domain ne connaît que lui-même : PHP natif, son contexte et le SharedKernel.
      */
@@ -67,6 +69,7 @@ final class DependencyRule
     {
         return PHPat::rule()
             ->classes(Selector::inNamespace(self::INFRASTRUCTURE))
+            ->excluding(Selector::inNamespace(self::INTEGRATION_HANDLERS))
             ->shouldNot()->dependOn()
             ->classes(Selector::inNamespace(self::APPLICATION))
             ->excluding(
@@ -75,6 +78,27 @@ final class DependencyRule
                 Selector::inNamespace('/^App\\\Application\\\[A-Za-z]+\\\ReadModel(\\\|$)/', true),
             )
             ->because('Infrastructure dépend des Ports, des contrats CQRS et des messages, jamais des use cases (src/Infrastructure/AGENTS.md).');
+    }
+
+    /**
+     * Un handler d'intégration traduit un fait de `service_identity` en Command, qu'il dispatche :
+     * il peut nommer la Command, jamais son handler.
+     */
+    public function testIntegrationHandlersDispatchCommandsOnly(): Rule
+    {
+        return PHPat::rule()
+            ->classes(Selector::inNamespace(self::INTEGRATION_HANDLERS))
+            ->shouldNot()->dependOn()
+            ->classes(Selector::inNamespace(self::APPLICATION))
+            ->excluding(
+                Selector::inNamespace('/^App\\\Application\\\[A-Za-z]+\\\Port(\\\|$)/', true),
+                Selector::inNamespace('App\Application\Shared\CQRS'),
+                Selector::AllOf(
+                    Selector::inNamespace('/^App\\\Application\\\[A-Za-z]+\\\UseCase\\\Command(\\\|$)/', true),
+                    Selector::Not(Selector::classname('/Handler$/', true)),
+                ),
+            )
+            ->because("Un handler d'intégration dispatche une Command sur le CommandBusInterface, il n'appelle pas son handler (src/Infrastructure/AGENTS.md).");
     }
 
     public function testInfrastructureIgnoresPresentation(): Rule

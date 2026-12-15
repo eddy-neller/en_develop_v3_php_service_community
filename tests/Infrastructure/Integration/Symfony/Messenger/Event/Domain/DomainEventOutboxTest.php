@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Infrastructure\Integration\Symfony\Messenger\Event;
+namespace App\Tests\Infrastructure\Integration\Symfony\Messenger\Event\Domain;
 
 use App\Domain\SharedKernel\Event\DomainEventInterface;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Domain\SharedKernel\ValueObject\Uuid;
 use App\Infrastructure\Persistence\Doctrine\DoctrineTransactional;
-use App\Infrastructure\Symfony\Messenger\Event\MessengerDomainEventBus;
-use App\Infrastructure\Symfony\Messenger\Event\PublishedDomainEventCollector;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\MessengerDomainEventBus;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\PublishedDomainEventCollector;
 use App\Tests\Domain\SharedKernel\Unit\Event\FakeDomainEvent;
 use App\Tests\Domain\SharedKernel\Unit\Event\FakeValueObjectDomainEvent;
 use DateTimeImmutable;

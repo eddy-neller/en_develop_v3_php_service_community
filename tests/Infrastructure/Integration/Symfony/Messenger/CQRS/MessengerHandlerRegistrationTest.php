@@ -8,7 +8,7 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus;
 use App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus;
-use App\Infrastructure\Symfony\Messenger\Event\Handler\LogDomainEventHandler;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\LogDomainEventHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -77,7 +77,7 @@ final class MessengerHandlerRegistrationTest extends KernelTestCase
     {
         // Compteurs volontairement en dur : ils cassent des qu'un handler apparait ou disparait,
         // ce qui force a constater le changement au lieu de le subir. A mettre a jour a la main.
-        yield 'commands' => ['command.bus', 'CommandHandler.php', 8];
+        yield 'commands' => ['command.bus', 'CommandHandler.php', 11];
         yield 'queries' => ['query.bus', 'QueryHandler.php', 4];
     }
 

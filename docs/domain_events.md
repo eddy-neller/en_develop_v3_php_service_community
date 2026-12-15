@@ -68,7 +68,7 @@ et les réactions sont exécutées plus tard, avec retries.
 │  RevokeSessionsHandler           reauthentication.required   │
 │                     │                                        │
 │                     ▼                                        │
-│         processed_domain_event  (inbox / déduplication)      │
+│         processed_event  (inbox / déduplication)      │
 └──────────────────────────────────────────────────────────────┘
                            │ échec définitif après 6 tentatives (~10 min)
                            ▼
@@ -296,9 +296,9 @@ routing:
 | Table | Rôle |
 |---|---|
 | `messenger_messages` | outbox (`queue_name = 'domain_events'`) et files d'échec (`failed_async`, `failed_domain_events`) |
-| `processed_domain_event` | inbox : couples (`event_id`, `handler`) déjà traités, clé primaire composite |
+| `processed_event` | inbox : couples (`event_id`, `handler`) déjà traités, clé primaire composite |
 
-`processed_domain_event` n'est pas une entité ORM. `config/packages/doctrine.yaml` l'exclut de
+`processed_event` n'est pas une entité ORM. `config/packages/doctrine.yaml` l'exclut de
 l'introspection (`schema_filter`) pour que `doctrine:migrations:diff` ne propose pas de la
 supprimer. `messenger_messages`, elle, est ajoutée au schéma par le listener de
 `symfony/doctrine-messenger` et suit donc les diffs normalement.
@@ -366,8 +366,8 @@ deux cas, jamais l'agrégat en direct.
 ## 5. Idempotence
 
 Les retries de Messenger garantissent l'**au-moins-une-fois**, jamais l'exactement-une-fois. La
-table `processed_domain_event` mémorise les réactions déjà exécutées, via
-`DomainEventLedgerInterface` (contrat interne à Infrastructure, pas un Port — aucun use case ne
+table `processed_event` mémorise les réactions déjà exécutées, via
+`ProcessedEventLedgerInterface` (contrat interne à Infrastructure, pas un Port — aucun use case ne
 le consomme) :
 
 ```php
@@ -422,7 +422,7 @@ handlers rejouent intégralement. Le verrou n'a rien empêché.
 
 Quatre écarts, chacun rédhibitoire :
 
-| | `DeduplicateStamp` | ledger `processed_domain_event` |
+| | `DeduplicateStamp` | ledger `processed_event` |
 |---|---|---|
 | Durée | TTL (300 s par défaut) | permanente |
 | Granularité | l'enveloppe | le couple (`event_id`, `handler`) |
@@ -516,6 +516,32 @@ Trois points importants :
 - **L'ordre des deux lignes du handler porte le reste** : `markProcessed()` **après** la publication.
   Les inverser rendrait un échec de transport indistinguable d'un succès, et le fait disparaîtrait
   sans trace. C'est ce que tient `PublishUserIntegrationEventHandlerTest`.
+
+### À traiter plus tard : purger l'inbox
+
+**Décidé le 2026-12-15, pas encore fait.** `processed_event` n'est jamais purgée. Depuis l'agrégat
+`Member`, elle reçoit une ligne par fait de `service_identity` en plus de nos Domain Events, et
+grossit sans fin, alors qu'une redélivrance n'arrive plus après quelques semaines. Même chantier
+dans service_identity (`docs/domain_events.md`, même section).
+
+**La cible**, celle du shop transposée à PostgreSQL :
+
+| Pièce | Travail |
+|---|---|
+| colonne `source` | l'enum `ProcessedEventSource` du shop (`Event/Inbox/`), écrit par `markProcessed()` : `outbox` (7 jours) ou `bus.identity` (30 jours) |
+| commande `inbox:purge` | `DELETE` des lignes plus anciennes que la rétention de leur source, par lots |
+| déclencheur | **pas de cron dans l'image** (le worker est répliqué, chaque tâche tournerait une fois par instance) : Symfony Scheduler sous verrou `LOCK_DSN`, ou CronJob en production |
+
+**Rétentions**, reprises du shop : SQS ne garde pas un message plus de 14 jours, 30 laissent une
+marge franche ; la redélivrance de l'outbox est de l'ordre de l'heure, 7 jours couvrent un rejeu
+manuel depuis la file d'échec. Se souvenir plus longtemps ne protège d'aucun doublon.
+
+**Par où commencer** : la colonne et l'enum d'abord (migration avec `DEFAULT 'outbox'` pour les
+lignes existantes), la commande ensuite, le déclencheur en dernier. **Quand ça devient nécessaire** :
+avant la mise en production ; d'ici là, le volume de développement est négligeable.
+
+**Piège déjà payé** : ne pas ajouter l'enum seul « pour plus tard » — une colonne que rien ne lit.
+C'est ce qui a été écarté le 2026-12-15.
 
 ## 6. Échecs et données obsolètes
 
@@ -648,7 +674,7 @@ production ne fait pas. Les tests d'intégration ci-dessous couvrent le comporte
 | Suite | Périmètre |
 |---|---|
 | `infra.symfony.messenger.event` | bus et handlers en isolation avec doubles, **et** l'atomicité de l'outbox avec un Doctrine réel — la suite couvre les deux dossiers (`tests/Infrastructure/Unit/Symfony/Messenger/Event` et `tests/Infrastructure/Integration/Symfony/Messenger/Event`) |
-| `infra.persist` | le ledger de déduplication contre un Doctrine réel (`tests/Infrastructure/Integration/Persistence/DoctrineDomainEventLedgerTest.php`) |
+| `infra.persist` | le ledger de déduplication contre un Doctrine réel (`tests/Infrastructure/Integration/Persistence/DoctrineProcessedEventLedgerTest.php`) |
 | `domain.shared` | stabilité de `eventId` à travers la sérialisation |
 | `appli.user` | publication effectuée **dans** le callback transactionnel |
 
@@ -678,12 +704,12 @@ transaction avant le commit, elle disparaît au rollback, et le message stocké 
 
 1. Créer le handler dans `src/Infrastructure/Symfony/Messenger`, `final readonly`,
    annoté `#[AsMessageHandler(bus: 'event.bus')]`.
-2. Choisir le régime d'idempotence (§5) et injecter `DomainEventLedgerInterface` en conséquence.
+2. Choisir le régime d'idempotence (§5) et injecter `ProcessedEventLedgerInterface` en conséquence.
    Utiliser `self::class` comme clé de handler.
 3. Passer par le `CommandBusInterface` si la réaction est un cas d'usage métier.
 4. Réserver `UnrecoverableMessageHandlingException` à un message réellement invalide ; les états
    métier attendus sont des no-op journalisés et marqués comme traités.
-5. Écrire le test unitaire dans `tests/Infrastructure/Unit/Symfony/Messenger/Event/Handler/` : chemin
+5. Écrire le test unitaire dans `tests/Infrastructure/Unit/Symfony/Messenger/Event/Domain/Handler/` : chemin
    nominal, événement déjà traité, et no-op métier.
 
 ## 10. Diagnostic
@@ -707,7 +733,7 @@ SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_domain_
 SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_async' ORDER BY id DESC;
 
 -- Réactions déjà exécutées pour un événement
-SELECT handler, processed_at FROM processed_domain_event WHERE event_id = '…';
+SELECT handler, processed_at FROM processed_event WHERE event_id = '…';
 ```
 
 Un outbox qui grossit sans se vider signifie que le worker est arrêté — c'est la première chose

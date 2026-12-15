@@ -1,0 +1,167 @@
+# Événements d'intégration : ce que ce service reçoit de `service_identity`
+
+> **En bref.** Quand un compte naît, change de pseudo ou disparaît chez `service_identity`, celui-ci
+> publie un fait sur un topic SNS. Ce service en reçoit une copie dans **sa** file SQS,
+> `community-user-events`, et la traduit en un `Member` : un membre par compte, qui garde le pseudo
+> le plus récent, et devient une pierre tombale quand le compte est supprimé. Aucun appel HTTP entre
+> les deux services, aucune base partagée : seulement ce contrat JSON.
+>
+> Repris de service_shop, qui consomme le même topic pour ses clients et a payé chacun des pièges
+> décrits ici : [`../../service_shop/docs/integration_events.md`](../../service_shop/docs/integration_events.md).
+> Sources : [`src/Infrastructure/Symfony/Messenger/Event/Integration/`](../src/Infrastructure/Symfony/Messenger/Event/Integration/).
+
+## Le contrat, version 1
+
+```json
+{ "id": "<eventId>", "type": "identity.user.registered", "version": 1,
+  "occurredAt": "2026-12-15T09:00:00+00:00",
+  "data": { "userAccountId": "<uuid>", "username": "venom" } }
+```
+
+| Type | `data.username` | Réaction ici |
+|---|---|---|
+| `identity.user.registered` | facultatif | provisionner le membre |
+| `identity.user.created_by_admin` | facultatif | la même |
+| `identity.user.renamed` | **obligatoire** | changer le pseudo, si le fait est plus récent |
+| `identity.user.deleted` | — | pierre tombale |
+
+`id` est frappé par l'émetteur et reste identique à chaque redélivrance : c'est la clé de
+déduplication de l'inbox (`processed_event`, `event_id` jusqu'à 64 caractères — le contrat
+n'en fixe pas le format).
+
+### Le pseudo
+
+C'est la seule donnée de profil du contrat, et elle y est **par décision** (2026-12-14) : News et
+Forum devront afficher un auteur, et ce service ne peut ni appeler identity ni lire sa base. Un
+pseudo est public par nature — c'est le nom sous lequel un membre signe ce qu'il écrit.
+
+Il est **facultatif sur les créations** : c'est ce qui a permis à ce service de se livrer **avant**
+l'émetteur. Une création sans pseudo provisionne un membre sans pseudo, qu'un renommage ou une
+création plus récente complétera.
+
+## Ce que ce service garantit à l'émetteur
+
+| L'émetteur fait… | Ce service… | Testé par |
+|---|---|---|
+| ajoute un champ au contrat | **l'ignore** et traite l'événement | `testItIgnoresFieldsItDoesNotKnow` |
+| omet `username` sur une création | provisionne sans pseudo | `testACreationWithoutUsernameStaysReadable` |
+| publie un type de plus | journalise un `warning` et **acquitte** | `testItTurnsAnUnknownTypeIntoAnAcknowledgedMessage` |
+| passe en `version: 2` | journalise et **acquitte**, sans rien deviner | `testItTurnsALaterContractVersionIntoAnAcknowledgedMessage` |
+
+> **Ce que rien ne vérifie.** L'émetteur décrit le même contrat dans son `UserIntegrationEventTest`.
+> Aucun test ne compare les deux rives : seule la vérification de bout en bout attrape une rupture.
+> Ce service est le **deuxième consommateur** du topic, le seuil auquel `back_php/ARCHITECTURE.md`
+> jugeait le test *consumer-driven* nécessaire.
+
+## Le chemin d'un message
+
+```text
+service_identity ──publie──▶ SNS identity-user-events ──▶ SQS community-user-events
+                                                          (RawMessageDelivery : corps tel quel)
+      │
+      ▼  worker : messenger:consume user_events
+UserIntegrationEventSerializer      contrat JSON ──▶ message + BusNameStamp('event.bus')
+      │
+      ▼  event.bus
+…MemberOn…Handler                   hasProcessed ? ──▶ dispatch ──▶ markProcessed
+      │
+      ▼  command.bus
+Provision / Rename / DeleteMember   transactional : membre + Domain Events (outbox)
+```
+
+Le handler **traduit, il ne décide pas** : pas de lecture, pas de transaction. Le cas d'usage ouvre
+la sienne ; l'inbox est marquée **après**, hors d'elle. Une panne entre les deux fait rejouer la
+commande, que sa convergence rend inoffensive.
+
+## L'ordre n'est pas garanti, le résultat si
+
+SQS livre au-moins-une-fois et sans ordre. Les règles de `Member` rendent le résultat indépendant de
+l'ordre d'arrivée :
+
+- **Le pseudo le plus récent gagne**, d'après `occurredAt` chez l'émetteur, mémorisé dans
+  `username_as_of`. Un fait plus ancien est ignoré. Le contrat date à la seconde : deux renommages de
+  la même seconde se départagent par l'arrivée.
+- **Un renommage reçu avant la création** provisionne le membre : le compte existe forcément, puisqu'il
+  a été renommé. La création, plus ancienne, ne touchera pas au pseudo.
+- **La suppression est définitive.** Reçue avant la création, elle crée directement la pierre tombale
+  (`Member::tombstone()`). Aucun fait ultérieur ne la ressuscite, et le pseudo est effacé.
+
+### Le piège du fuseau, payé à la vérification
+
+`username_as_of` est une colonne sans fuseau, et PHP tourne en `Europe/Paris` dans l'image. Écrit
+en UTC puis relu par Doctrine dans le fuseau par défaut, l'instant revenait **décalé d'une heure** :
+un renommage de 10:30 passait pour plus récent que celui de 11:00 déjà appliqué, et l'écrasait. Les
+tests unitaires ne pouvaient pas le voir, et le test du dépôt non plus, qui écrivait et relisait
+dans le même fuseau. `MemberMapper` écrit et relit désormais cette colonne en UTC ;
+`DoctrineMemberRepositoryTest::testUsernameAsOfSurvivesTheRoundTripAsTheSameInstant` passe au rouge
+si on retire la conversion.
+
+## Trois issues au décodage, et aucune ne perd le message
+
+| Entrée | Issue | Trace |
+|---|---|---|
+| Type connu, version 1 | message d'intégration, handler dédié | logs du worker |
+| Type inconnu, ou version > 1 | `UnsupportedIntegrationEvent` → **journalisé puis acquitté** | `warning` applicatif |
+| JSON invalide, champ manquant ou mal typé | `UndecodableIntegrationEvent` → **rejeté sans retry, conservé** dans `failed_user_events` | `critical` « Removing from transport », corps complet dans la file d'échec |
+
+Un échec **de handler** — Postgres indisponible, pseudo refusé par `MemberUsername` — suit le chemin
+normal : retry différé de 10 s à 5 min, puis `failed_user_events`.
+
+## Pièges hérités du shop
+
+- **Jamais `DomainEventInterface` sur un message d'intégration, jamais `sign: true` sur leurs
+  handlers.** `LogDomainEventHandler` déclare `sign: true` ; l'émetteur n'a pas notre `APP_SECRET`,
+  chaque message serait refusé à la lecture, donc supprimé de la file.
+- **Le sérialiseur s'injecte par `SerializerInterface`**, jamais par sa classe : `sign: true` le fait
+  décorer par `SigningSerializer`, et le typer par sa classe casse la construction du handler **à
+  l'exécution** (`IntegrationHandlersWiringTest`).
+- **Un corps invalide ne doit jamais faire lever le sérialiseur** : `AmazonSqsReceiver` supprimerait
+  le message, et le worker mourrait.
+- **Un bus injoignable fait attendre le consommateur** (`BusOutageTolerantTransport`, 1 s doublé
+  jusqu'à 30 s), et chaque requête SQS est bornée à 30 s (`BoundedSqsTransportFactory`), pour qu'une
+  coupure sans réponse devienne une panne visible.
+
+## Exploitation
+
+```bash
+make consume-user-events                                         # dépiler à la main, depuis `worker`
+docker compose exec worker bin/console messenger:stats           # depuis `worker` : `app` ne joint pas SQS
+docker compose exec app bin/console messenger:failed:show --transport=failed_user_events -vv
+docker compose exec app bin/console messenger:failed:retry --transport=failed_user_events
+```
+
+Après une modification de `docker/app/supervisor/`, **reconstruire l'image** (`docker compose build
+app`) : la configuration de Supervisor y est copiée, pas montée. Le programme
+`messenger-consume-user-events` n'apparaît pas dans `supervisorctl status` sans cela.
+
+## Vérification de bout en bout
+
+Les deux stacks démarrées (`aws_local`, puis ce service). Publier sur le topic, comme le ferait
+identity :
+
+```bash
+pub() {  # pub <eventId> <type> <occurredAt> <data-json>
+  docker exec en_shop_php_aws_local_localstack awslocal sns publish \
+    --topic-arn arn:aws:sns:eu-west-3:000000000000:identity-user-events \
+    --message "{\"id\":\"$1\",\"type\":\"$2\",\"version\":1,\"occurredAt\":\"$3\",\"data\":$4}"
+}
+A1=aaaaaaaa-0000-4000-8000-000000000001   # puis A2, A3, A4 sur le même modèle
+pub "$(cat /proc/sys/kernel/random/uuid | tr -d -)" identity.user.registered 2026-12-15T09:00:00+00:00 "{\"userAccountId\":\"$A1\",\"username\":\"venom\"}"
+docker compose exec database psql -U app -d app \
+  -c "SELECT user_account_id, username, username_as_of, status FROM member"
+```
+
+Joué le 2026-12-15, après la correction du fuseau :
+
+| Compte | Faits publiés, dans cet ordre | Résultat |
+|---|---|---|
+| A1 | création `venom` (09:00), **la même redélivrée**, renommage `neller` (11:00), renommage `stale` (10:30) | `neller`, 11:00 |
+| A2 | suppression, puis création `ghost` (08:00) | pierre tombale, sans pseudo |
+| A3 | renommage `eddy` (10:00), puis création `old` (09:00) | `eddy`, 10:00 |
+| A4 | création sans `username` | actif, sans pseudo |
+
+Et, dans le même passage : huit lignes d'inbox pour neuf faits traités (la redélivrance n'a rien
+déclenché), un `identity.user.suspended` acquitté avec un `warning`, un corps `{"id": "casse`
+conservé dans `failed_user_events`, et le même PID de consommateur d'un bout à l'autre. Le shop, qui
+reçoit les mêmes faits, a provisionné ses clients en ignorant `username`, et acquitte
+`identity.user.renamed` comme un type qu'il ne connaît pas.

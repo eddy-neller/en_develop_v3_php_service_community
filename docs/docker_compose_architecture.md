@@ -28,9 +28,11 @@ ne peuvent les joindre.
 `community-nginx` est un alias privé sur `default`, réservé à un éventuel proxy interne. Il ne doit
 pas être confondu avec l'alias public `service-community` du réseau `edge`.
 
-Ce service ne rejoint pas encore le réseau `en_shop_php_bus` : il ne consomme aucun fait d'un autre
-service. Il le rejoindra avec l'étape Member (provisionnement depuis les événements de
-service_identity), par son seul `worker`, et uniquement dans l'override.
+Le `worker`, et lui seul, rejoint aussi le réseau externe `en_shop_php_bus`, dans l'override : c'est
+par lui qu'il joint la brique `aws_local` et consomme la file SQS `community-user-events`
+([`integration_events.md`](integration_events.md)). Il liste `default` à côté, faute de quoi il
+perdrait Postgres et Redis. En production, il n'y a pas de réseau Docker à rejoindre : le bus est
+AWS, joint par l'egress normal.
 
 ## Services
 
@@ -39,7 +41,7 @@ service_identity), par son seul `worker`, et uniquement dans l'override.
 | `database` | PostgreSQL des bounded contexts communautaires | singleton avec volume `database_data` |
 | `redis` | cache de queries et verrous, dédiés à ce service | singleton avec volume `redis_data` |
 | `app` | PHP-FPM, trafic HTTP | attend les deux dépendances saines |
-| `worker` | consommateur de l'outbox `domain_events` | même image que `app`, attend les mêmes dépendances |
+| `worker` | consommateurs de l'outbox `domain_events` et de la file SQS `user_events` | même image que `app`, attend les mêmes dépendances |
 | `nginx` | proxy FastCGI vers les replicas `app` | attend `app` |
 | `s3` | **override seulement** : émulateur S3 (Adobe S3Mock) du bucket des images | singleton, volume `s3_data` ; en production, un bucket S3 ([`image_storage.md`](image_storage.md)) |
 
@@ -54,7 +56,8 @@ Pas de RabbitMQ : aucun transport `async` pour l'instance. Il arrivera avec le p
 `en_shop_php_service_community_app:latest`. La variable `SUPERVISOR_ROLE` sélectionne les processus :
 
 - `web` démarre PHP-FPM ;
-- `worker` démarre les consommateurs `domain_events`.
+- `worker` démarre deux consommateurs `domain_events` et un consommateur `user_events` — un seul,
+  la file standard pouvant livrer le même message à deux processus avant son acquittement.
 
 ### Pas de cron dans le worker
 

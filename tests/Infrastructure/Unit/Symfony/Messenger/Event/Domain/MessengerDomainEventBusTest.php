@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Infrastructure\Unit\Symfony\Messenger\Event;
+namespace App\Tests\Infrastructure\Unit\Symfony\Messenger\Event\Domain;
 
-use App\Infrastructure\Symfony\Messenger\Event\MessengerDomainEventBus;
-use App\Infrastructure\Symfony\Messenger\Event\PublishedDomainEventCollector;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\MessengerDomainEventBus;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\PublishedDomainEventCollector;
 use App\Tests\Domain\SharedKernel\Unit\Event\FakeDomainEvent;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
