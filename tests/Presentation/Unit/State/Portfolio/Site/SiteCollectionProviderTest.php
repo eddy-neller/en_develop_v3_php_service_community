@@ -100,6 +100,22 @@ final class SiteCollectionProviderTest extends TestCase
         $this->assertSame([], $this->provider->provide($this->operation, [], ['filters' => $filters]));
     }
 
+    public function testProvideKeepsOnlyKnownSortDirections(): void
+    {
+        $this->queryBus->expects($this->once())
+            ->method('dispatch')
+            ->willReturnCallback(function ($query): SiteList {
+                $this->assertInstanceOf(DisplayListSiteQuery::class, $query);
+                $this->assertSame(['date' => 'DESC'], $query->orderBy, 'Une direction inconnue ou non textuelle est ignorée, pas transmise.');
+
+                return new SiteList(items: [], totalItems: 0, totalPages: 0);
+            });
+
+        $this->provider->provide($this->operation, [], [
+            'filters' => ['order' => ['title' => 'sideways', 'date' => ' desc ', 'nbClic' => ['asc']]],
+        ]);
+    }
+
     public function testProvideIgnoresFiltersThatAreNotAnArray(): void
     {
         $this->queryBus->expects($this->once())

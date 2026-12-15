@@ -77,8 +77,9 @@ Le garde-fou vient de `service_identity`, où ces pièges ont été payés. Ils 
 
 `coverage-baseline.json` en est la seule mesure à jour : ce document n'en recopie pas les
 chiffres, qui vieilliraient au premier test ajouté. Au départ (2026-12-15), 97,8 % de `src/` est
-couvert. La dette, ce sont surtout des accesseurs d'événements et quelques Value Objects du Domain,
-`LastModifiedListener`, `JwtSubscriber` et les transports tolérants.
+couvert. Le jour même, Domain, Application et Presentation passent à 100 % : la dette ne touche
+plus que l'Infrastructure (`LastModifiedListener`, `JwtSubscriber`, les transports tolérants…).
+Une ligne non couverte dans les trois autres couches est donc refusée, sans baseline à invoquer.
 
 Une branche qui ajoute du code doit arriver avec ses tests, ou avec ses entrées de baseline
 justifiées dans sa MR : celle qui merge après ce garde-fou le découvre à son premier commit.

@@ -5,6 +5,5 @@
     "src/Infrastructure/Symfony/Messenger/Failure/KeepFailedReplayInFailureTransportListener.php": 1,
     "src/Infrastructure/Symfony/Messenger/Transport/BusOutageTolerantTransport.php": 1,
     "src/Infrastructure/Symfony/Messenger/Transport/DatabaseOutageTolerantTransport.php": 3,
-    "src/Infrastructure/Symfony/Security/JwtAuthenticatedUser.php": 1,
-    "src/Presentation/Shared/State/CollectionParameterNormalizerTrait.php": 1
+    "src/Infrastructure/Symfony/Security/JwtAuthenticatedUser.php": 1
 }
