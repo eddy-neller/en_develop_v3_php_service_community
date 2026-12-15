@@ -12,6 +12,7 @@ use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\SlugGeneratorInterface;
 use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Portfolio\Event\SitePublishedEvent;
 use App\Domain\Portfolio\Event\SiteRevisedEvent;
 use App\Domain\Portfolio\Event\SiteUnpublishedEvent;
 use App\Domain\Portfolio\Exception\SiteNotFoundException;
@@ -101,6 +102,24 @@ final class UpdateSiteTest extends TestCase
         $item = $this->handler()->handle(new UpdateSiteCommand(siteId: self::SITE_ID, published: false));
 
         $this->assertFalse($item->published);
+    }
+
+    public function testHandlePublishesAnUnpublishedSite(): void
+    {
+        $this->repository = $this->createMock(SiteRepositoryInterface::class);
+        $repository = $this->repository;
+        $repository->method('findById')->willReturn($this->createSite(published: false));
+        $repository->expects($this->never())->method('isTitleOrSlugTaken');
+        $repository->expects($this->once())->method('save');
+        $this->eventBus = $this->createMock(DomainEventBusInterface::class);
+        $eventBus = $this->eventBus;
+        $eventBus->expects($this->once())
+            ->method('publishAll')
+            ->with($this->callback(static fn (array $events): bool => 1 === count($events) && $events[0] instanceof SitePublishedEvent));
+
+        $item = $this->handler()->handle(new UpdateSiteCommand(siteId: self::SITE_ID, published: true));
+
+        $this->assertTrue($item->published);
     }
 
     public function testHandleReplacesTheTranslations(): void
