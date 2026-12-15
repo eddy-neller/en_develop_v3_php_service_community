@@ -21,6 +21,7 @@
         "ramsey/uuid": "^4.9.3",
         "ramsey/uuid-doctrine": "^2.1",
         "stof/doctrine-extensions-bundle": "^1.15.3",
+        "symfony/amazon-sqs-messenger": "7.4.*",
         "symfony/asset": "7.4.*",
         "symfony/clock": "7.4.*",
         "symfony/console": "7.4.*",

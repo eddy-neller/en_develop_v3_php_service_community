@@ -143,13 +143,14 @@ console:
 dc:
 	@$(DOCKER)
 
-## Crée le réseau de la passerelle s'il n'existe pas (idempotent)
-##   Déclaré `external` dans docker-compose.override.yaml : absent, `docker compose
-##   up` échoue. Le créer ici plutôt que de dépendre de la passerelle préserve la
-##   propriété « le service démarre seul » (cf. AGENTS.md).
+## Crée les réseaux de la passerelle et du bus s'ils n'existent pas (idempotent)
+##   Déclarés `external` dans docker-compose.override.yaml : absents, `docker compose
+##   up` échoue. Les créer ici plutôt que de dépendre de la passerelle ou de la brique
+##   `aws_local` préserve la propriété « le service démarre seul » (cf. AGENTS.md).
 .PHONY: network
 network:
 	@docker network create en_shop_php_edge 2>/dev/null || true
+	@docker network create en_shop_php_bus 2>/dev/null || true
 
 ## Crée et demarre les containers (plusieurs instances de `app`)
 ##   Surcharge du nombre d'instances : make up APP_REPLICAS=4
@@ -322,6 +323,12 @@ serve-restart:
 .PHONY: messenger-consume-events
 messenger-consume-events:
 	@$(APP) sh -c "bin/console messenger:consume domain_events -vv --time-limit=3600 --memory-limit=256M --limit=100 --failure-limit=5"
+
+## Depile les evenements d'integration recus de service_identity (SQS). S'execute dans `worker`,
+## seul conteneur a rejoindre le reseau du bus, donc seul a resoudre `aws-local`.
+.PHONY: consume-user-events
+consume-user-events:
+	@$(DOCKER) exec worker bin/console messenger:consume user_events -vv
 
 ## Demande l'arrêt propre des workers Messenger après leur message en cours
 .PHONY: messenger-stop-workers
