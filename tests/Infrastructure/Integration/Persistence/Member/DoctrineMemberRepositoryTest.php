@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Infrastructure\Integration\Persistence\Member;
 
 use App\Domain\Member\Model\Member;
+use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
@@ -71,6 +72,22 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
     public function testFindReturnsNullForAnUnknownAccount(): void
     {
         $this->assertNull($this->repository->findByUserAccountId($this->account()));
+    }
+
+    public function testSavePersistsTheProfile(): void
+    {
+        $this->repository->add(Member::provision($this->account(), MemberUsername::fromString('venom'), new DateTimeImmutable('2026-12-01 09:00:00'), new DateTimeImmutable('2026-12-01 09:00:00')));
+        $this->em->clear();
+
+        $member = $this->repository->findByUserAccountId($this->account());
+        $this->assertNotNull($member);
+        $member->updateProfile(MemberProfile::fromArray(['city' => 'Paris', 'signature' => 'Bonjour à tous']), new DateTimeImmutable('2026-12-02 09:00:00'));
+        $this->repository->save($member);
+        $this->em->clear();
+
+        $reloaded = $this->repository->findByUserAccountId($this->account());
+        $this->assertNotNull($reloaded);
+        $this->assertSame(['city' => 'Paris', 'hobbies' => null, 'job' => null, 'quote' => null, 'signature' => 'Bonjour à tous', 'website' => null], $reloaded->getProfile()->toArray());
     }
 
     public function testSavePersistsADeletion(): void

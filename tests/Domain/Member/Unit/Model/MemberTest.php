@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Domain\Member\Unit\Model;
 
 use App\Domain\Member\Event\MemberDeletedEvent;
+use App\Domain\Member\Event\MemberProfileUpdatedEvent;
 use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
+use App\Domain\Member\Exception\MemberNotFoundException;
 use App\Domain\Member\Model\Member;
+use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
@@ -200,6 +203,51 @@ final class MemberTest extends TestCase
 
         $this->assertSame('2026-12-01 09:00:00', $member->getUpdatedAt()->format('Y-m-d H:i:s'));
         $this->assertSame([], $member->getDomainEvents());
+    }
+
+    public function testUpdateProfileReplacesTheProfileAndRecordsTheFact(): void
+    {
+        $member = $this->member('venom', '2026-12-01 09:00:00');
+        $now = new DateTimeImmutable('2026-12-04 09:00:00');
+
+        $member->updateProfile(MemberProfile::fromArray(['city' => 'Paris']), $now);
+
+        $this->assertSame('Paris', $member->getProfile()->getCity());
+        $this->assertSame($now, $member->getUpdatedAt());
+        $events = $member->getDomainEvents();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(MemberProfileUpdatedEvent::class, $events[0]);
+    }
+
+    public function testUpdateProfileWithTheSameProfileChangesNothing(): void
+    {
+        $member = $this->member('venom', '2026-12-01 09:00:00');
+        $member->updateProfile(MemberProfile::fromArray(['city' => 'Paris']), new DateTimeImmutable('2026-12-02 09:00:00'));
+        $member->clearDomainEvents();
+
+        $member->updateProfile(MemberProfile::fromArray(['city' => 'Paris']), new DateTimeImmutable('2026-12-04 09:00:00'));
+
+        $this->assertSame('2026-12-02 09:00:00', $member->getUpdatedAt()->format('Y-m-d H:i:s'));
+        $this->assertSame([], $member->getDomainEvents());
+    }
+
+    public function testUpdateProfileRefusesADeletedMember(): void
+    {
+        $member = Member::tombstone($this->account(), new DateTimeImmutable('2026-12-01 09:00:00'));
+
+        $this->expectException(MemberNotFoundException::class);
+
+        $member->updateProfile(MemberProfile::fromArray(['city' => 'Paris']), new DateTimeImmutable('2026-12-04 09:00:00'));
+    }
+
+    public function testDeleteForgetsTheProfile(): void
+    {
+        $member = $this->member('venom', '2026-12-01 09:00:00');
+        $member->updateProfile(MemberProfile::fromArray(['signature' => 'Salut']), new DateTimeImmutable('2026-12-02 09:00:00'));
+
+        $member->delete(new DateTimeImmutable('2026-12-04 09:00:00'));
+
+        $this->assertTrue($member->getProfile()->equals(MemberProfile::empty()));
     }
 
     private function account(): UserAccountId

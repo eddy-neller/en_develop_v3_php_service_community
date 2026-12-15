@@ -33,6 +33,15 @@ class MemberEntity
     #[ORM\Column(type: Types::STRING, length: 16)]
     private string $status;
 
+    /**
+     * Le profil public, en JSONB (`{"city": …, "signature": …}`) : six champs facultatifs, jamais
+     * interrogés un par un. Les clés absentes valent `null`.
+     *
+     * @var array<string, string|null>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    private array $profile = [];
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private DateTimeImmutable $createdAt;
 
@@ -77,6 +86,22 @@ class MemberEntity
     public function setStatus(string $status): void
     {
         $this->status = $status;
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    public function getProfile(): array
+    {
+        return $this->profile;
+    }
+
+    /**
+     * @param array<string, string|null> $profile
+     */
+    public function setProfile(array $profile): void
+    {
+        $this->profile = $profile;
     }
 
     public function getCreatedAt(): DateTimeImmutable

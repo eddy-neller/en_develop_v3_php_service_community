@@ -126,8 +126,10 @@ reinstall:
 ## Les fixtures ecrivent sans passer par le bus : aucun evenement ne purge le cache des queries,
 ## qu'il faut donc vider, sinon l'API sert encore l'etat d'avant.
 .PHONY: fixtures
-fixtures: ## Charge les fixtures de dev (purge la base dev et le cache des queries)
-	@$(APP) sh -c "bin/console doctrine:fixtures:load --no-interaction --group=dev && \
+# `member` et `processed_event` ne sont pas purgées : elles reflètent les faits reçus d'identity, et
+# les vider ferait perdre leur membre aux comptes existants, que le bus ne republiera pas.
+fixtures: ## Charge les fixtures de dev (purge la base dev, sauf les membres et l'inbox, et le cache des queries)
+	@$(APP) sh -c "bin/console doctrine:fixtures:load --no-interaction --group=dev --purge-exclusions=member --purge-exclusions=processed_event && \
 		bin/console cache:pool:clear cache.tag"
 	@echo "$(GREEN)** Fixtures de developpement chargees **$(RESET)"
 

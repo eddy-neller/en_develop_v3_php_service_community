@@ -87,6 +87,12 @@
             <directory>tests/Presentation/Unit/State/Guestbook</directory>
         </testsuite>
 
+        <testsuite name="pres.state.member">
+
+            <directory>tests/Presentation/Unit/State/Member</directory>
+
+        </testsuite>
+
         <testsuite name="pres.state.portfolio">
             <directory>tests/Presentation/Unit/State/Portfolio</directory>
         </testsuite>
@@ -96,6 +102,9 @@
 
         <testsuite name="api.guestbook">
             <directory>tests/Presentation/Api/Guestbook</directory>
+        </testsuite>
+        <testsuite name="api.member">
+            <directory>tests/Presentation/Api/Member</directory>
         </testsuite>
         <testsuite name="api.portfolio">
             <directory>tests/Presentation/Api/Portfolio</directory>

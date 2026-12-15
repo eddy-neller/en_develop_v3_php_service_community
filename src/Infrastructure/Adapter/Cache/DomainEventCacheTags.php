@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Adapter\Cache;
 
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
+use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Portfolio\Event\PortfolioDomainEventInterface;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
 
@@ -35,6 +36,9 @@ final readonly class DomainEventCacheTags
             // (`DisplaySiteQuery::CACHE_TAG`). Le compteur de clics, lui, n'émet aucun fait : il ne
             // purge rien (`RecordSiteClickCommandHandler`).
             $event instanceof PortfolioDomainEventInterface => ['portfolio-sites'],
+            // Un fait sur un membre ne purge que sa fiche (`DisplayMemberQuery::cacheTagFor()`),
+            // pas celle des autres.
+            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString()],
             default => [],
         };
     }

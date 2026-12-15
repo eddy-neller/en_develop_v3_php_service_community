@@ -50,7 +50,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
-| 3 | Member (en cours) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; puis le profil (signature, userbar) |
+| 3 | Member (en cours) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) ; puis la userbar |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
 | 6 | News | premier affichage public d'auteurs |
@@ -333,9 +333,11 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `infra.symfony.messenger.transport` | `tests/Infrastructure/Unit/Symfony/Messenger/Transport`, `tests/Infrastructure/Integration/Symfony/Messenger/Transport` | non |
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
+| `pres.state.member` | `tests/Presentation/Unit/State/Member` | non |
 | `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
+| `api.member` | `tests/Presentation/Api/Member` | **oui** |
 | `api.portfolio` | `tests/Presentation/Api/Portfolio` | **oui** |
 | `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
 | `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |

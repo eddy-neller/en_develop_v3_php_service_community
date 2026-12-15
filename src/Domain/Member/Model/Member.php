@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Member\Model;
 
 use App\Domain\Member\Event\MemberDeletedEvent;
+use App\Domain\Member\Event\MemberProfileUpdatedEvent;
 use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
+use App\Domain\Member\Exception\MemberNotFoundException;
+use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
@@ -40,6 +43,7 @@ final class Member
         private ?MemberUsername $username,
         private ?DateTimeImmutable $usernameAsOf,
         private MemberStatus $status,
+        private MemberProfile $profile,
         private readonly DateTimeImmutable $createdAt,
         private DateTimeImmutable $updatedAt,
     ) {
@@ -59,6 +63,7 @@ final class Member
             $username,
             $username instanceof MemberUsername ? $asOf : null,
             MemberStatus::Active,
+            MemberProfile::empty(),
             $now,
             $now,
         );
@@ -74,7 +79,7 @@ final class Member
      */
     public static function tombstone(UserAccountId $userAccountId, DateTimeImmutable $now): self
     {
-        $member = new self($userAccountId, null, null, MemberStatus::Deleted, $now, $now);
+        $member = new self($userAccountId, null, null, MemberStatus::Deleted, MemberProfile::empty(), $now, $now);
 
         $member->recordEvent(new MemberDeletedEvent($userAccountId, $now));
 
@@ -88,8 +93,9 @@ final class Member
         MemberStatus $status,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
+        ?MemberProfile $profile = null,
     ): self {
-        return new self($userAccountId, $username, $usernameAsOf, $status, $createdAt, $updatedAt);
+        return new self($userAccountId, $username, $usernameAsOf, $status, $profile ?? MemberProfile::empty(), $createdAt, $updatedAt);
     }
 
     /**
@@ -127,6 +133,28 @@ final class Member
         }
     }
 
+    /**
+     * Le profil se modifie par le membre lui-même ou par un administrateur ; le même profil ne
+     * change rien, pas même `updatedAt`.
+     *
+     * @throws MemberNotFoundException si le membre est supprimé : une pierre tombale n'a pas de profil
+     */
+    public function updateProfile(MemberProfile $profile, DateTimeImmutable $now): void
+    {
+        if ($this->isDeleted()) {
+            throw new MemberNotFoundException();
+        }
+
+        if ($profile->equals($this->profile)) {
+            return;
+        }
+
+        $this->profile = $profile;
+        $this->touch($now);
+
+        $this->recordEvent(new MemberProfileUpdatedEvent($this->userAccountId, $now));
+    }
+
     public function delete(DateTimeImmutable $now): void
     {
         if ($this->isDeleted()) {
@@ -136,6 +164,7 @@ final class Member
         $this->status = MemberStatus::Deleted;
         $this->username = null;
         $this->usernameAsOf = null;
+        $this->profile = MemberProfile::empty();
         $this->touch($now);
 
         $this->recordEvent(new MemberDeletedEvent($this->userAccountId, $now));
@@ -164,6 +193,11 @@ final class Member
     public function getStatus(): MemberStatus
     {
         return $this->status;
+    }
+
+    public function getProfile(): MemberProfile
+    {
+        return $this->profile;
     }
 
     public function getCreatedAt(): DateTimeImmutable

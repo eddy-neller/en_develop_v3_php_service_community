@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 
+use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Domain\Guestbook\Event\SignatureDeletedEvent;
 use App\Domain\Guestbook\Event\SignatureModeratedEvent;
 use App\Domain\Guestbook\Event\SignaturePostedEvent;
 use App\Domain\Guestbook\ValueObject\SignatureId;
+use App\Domain\Member\Event\MemberDeletedEvent;
+use App\Domain\Member\Event\MemberDomainEventInterface;
+use App\Domain\Member\Event\MemberProfileUpdatedEvent;
+use App\Domain\Member\Event\MemberProvisionedEvent;
+use App\Domain\Member\Event\MemberRenamedEvent;
+use App\Domain\Member\ValueObject\UserAccountId;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
 use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
@@ -66,6 +73,31 @@ final class DomainEventCacheTagsTest extends TestCase
     public function testEveryPortfolioEventPurgesTheSiteQueries(DomainEventInterface $event): void
     {
         $this->assertSame(['portfolio-sites'], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function provideMemberEvents(): iterable
+    {
+        $id = UserAccountId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $now = new DateTimeImmutable('2026-12-15 12:00:00');
+
+        yield 'provisioned' => [new MemberProvisionedEvent($id, $now)];
+        yield 'renamed' => [new MemberRenamedEvent($id, $now)];
+        yield 'profile updated' => [new MemberProfileUpdatedEvent($id, $now)];
+        yield 'deleted' => [new MemberDeletedEvent($id, $now)];
+    }
+
+    /**
+     * Le tag doit rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), recopié
+     * dans `DomainEventCacheTags` faute de pouvoir l'importer : ce test est ce qui les tient
+     * ensemble.
+     */
+    #[DataProvider('provideMemberEvents')]
+    public function testEveryMemberEventPurgesOnlyThatMembersQuery(MemberDomainEventInterface $event): void
+    {
+        $this->assertSame(
+            [DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000')],
+            new DomainEventCacheTags()->forEvent($event),
+        );
     }
 
     public function testAnEventOutsideAnyContextPurgesNothing(): void
