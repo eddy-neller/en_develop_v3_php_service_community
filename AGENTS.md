@@ -50,7 +50,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
-| 3 | Member (en cours) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
+| 3 | Member (fait) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
 | 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
 | 6 | News | premier affichage public d'auteurs |
