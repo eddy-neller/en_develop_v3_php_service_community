@@ -54,7 +54,7 @@ aussi l'objet, après le commit (`DeleteMemberCommandHandler`).
 | service `s3` de l'override | Adobe S3Mock, bucket `community-images` créé au démarrage, volume `s3_data`, port `127.0.0.1:20924` |
 | `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket |
 | `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
-| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/`, sous le nom qu'elles avaient dans l'API en_develop_v2 |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 |
 
 L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
 peut joindre le bucket, et la stack démarre sans la brique `aws_local`.

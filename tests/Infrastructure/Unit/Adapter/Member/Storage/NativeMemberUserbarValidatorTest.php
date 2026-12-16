@@ -77,6 +77,20 @@ final class NativeMemberUserbarValidatorTest extends TestCase
         $this->validator()->validate($this->createFile($this->createPng(350, 19), 'image/webp'));
     }
 
+    public function testValidateRejectsAFailedUploadEvenWithContent(): void
+    {
+        // Un envoi interrompu ou coupé par PHP (`upload_max_filesize`) : la taille n'est pas nulle,
+        // c'est `isValid()` seul qui doit le refuser.
+        $file = $this->createStub(FileInterface::class);
+        $file->method('isValid')->willReturn(false);
+        $file->method('getSize')->willReturn(100);
+
+        $this->expectException(InvalidMemberUserbarException::class);
+        $this->expectExceptionMessage('Please upload a userbar.');
+
+        $this->validator()->validate($file);
+    }
+
     public function testValidateRejectsAnEmptyUpload(): void
     {
         $this->expectException(InvalidMemberUserbarException::class);
