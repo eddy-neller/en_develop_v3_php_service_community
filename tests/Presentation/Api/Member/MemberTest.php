@@ -237,7 +237,8 @@ final class MemberTest extends BaseTest
         $this->assertFalse(InMemoryMemberUserbarStorage::has(basename((string) $first)));
         $this->assertTrue(InMemoryMemberUserbarStorage::has(basename((string) $second)));
 
-        // La fiche publique, relue après la purge du cache, montre la nouvelle userbar.
+        // La fiche publique relue porte la nouvelle userbar. La purge du cache n'est pas prouvée ici
+        // (cache `array` par noyau en test) : les tests du middleware d'invalidation la couvrent.
         $member = $this->request(Request::METHOD_GET, $this->itemOf('user_member'))?->toArray();
         $this->assertSame($second, $member['userbarUrl'] ?? null);
     }
