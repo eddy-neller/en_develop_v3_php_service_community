@@ -11,7 +11,10 @@ use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Presentation\Member\Presenter\MemberResourcePresenter;
 use App\Presentation\Member\State\Member\MemberGetProvider;
+use App\Presentation\Shared\State\PresentationErrorCode;
 use DateTimeImmutable;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -49,6 +52,28 @@ final class MemberGetProviderTest extends TestCase
 
         new MemberGetProvider($queryBus, $this->presenter(), $this->security(self::TOKEN_SUBJECT))
             ->provide($this->createStub(Operation::class));
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function provideInvalidUserAccountId(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'not a string' => [42];
+    }
+
+    #[DataProvider('provideInvalidUserAccountId')]
+    public function testAnInvalidUserAccountIdInTheUrlIsRejected(mixed $userAccountId): void
+    {
+        $queryBus = $this->createMock(QueryBusInterface::class);
+        $queryBus->expects($this->never())->method('dispatch');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage(PresentationErrorCode::INVALID_INPUT->value);
+
+        new MemberGetProvider($queryBus, $this->presenter(), $this->security(null))
+            ->provide($this->createStub(Operation::class), ['userAccountId' => $userAccountId]);
     }
 
     public function testGetMeWithoutUserIsDenied(): void

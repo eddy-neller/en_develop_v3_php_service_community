@@ -109,6 +109,18 @@ final class S3MemberUserbarStorageTest extends TestCase
         self::assertContains('content-type: image/jpeg', $this->requests[0]['headers']);
     }
 
+    public function testUploadRefusesAnUnreadableSourceWithoutCallingS3(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unable to read userbar before storing it.');
+
+        try {
+            $this->storage([])->upload(str_repeat('a', 32) . '.png', $this->source . '.missing');
+        } finally {
+            self::assertSame([], $this->requests);
+        }
+    }
+
     public function testUploadRefusesANameItDidNotGenerate(): void
     {
         $this->expectException(RuntimeException::class);
