@@ -71,7 +71,7 @@ final class CreateSiteTest extends TestCase
         $this->assertSame(['en' => 'Developer', 'fr' => 'Développeur'], $item->role);
         $this->assertSame(0, $item->clickCount);
         $this->assertFalse($item->published);
-        $this->assertNull($item->imageUrl);
+        $this->assertNull($item->imageName);
         $this->assertSame($now, $item->createdAt);
     }
 

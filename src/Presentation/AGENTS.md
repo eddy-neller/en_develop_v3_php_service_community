@@ -16,9 +16,13 @@
   - **Exception** : `stateOptions: new Options(entityClass: ...)` dans `#[ApiResource]` peut référencer une entité Doctrine — couplage imposé par l'ORM bridge d'API Platform, acceptable **uniquement** pour ce paramètre `entityClass`.
 - Vérifié par `DependencyRule` (`make stan`), trois règles :
   - `testPresentationTalksToApplicationThroughBuses` — d'Application, seuls `Shared\CQRS`, les Commands/Queries
-    (pas leurs handlers) et les read models. **Aucun Port** : en admettre un (un `FileInterface` pour les
-    uploads, par exemple) se décide ici et dans la règle, dans le même commit. Une constante dont la
-    Presentation a besoin vit sur la Query, pas sur un Port (`DisplayList<Ressource>Query::SORT_FIELDS`).
+    (pas leurs handlers), les read models et trois Ports : `FileInterface` (le fichier téléversé traverse
+    la Command), `SiteImageUrlResolverInterface` et `MemberUserbarUrlResolverInterface` (les presenters
+    construisent l'URL publique d'un fichier, comme dans shop et identity). Le read model porte le **nom**
+    du fichier, jamais son URL : elle dépend du déploiement, et une query mise en cache la garderait après
+    un changement d'hôte public. Admettre un autre Port se décide ici et dans la règle, dans le même
+    commit. Une constante dont la Presentation a besoin vit sur la Query, pas sur un Port
+    (`DisplayList<Ressource>Query::SORT_FIELDS`).
   - `testPresentationIgnoresInfrastructure` — exclut les seuls dossiers `ApiResource/`, pour `entityClass`.
   - `testPresentationNeverBuildsDomainObjects` — du Domain, seuls les `ValueObject` sont visibles. PHPat ne
     distingue pas `RoleSet::ROLE_ADMIN` de `RoleSet::fromArray()` : l'appel de factory reste à chercher à la

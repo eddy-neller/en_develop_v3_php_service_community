@@ -10,6 +10,9 @@ use DateTimeImmutable;
 /**
  * La fiche publique d'un membre. Ni statut ni date du pseudo : un membre supprimé n'a pas de fiche,
  * et `usernameAsOf` ne sert qu'à ordonner les faits du bus.
+ *
+ * La userbar y figure par son **nom** dans le bucket : l'URL publique, qui dépend du déploiement,
+ * est construite par la Presentation.
  */
 final readonly class MemberItem
 {
@@ -22,13 +25,13 @@ final readonly class MemberItem
         public ?string $quote,
         public ?string $signature,
         public ?string $website,
-        public ?string $userbarUrl,
+        public ?string $userbarName,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
     ) {
     }
 
-    public static function fromMember(Member $member, ?string $userbarUrl): self
+    public static function fromMember(Member $member): self
     {
         $profile = $member->getProfile();
 
@@ -41,7 +44,7 @@ final readonly class MemberItem
             quote: $profile->getQuote(),
             signature: $profile->getSignature(),
             website: $profile->getWebsite(),
-            userbarUrl: $userbarUrl,
+            userbarName: $member->getUserbarName(),
             createdAt: $member->getCreatedAt(),
             updatedAt: $member->getUpdatedAt(),
         );

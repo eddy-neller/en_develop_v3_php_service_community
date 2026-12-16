@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Architecture;
 
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
+use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Shared\Port\FileInterface;
 use PHPat\Selector\Selector;
 use PHPat\Test\Builder\Rule;
@@ -112,7 +114,7 @@ final class DependencyRule
 
     /**
      * La Presentation parle à l'Application par les bus : Commands, Queries, read models en retour.
-     * Aucun Port n'y est admis : une exception se documente d'abord dans src/Presentation/AGENTS.md.
+     * Seuls trois Ports y sont admis ; un autre se documente d'abord dans src/Presentation/AGENTS.md.
      */
     public function testPresentationTalksToApplicationThroughBuses(): Rule
     {
@@ -131,8 +133,12 @@ final class DependencyRule
                 // Le fichier téléversé traverse la Command derrière ce Port, adapté par
                 // `Shared\Adapter\SymfonyFileAdapter` : sans lui, `UploadedFile` entrerait dans l'Application.
                 Selector::classname(FileInterface::class),
+                // Les presenters construisent l'URL publique d'un fichier : elle dépend du
+                // déploiement, et n'a pas à entrer dans un read model mis en cache.
+                Selector::classname(SiteImageUrlResolverInterface::class),
+                Selector::classname(MemberUserbarUrlResolverInterface::class),
             )
-            ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un Port ni un handler (src/Presentation/AGENTS.md).');
+            ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un handler, ni par un Port hors des trois admis (src/Presentation/AGENTS.md).');
     }
 
     /**

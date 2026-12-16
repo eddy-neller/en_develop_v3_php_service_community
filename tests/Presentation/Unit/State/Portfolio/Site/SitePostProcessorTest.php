@@ -9,7 +9,6 @@ use App\Application\Portfolio\ReadModel\SiteItem;
 use App\Application\Portfolio\UseCase\Command\CreateSite\CreateSiteCommand;
 use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Presentation\Portfolio\Dto\Site\SitePostInput;
-use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Portfolio\State\Site\SitePostProcessor;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
@@ -33,7 +32,7 @@ final class SitePostProcessorTest extends TestCase
         $this->operation = $this->createMock(Operation::class);
         $this->operation->expects($this->never())->method('getName');
 
-        $this->processor = new SitePostProcessor($this->commandBus, new SiteResourcePresenter());
+        $this->processor = new SitePostProcessor($this->commandBus, $this->presenter());
     }
 
     public function testProcessDispatchesCreateSiteAndPresentsTheSite(): void

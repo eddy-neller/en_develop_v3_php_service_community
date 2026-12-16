@@ -69,6 +69,6 @@ final readonly class CreateSiteCommandHandler implements CommandHandlerInterface
         });
 
         // Un site neuf n'a pas encore d'image : elle se dépose ensuite, par sa propre route.
-        return SiteItem::fromSite($site, null);
+        return SiteItem::fromSite($site);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Presentation\Unit\State\Member\Member;
 
 use ApiPlatform\Metadata\Operation;
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Member\UseCase\Command\ReplaceMemberUserbar\ReplaceMemberUserbarCommand;
 use App\Application\Shared\CQRS\Command\CommandBusInterface;
@@ -78,7 +79,7 @@ final class MemberUserbarProcessorTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(new InMemoryUser(self::TOKEN_SUBJECT, null));
 
-        return new MemberUserbarProcessor($commandBus, new MemberResourcePresenter(), $security);
+        return new MemberUserbarProcessor($commandBus, $this->presenter(), $security);
     }
 
     private function input(): MemberUserbarInput
@@ -93,6 +94,16 @@ final class MemberUserbarProcessorTest extends TestCase
     {
         $at = new DateTimeImmutable('2026-12-01 10:00:00');
 
-        return new MemberItem($userAccountId, 'venom', null, null, null, null, null, null, '/uploads/images/community/userbar/abc.gif', $at, $at);
+        return new MemberItem($userAccountId, 'venom', null, null, null, null, null, null, 'abc.gif', $at, $at);
+    }
+
+    private function presenter(): MemberResourcePresenter
+    {
+        $resolver = $this->createStub(MemberUserbarUrlResolverInterface::class);
+        $resolver->method('resolve')->willReturnCallback(
+            static fn (?string $name): ?string => null === $name ? null : '/uploads/images/community/userbar/' . $name,
+        );
+
+        return new MemberResourcePresenter($resolver);
     }
 }

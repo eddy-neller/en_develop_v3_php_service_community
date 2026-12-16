@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Application\Unit\Member\UseCase\Command;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
-use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\UseCase\Command\UpdateMemberProfile\UpdateMemberProfileCommand;
 use App\Application\Member\UseCase\Command\UpdateMemberProfile\UpdateMemberProfileCommandHandler;
 use App\Application\Shared\Port\ClockInterface;
@@ -43,7 +42,7 @@ final class UpdateMemberProfileTest extends TestCase
         $transactional->method('transactional')->willReturnCallback(static fn (callable $callback) => $callback());
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-12-15 10:00:00'));
 
-        $this->handler = new UpdateMemberProfileCommandHandler($this->repository, $this->createStub(MemberUserbarUrlResolverInterface::class), $clock, $transactional, $this->eventBus);
+        $this->handler = new UpdateMemberProfileCommandHandler($this->repository, $clock, $transactional, $this->eventBus);
     }
 
     public function testHandleMergesTheGivenFieldsAndPublishesTheFact(): void

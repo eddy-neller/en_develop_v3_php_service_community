@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Unit\Portfolio\UseCase\Command;
 
-use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Portfolio\UseCase\Command\UpdateSite\UpdateSiteCommand;
 use App\Application\Portfolio\UseCase\Command\UpdateSite\UpdateSiteCommandHandler;
@@ -32,8 +31,6 @@ final class UpdateSiteTest extends TestCase
 
     private SiteRepositoryInterface&Stub $repository;
 
-    private SiteImageUrlResolverInterface&Stub $imageUrlResolver;
-
     private SlugGeneratorInterface&Stub $slugGenerator;
 
     private DomainEventBusInterface&Stub $eventBus;
@@ -41,7 +38,6 @@ final class UpdateSiteTest extends TestCase
     protected function setUp(): void
     {
         $this->repository = $this->createStub(SiteRepositoryInterface::class);
-        $this->imageUrlResolver = $this->createStub(SiteImageUrlResolverInterface::class);
         $this->slugGenerator = $this->createStub(SlugGeneratorInterface::class);
         $this->eventBus = $this->createStub(DomainEventBusInterface::class);
     }
@@ -73,13 +69,12 @@ final class UpdateSiteTest extends TestCase
         $eventBus->expects($this->once())
             ->method('publishAll')
             ->with($this->callback(static fn (array $events): bool => 1 === count($events) && $events[0] instanceof SiteRevisedEvent));
-        $this->imageUrlResolver->method('resolve')->willReturn('/uploads/images/community/site/abc.png');
 
         $item = $this->handler($now)->handle(new UpdateSiteCommand(siteId: self::SITE_ID, title: 'Concours Outre-mer'));
 
         $this->assertSame('Concours Outre-mer', $item->title);
         $this->assertSame('concours-outre-mer', $item->slug);
-        $this->assertSame('/uploads/images/community/site/abc.png', $item->imageUrl);
+        $this->assertSame('abc.png', $item->imageName);
         $this->assertSame($now, $item->updatedAt);
     }
 
@@ -172,7 +167,6 @@ final class UpdateSiteTest extends TestCase
 
         return new UpdateSiteCommandHandler(
             $this->repository,
-            $this->imageUrlResolver,
             $this->slugGenerator,
             $clock,
             $transactional,

@@ -9,7 +9,6 @@ use App\Application\Portfolio\ReadModel\SiteItem;
 use App\Application\Portfolio\UseCase\Command\UpdateSite\UpdateSiteCommand;
 use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Presentation\Portfolio\Dto\Site\SitePatchInput;
-use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Portfolio\State\Site\SitePatchProcessor;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
@@ -34,7 +33,7 @@ final class SitePatchProcessorTest extends TestCase
         $this->operation = $this->createMock(Operation::class);
         $this->operation->expects($this->never())->method('getName');
 
-        $this->processor = new SitePatchProcessor($this->commandBus, new SiteResourcePresenter());
+        $this->processor = new SitePatchProcessor($this->commandBus, $this->presenter());
     }
 
     public function testProcessDispatchesOnlyTheSentFields(): void

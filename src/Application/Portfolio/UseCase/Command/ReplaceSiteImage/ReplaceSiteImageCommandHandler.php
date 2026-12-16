@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Application\Portfolio\UseCase\Command\ReplaceSiteImage;
 
 use App\Application\Portfolio\Port\SiteImageStorageInterface;
-use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteImageValidatorInterface;
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Portfolio\ReadModel\SiteItem;
@@ -30,7 +29,6 @@ final readonly class ReplaceSiteImageCommandHandler implements CommandHandlerInt
         private SiteRepositoryInterface $repository,
         private SiteImageValidatorInterface $imageValidator,
         private SiteImageStorageInterface $imageStorage,
-        private SiteImageUrlResolverInterface $imageUrlResolver,
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
         private DomainEventBusInterface $eventBus,
@@ -70,6 +68,6 @@ final readonly class ReplaceSiteImageCommandHandler implements CommandHandlerInt
             $this->imageStorage->remove($replacement['previousImageName']);
         }
 
-        return SiteItem::fromSite($replacement['site'], $this->imageUrlResolver->resolve($imageName));
+        return SiteItem::fromSite($replacement['site']);
     }
 }

@@ -6,7 +6,6 @@ namespace App\Tests\Application\Unit\Member\UseCase\Command;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\Port\MemberUserbarStorageInterface;
-use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\Port\MemberUserbarValidatorInterface;
 use App\Application\Member\UseCase\Command\ReplaceMemberUserbar\ReplaceMemberUserbarCommand;
 use App\Application\Member\UseCase\Command\ReplaceMemberUserbar\ReplaceMemberUserbarCommandHandler;
@@ -50,11 +49,9 @@ final class ReplaceMemberUserbarTest extends TestCase
         $this->validator = $this->createMock(MemberUserbarValidatorInterface::class);
         $this->storage = $this->createMock(MemberUserbarStorageInterface::class);
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
-        $urls = $this->createStub(MemberUserbarUrlResolverInterface::class);
         $clock = $this->createStub(ClockInterface::class);
         $transactional = $this->createStub(TransactionalInterface::class);
 
-        $urls->method('resolve')->willReturnCallback(static fn (?string $name): ?string => null === $name ? null : '/userbar/' . $name);
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-12-15 10:00:00'));
         $transactional->method('transactional')->willReturnCallback(static fn (callable $callback) => $callback());
 
@@ -62,7 +59,6 @@ final class ReplaceMemberUserbarTest extends TestCase
             $this->repository,
             $this->validator,
             $this->storage,
-            $urls,
             $clock,
             $transactional,
             $this->eventBus,
@@ -83,7 +79,7 @@ final class ReplaceMemberUserbarTest extends TestCase
         $item = $this->handler->handle(new ReplaceMemberUserbarCommand(self::ACCOUNT, $this->createStub(FileInterface::class)));
 
         $this->assertSame(self::STORED, $member->getUserbarName());
-        $this->assertSame('/userbar/' . self::STORED, $item->userbarUrl);
+        $this->assertSame(self::STORED, $item->userbarName);
     }
 
     public function testAnInvalidFileIsNeverStored(): void

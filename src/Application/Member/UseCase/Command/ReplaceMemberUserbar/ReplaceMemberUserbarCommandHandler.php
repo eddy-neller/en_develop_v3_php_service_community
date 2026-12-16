@@ -6,7 +6,6 @@ namespace App\Application\Member\UseCase\Command\ReplaceMemberUserbar;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\Port\MemberUserbarStorageInterface;
-use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\Port\MemberUserbarValidatorInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
@@ -30,7 +29,6 @@ final readonly class ReplaceMemberUserbarCommandHandler implements CommandHandle
         private MemberRepositoryInterface $repository,
         private MemberUserbarValidatorInterface $userbarValidator,
         private MemberUserbarStorageInterface $userbarStorage,
-        private MemberUserbarUrlResolverInterface $userbarUrlResolver,
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
         private DomainEventBusInterface $eventBus,
@@ -70,6 +68,6 @@ final readonly class ReplaceMemberUserbarCommandHandler implements CommandHandle
             $this->userbarStorage->remove($replacement['previousUserbarName']);
         }
 
-        return MemberItem::fromMember($replacement['member'], $this->userbarUrlResolver->resolve($userbarName));
+        return MemberItem::fromMember($replacement['member']);
     }
 }

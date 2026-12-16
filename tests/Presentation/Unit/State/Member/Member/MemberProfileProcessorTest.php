@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Presentation\Unit\State\Member\Member;
 
 use ApiPlatform\Metadata\Operation;
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Member\UseCase\Command\UpdateMemberProfile\UpdateMemberProfileCommand;
 use App\Application\Shared\CQRS\Command\CommandBusInterface;
@@ -45,7 +46,7 @@ final class MemberProfileProcessorTest extends TestCase
                 return $this->item(self::TOKEN_SUBJECT);
             });
 
-        new MemberProfileProcessor($commandBus, new MemberResourcePresenter(), $this->security(self::TOKEN_SUBJECT))
+        new MemberProfileProcessor($commandBus, $this->presenter(), $this->security(self::TOKEN_SUBJECT))
             ->process($input, $this->createStub(Operation::class));
     }
 
@@ -56,7 +57,7 @@ final class MemberProfileProcessorTest extends TestCase
             ->with($this->callback(static fn (UpdateMemberProfileCommand $command): bool => self::ACCOUNT === $command->userAccountId))
             ->willReturn($this->item(self::ACCOUNT));
 
-        new MemberProfileProcessor($commandBus, new MemberResourcePresenter(), $this->security(self::TOKEN_SUBJECT))
+        new MemberProfileProcessor($commandBus, $this->presenter(), $this->security(self::TOKEN_SUBJECT))
             ->process(new MemberProfileInput(), $this->createStub(Operation::class), ['userAccountId' => self::ACCOUNT]);
     }
 
@@ -68,7 +69,7 @@ final class MemberProfileProcessorTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(PresentationErrorCode::INVALID_INPUT->value);
 
-        new MemberProfileProcessor($commandBus, new MemberResourcePresenter(), $this->security(self::TOKEN_SUBJECT))
+        new MemberProfileProcessor($commandBus, $this->presenter(), $this->security(self::TOKEN_SUBJECT))
             ->process(new stdClass(), $this->createStub(Operation::class));
     }
 
@@ -85,5 +86,15 @@ final class MemberProfileProcessorTest extends TestCase
         $at = new DateTimeImmutable('2026-12-01 10:00:00');
 
         return new MemberItem($userAccountId, 'venom', 'Paris', null, null, null, null, null, null, $at, $at);
+    }
+
+    private function presenter(): MemberResourcePresenter
+    {
+        $resolver = $this->createStub(MemberUserbarUrlResolverInterface::class);
+        $resolver->method('resolve')->willReturnCallback(
+            static fn (?string $name): ?string => null === $name ? null : '/uploads/images/community/userbar/' . $name,
+        );
+
+        return new MemberResourcePresenter($resolver);
     }
 }

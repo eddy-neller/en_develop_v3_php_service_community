@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Presentation\Member\Presenter;
 
+use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Presentation\Member\ApiResource\MemberResource;
 
 final readonly class MemberResourcePresenter
 {
+    public function __construct(
+        private MemberUserbarUrlResolverInterface $userbarUrlResolver,
+    ) {
+    }
+
     public function toResource(MemberItem $member): MemberResource
     {
         $resource = new MemberResource();
@@ -21,7 +27,7 @@ final readonly class MemberResourcePresenter
         $resource->quote = $member->quote;
         $resource->signature = $member->signature;
         $resource->website = $member->website;
-        $resource->userbarUrl = $member->userbarUrl;
+        $resource->userbarUrl = $this->userbarUrlResolver->resolve($member->userbarName);
         $resource->createdAt = $member->createdAt;
         $resource->updatedAt = $member->updatedAt;
 

@@ -4,19 +4,16 @@ declare(strict_types=1);
 
 namespace App\Application\Portfolio\UseCase\Query\DisplayListSite;
 
-use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Portfolio\ReadModel\SiteItem;
 use App\Application\Portfolio\ReadModel\SiteList;
 use App\Application\Shared\CQRS\Query\QueryHandlerInterface;
 use App\Application\Shared\ReadModel\Pagination;
-use App\Domain\Portfolio\Model\Site;
 
 final readonly class DisplayListSiteQueryHandler implements QueryHandlerInterface
 {
     public function __construct(
         private SiteRepositoryInterface $repository,
-        private SiteImageUrlResolverInterface $imageUrlResolver,
     ) {
     }
 
@@ -36,7 +33,7 @@ final readonly class DisplayListSiteQueryHandler implements QueryHandlerInterfac
 
         return new SiteList(
             items: array_map(
-                fn (Site $site): SiteItem => SiteItem::fromSite($site, $this->imageUrlResolver->resolve($site->getImageName())),
+                SiteItem::fromSite(...),
                 $result['items'],
             ),
             totalItems: $result['totalItems'],

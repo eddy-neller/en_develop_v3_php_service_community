@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Application\Portfolio\UseCase\Command\UpdateSite;
 
-use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Portfolio\ReadModel\SiteItem;
 use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
@@ -27,7 +26,6 @@ final readonly class UpdateSiteCommandHandler implements CommandHandlerInterface
 {
     public function __construct(
         private SiteRepositoryInterface $repository,
-        private SiteImageUrlResolverInterface $imageUrlResolver,
         private SlugGeneratorInterface $slugGenerator,
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
@@ -75,6 +73,6 @@ final readonly class UpdateSiteCommandHandler implements CommandHandlerInterface
             },
         );
 
-        return SiteItem::fromSite($site, $this->imageUrlResolver->resolve($site->getImageName()));
+        return SiteItem::fromSite($site);
     }
 }

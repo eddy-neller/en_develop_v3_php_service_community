@@ -11,6 +11,10 @@ use DateTimeImmutable;
  * Le site avec **toutes** ses traductions : le choix de la langue revient à la Presentation, qui
  * connaît la requête. La query ne dépend ainsi d'aucune langue, et une même entrée de cache sert
  * tous les visiteurs.
+ *
+ * Même raison pour l'image : le read model porte son **nom** dans le bucket, et la Presentation en
+ * construit l'URL publique. Une URL absolue dépend du déploiement ; mise en cache, elle survivrait
+ * à un changement d'hôte public.
  */
 final readonly class SiteItem
 {
@@ -29,13 +33,13 @@ final readonly class SiteItem
         public array $description,
         public int $clickCount,
         public bool $published,
-        public ?string $imageUrl,
+        public ?string $imageName,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
     ) {
     }
 
-    public static function fromSite(Site $site, ?string $imageUrl): self
+    public static function fromSite(Site $site): self
     {
         return new self(
             id: $site->getId()->toString(),
@@ -48,7 +52,7 @@ final readonly class SiteItem
             description: $site->getDescription()->toArray(),
             clickCount: $site->getClickCount(),
             published: $site->isPublished(),
-            imageUrl: $imageUrl,
+            imageName: $site->getImageName(),
             createdAt: $site->getCreatedAt(),
             updatedAt: $site->getUpdatedAt(),
         );

@@ -8,7 +8,6 @@ use ApiPlatform\Metadata\Operation;
 use App\Application\Portfolio\ReadModel\SiteList;
 use App\Application\Portfolio\UseCase\Query\DisplayListSite\DisplayListSiteQuery;
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
-use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Portfolio\State\Site\SiteCollectionProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -35,7 +34,7 @@ final class SiteCollectionProviderTest extends TestCase
         $this->operation = $this->createMock(Operation::class);
         $this->operation->expects($this->never())->method('getName');
 
-        $this->provider = new SiteCollectionProvider($this->queryBus, new SiteResourcePresenter(), $this->security);
+        $this->provider = new SiteCollectionProvider($this->queryBus, $this->presenter(), $this->security);
     }
 
     public function testProvideDispatchesPaginationOrderAndFilterAndExposesTotals(): void

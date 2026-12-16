@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Application\Unit\Portfolio\UseCase\Query;
 
-use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Portfolio\UseCase\Query\DisplayListSite\DisplayListSiteQuery;
 use App\Application\Portfolio\UseCase\Query\DisplayListSite\DisplayListSiteQueryHandler;
@@ -22,16 +21,11 @@ final class DisplayListSiteTest extends TestCase
             ->method('list')
             ->with(true, ['date' => 'DESC'], 1, 30)
             ->willReturn(['items' => [$this->createSite(imageName: 'abc.png')], 'totalItems' => 1, 'totalPages' => 1]);
-        $resolver = $this->createMock(SiteImageUrlResolverInterface::class);
-        $resolver->expects($this->once())
-            ->method('resolve')
-            ->with('abc.png')
-            ->willReturn('/uploads/images/community/site/abc.png');
 
-        $list = new DisplayListSiteQueryHandler($repository, $resolver)->handle(new DisplayListSiteQuery());
+        $list = new DisplayListSiteQueryHandler($repository)->handle(new DisplayListSiteQuery());
 
         $this->assertCount(1, $list->items);
-        $this->assertSame('/uploads/images/community/site/abc.png', $list->items[0]->imageUrl);
+        $this->assertSame('abc.png', $list->items[0]->imageName);
         $this->assertSame(1, $list->totalItems);
         $this->assertSame(1, $list->totalPages);
     }
@@ -103,7 +97,7 @@ final class DisplayListSiteTest extends TestCase
             ->with($published, $orderBy, $page, $itemsPerPage)
             ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
 
-        $list = new DisplayListSiteQueryHandler($repository, $this->createStub(SiteImageUrlResolverInterface::class))->handle($query);
+        $list = new DisplayListSiteQueryHandler($repository)->handle($query);
 
         $this->assertSame([], $list->items);
     }

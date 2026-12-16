@@ -8,7 +8,6 @@ use ApiPlatform\Metadata\Operation;
 use App\Application\Portfolio\ReadModel\SiteItem;
 use App\Application\Portfolio\UseCase\Query\DisplaySite\DisplaySiteQuery;
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
-use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Portfolio\State\Site\SiteGetProvider;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
@@ -37,7 +36,7 @@ final class SiteGetProviderTest extends TestCase
         $this->operation = $this->createMock(Operation::class);
         $this->operation->expects($this->never())->method('getName');
 
-        $this->provider = new SiteGetProvider($this->queryBus, new SiteResourcePresenter(), $this->security);
+        $this->provider = new SiteGetProvider($this->queryBus, $this->presenter(), $this->security);
     }
 
     public static function provideVisibility(): iterable

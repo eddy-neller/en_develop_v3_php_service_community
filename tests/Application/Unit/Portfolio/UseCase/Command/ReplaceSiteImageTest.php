@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Application\Unit\Portfolio\UseCase\Command;
 
 use App\Application\Portfolio\Port\SiteImageStorageInterface;
-use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteImageValidatorInterface;
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Portfolio\UseCase\Command\ReplaceSiteImage\ReplaceSiteImageCommand;
@@ -34,8 +33,6 @@ final class ReplaceSiteImageTest extends TestCase
 
     private SiteImageStorageInterface&Stub $imageStorage;
 
-    private SiteImageUrlResolverInterface&Stub $imageUrlResolver;
-
     private TransactionalInterface&Stub $transactional;
 
     private DomainEventBusInterface&Stub $eventBus;
@@ -47,7 +44,6 @@ final class ReplaceSiteImageTest extends TestCase
         $this->repository = $this->createStub(SiteRepositoryInterface::class);
         $this->imageValidator = $this->createStub(SiteImageValidatorInterface::class);
         $this->imageStorage = $this->createStub(SiteImageStorageInterface::class);
-        $this->imageUrlResolver = $this->createStub(SiteImageUrlResolverInterface::class);
         $this->transactional = $this->createStub(TransactionalInterface::class);
         $this->transactional->method('transactional')->willReturnCallback(static fn (callable $callback) => $callback());
         $this->eventBus = $this->createStub(DomainEventBusInterface::class);
@@ -73,16 +69,10 @@ final class ReplaceSiteImageTest extends TestCase
         $eventBus->expects($this->once())
             ->method('publishAll')
             ->with($this->callback(static fn (array $events): bool => 1 === count($events) && $events[0] instanceof SiteImageReplacedEvent));
-        $this->imageUrlResolver = $this->createMock(SiteImageUrlResolverInterface::class);
-        $imageUrlResolver = $this->imageUrlResolver;
-        $imageUrlResolver->expects($this->once())
-            ->method('resolve')
-            ->with('new.png')
-            ->willReturn('/uploads/images/community/site/new.png');
 
         $item = $this->handler()->handle(new ReplaceSiteImageCommand(self::SITE_ID, $this->file));
 
-        $this->assertSame('/uploads/images/community/site/new.png', $item->imageUrl);
+        $this->assertSame('new.png', $item->imageName);
         $this->assertSame('new.png', $site->getImageName());
     }
 
@@ -137,7 +127,6 @@ final class ReplaceSiteImageTest extends TestCase
             $this->repository,
             $this->imageValidator,
             $this->imageStorage,
-            $this->imageUrlResolver,
             $clock,
             $this->transactional,
             $this->eventBus,

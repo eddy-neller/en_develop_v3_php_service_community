@@ -37,6 +37,10 @@ aussi l'objet, après le commit (`DeleteMemberCommandHandler`).
 - **Validation sur le contenu** : `NativeSiteImageValidator` relit l'image (`getimagesize()`) et
   exige que son type réel corresponde au `Content-Type` annoncé.
 - **Un objet n'est jamais réécrit** : il porte `Cache-Control: public, max-age=31536000, immutable`.
+- **URL publique construite à l'affichage** : le read model ne porte que le nom de l'objet ; les
+  presenters (`SiteResourcePresenter`, `MemberResourcePresenter`) en tirent l'URL par
+  `SiteImageUrlResolverInterface` / `MemberUserbarUrlResolverInterface`. Une query mise en cache ne
+  garde ainsi aucune URL absolue, qui survivrait à un changement de `IMAGE_PUBLIC_URL`.
 - **Suppression après le commit** : un échec n'annule pas la commande déjà validée. Il laisse un
   objet orphelin, journalisé (`Unable to delete site image object.`). La suppression d'un site
   retire son image de la même façon.
