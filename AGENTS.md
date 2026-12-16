@@ -122,8 +122,8 @@ Ce service **valide** les tokens, il n'en émet pas. Même règle que service_sh
 - `config/jwt/test/` — paire dédiée aux tests, **versionnée volontairement** : elle ne protège rien et
   rend la suite reproductible sans que l'émetteur tourne. Sa clé privée n'est déclarée que sous
   `when@test` (`config/packages/lexik_jwt_authentication.yaml`).
-- Un compte révoqué garde l'accès au plus `JWT_TTL` (900 s) : le claim `auth_version` est
-  volontairement ignoré, comme dans le shop (`service_shop/AGENTS.md`, « fenêtre de révocation »).
+- Un compte révoqué garde l'accès au plus la durée de vie d'un access token (`jwt_ttl` de
+  service_identity, 900 s) : le claim `auth_version` est volontairement ignoré, comme dans le shop (`service_shop/AGENTS.md`, « fenêtre de révocation »).
 
 ### Topologie Docker
 
@@ -343,6 +343,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
 | `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |
 | `tooling.coverage` | `tests/Coverage` | non |
+| `tooling.env` | `tests/Environment` | non |
 
 Règles :
 
@@ -393,6 +394,12 @@ find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
 - Commits : sujet impératif ≤ 70 chars (« Add … », « Fix … », « Refactor … »). Body pour contexte, breaking changes, décisions d'architecture.
 - Ne jamais committer de secrets (`.env`, `makefile.conf`, secrets CI). `.env.test` = valeurs par défaut test uniquement.
 - `.env` est l’unique configuration locale, ignorée par Git ; `.env.dist` est son modèle complet et versionné.
+- **Ce qui va dans `.env`, et ce qui n'y va pas** : l'environnement porte ce qui change d'un
+  déploiement à l'autre (hôtes, ports, DSN, URL, identifiants, secrets) ; une règle du produit
+  (borne, durée de vie, nombre d'essais) a une valeur fixe dans `config/services/parameters.yaml`.
+  `.env.dist` déclare toutes les variables lues, et rien d'autre ; le `.env` local en a exactement
+  les clés. Vérifié par la suite `tooling.env` (`tests/Environment/EnvironmentVariablesTest.php`),
+  donc à chaque commit.
 - Si les ports/services Docker changent : mettre à jour **à la fois** `.env`, `.env.dist` ET `docker-compose*.yml`.
 
 ---
