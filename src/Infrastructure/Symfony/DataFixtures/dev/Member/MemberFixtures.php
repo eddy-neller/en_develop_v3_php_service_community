@@ -97,6 +97,16 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
         $manager->flush();
     }
 
+    /**
+     * Les comptes des membres de démonstration, pour les fixtures qui leur attribuent un contenu.
+     *
+     * @return list<string>
+     */
+    public static function userAccountIds(): array
+    {
+        return array_keys(self::MEMBERS);
+    }
+
     public static function getGroups(): array
     {
         return ['dev'];

@@ -9,9 +9,16 @@ valider avec la clé publique de l'émetteur.
 
 ## État
 
-Étapes faites : **Guestbook** (livre d'or), sous `/api/community/signatures`, et **Portfolio**, sous
-`/api/community/sites` (images : [`docs/image_storage.md`](docs/image_storage.md)). Prochain module :
-Member. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
+Modules faits, sous `/api/community` (images : [`docs/image_storage.md`](docs/image_storage.md)) :
+
+| Module | Chemin |
+|---|---|
+| Guestbook (livre d'or) | `/signatures` |
+| Portfolio | `/sites` |
+| Member | `/members` |
+| Partner | `/partners` |
+
+Prochains modules : Survey, puis Contact. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

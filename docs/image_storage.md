@@ -2,7 +2,7 @@
 
 > **En bref.** Une image téléversée part dans le **bucket S3 de ce service**, jamais sur le disque
 > d'un conteneur. Un seul bucket pour tous les modules, un préfixe de clé par module (`site/` pour
-> le portfolio, `userbar/` pour les membres). L'API rend une URL publique construite à partir d'une base configurable : en
+> le portfolio, `userbar/` pour les membres, `partner/` pour les partenaires). L'API rend une URL publique construite à partir d'une base configurable : en
 > développement, un chemin que nginx relaie vers un émulateur S3 ; en production, un CDN placé
 > devant le bucket.
 
@@ -32,14 +32,19 @@ La userbar d'un membre suit le même trajet (`POST /api/community/members/me/use
 PNG, GIF ou JPEG, 200 Kio, **exactement** 350x19. La suppression du compte chez identity retire
 aussi l'objet, après le commit (`DeleteMemberCommandHandler`).
 
+L'image d'un partenaire suit exactement le trajet du portfolio, avec les mêmes bornes
+(`POST /api/community/partners/{id}/image`, ROLE_ADMIN), sous `partner/`. L'ancienne API laissait tout
+membre remplacer l'image de n'importe quel partenaire : ce n'est pas repris.
+
 - **Nom** : 32 caractères aléatoires et une extension dérivée du MIME vérifié. Aucun nom fourni par
   le client n'atteint le bucket.
 - **Validation sur le contenu** : `NativeSiteImageValidator` relit l'image (`getimagesize()`) et
   exige que son type réel corresponde au `Content-Type` annoncé.
 - **Un objet n'est jamais réécrit** : il porte `Cache-Control: public, max-age=31536000, immutable`.
 - **URL publique construite à l'affichage** : le read model ne porte que le nom de l'objet ; les
-  presenters (`SiteResourcePresenter`, `MemberResourcePresenter`) en tirent l'URL par
-  `SiteImageUrlResolverInterface` / `MemberUserbarUrlResolverInterface`. Une query mise en cache ne
+  presenters (`SiteResourcePresenter`, `MemberResourcePresenter`, `PartnerResourcePresenter`) en
+  tirent l'URL par `SiteImageUrlResolverInterface`, `MemberUserbarUrlResolverInterface` ou
+  `PartnerImageUrlResolverInterface`. Une query mise en cache ne
   garde ainsi aucune URL absolue, qui survivrait à un changement de `IMAGE_PUBLIC_URL`.
 - **Suppression après le commit** : un échec n'annule pas la commande déjà validée. Il laisse un
   objet orphelin, journalisé (`Unable to delete site image object.`). La suppression d'un site
@@ -56,7 +61,7 @@ Trois barrières, et leur ordre décide de ce que lit le client :
 | Kong | aucune | — |
 | nginx, `client_max_body_size` (`docker/nginx/nginx.conf`) | 4M | 413 en `application/problem+json` : « The request body exceeds 4 MiB. » ; rien n'atteint PHP |
 | PHP, `post_max_size` et `upload_max_filesize` (`docker/app/php-fpm/php.ini`) | 4M, comme nginx | — |
-| validateur (`app.site_image.max_size` 2 Mio, `app.member_userbar.max_size` 200 Kio) | la borne métier | 422, avec la borne exacte |
+| validateur (`app.site_image.max_size` et `app.partner_image.max_size` 2 Mio, `app.member_userbar.max_size` 200 Kio) | la borne métier | 422, avec la borne exacte |
 
 nginx porte la seule limite de transport, réglée sur la plus grosse borne métier plus une marge pour
 l'enveloppe multipart : un fichier juste au-dessus de la borne reçoit le message du validateur, pas
@@ -106,5 +111,5 @@ Aucune suite ne dépend d'un S3, que la CI n'a pas : en test, le Port est servi 
 `InMemorySiteImageStorage`, dont l'état est statique pour survivre au redémarrage du noyau entre
 deux requêtes d'un même test (`api.portfolio` vérifie ainsi qu'une image remplacée ou d'un site
 supprimé est bien retirée). L'adaptateur S3 est éprouvé sur le vrai `S3Client` contre un client HTTP
-simulé (`infra.adapter.portfolio`), la fabrique et le câblage du conteneur par
+simulé (`infra.adapter.portfolio`, `infra.adapter.partner`), la fabrique et le câblage du conteneur par
 `infra.adapter.storage`.

@@ -3,8 +3,9 @@
 > **En bref.** Quand un compte naît, change de pseudo ou disparaît chez `service_identity`, celui-ci
 > publie un fait sur un topic SNS. Ce service en reçoit une copie dans **sa** file SQS,
 > `community-user-events`, et la traduit en un `Member` : un membre par compte, qui garde le pseudo
-> le plus récent, et devient une pierre tombale quand le compte est supprimé. Aucun appel HTTP entre
-> les deux services, aucune base partagée : seulement ce contrat JSON.
+> le plus récent, et devient une pierre tombale quand le compte est supprimé ; les partenaires que ce
+> compte avait proposés restent, sans propriétaire. Aucun appel HTTP entre les deux services, aucune
+> base partagée : seulement ce contrat JSON.
 >
 > Repris de service_shop, qui consomme le même topic pour ses clients et a payé chacun des pièges
 > décrits ici : [`../../service_shop/docs/integration_events.md`](../../service_shop/docs/integration_events.md).
@@ -23,7 +24,7 @@
 | `identity.user.registered` | facultatif | provisionner le membre |
 | `identity.user.created_by_admin` | facultatif | la même |
 | `identity.user.renamed` | **obligatoire** | changer le pseudo, si le fait est plus récent |
-| `identity.user.deleted` | — | pierre tombale |
+| `identity.user.deleted` | — | pierre tombale, et propriétaire effacé sur ses partenaires |
 
 `id` est frappé par l'émetteur et reste identique à chaque redélivrance : c'est la clé de
 déduplication de l'inbox (`processed_event`, `event_id` jusqu'à 64 caractères — le contrat
@@ -63,11 +64,17 @@ service_identity ──publie──▶ SNS identity-user-events ──▶ SQS co
 UserIntegrationEventSerializer      contrat JSON ──▶ message + BusNameStamp('event.bus')
       │
       ▼  event.bus
-…MemberOn…Handler                   once( dispatch ) : déjà traité ? ──▶ dispatch ──▶ marquer
+…On…Handler                         once( dispatch ) : déjà traité ? ──▶ dispatch ──▶ marquer
       │
       ▼  command.bus
 Provision / Rename / DeleteMember   transactional : membre + Domain Events (outbox)
+ForgetPartnerOwner                  transactional : partenaires + Domain Events (outbox)
 ```
+
+`identity.user.deleted` a **deux handlers** : `DeleteMemberOnUserDeletedHandler` et
+`ForgetPartnerOwnerOnUserDeletedHandler`. L'inbox retient le couple (événement, handler) : si l'un
+échoue, Messenger rejoue le message, et celui qui avait réussi s'abstient. Un module qui garde un
+`userAccountId` ajoute le sien, sans toucher aux autres.
 
 Le handler **traduit, il ne décide pas** : pas de lecture, pas de transaction. Le cas d'usage ouvre
 la sienne ; l'inbox est marquée **après**, hors d'elle. Une panne entre les deux fait rejouer la
@@ -85,6 +92,13 @@ l'ordre d'arrivée :
   a été renommé. La création, plus ancienne, ne touchera pas au pseudo.
 - **La suppression est définitive.** Reçue avant la création, elle crée directement la pierre tombale
   (`Member::tombstone()`). Aucun fait ultérieur ne la ressuscite, et le pseudo est effacé.
+
+### Limite connue : un jeton survit à son compte
+
+Un access token reste valide jusqu'à son `exp`, donc jusqu'à 15 minutes après la suppression du
+compte. Un partenaire proposé dans cet intervalle, **après** le passage de `ForgetPartnerOwner`, garde
+un propriétaire qui n'existe plus. Il ne reste qu'un identifiant opaque, sans donnée personnelle, sur
+un partenaire qu'un administrateur doit encore publier.
 
 ### Le piège du fuseau, payé à la vérification
 

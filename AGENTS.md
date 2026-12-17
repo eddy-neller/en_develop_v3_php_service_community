@@ -51,7 +51,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
 | 3 | Member (fait) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
-| 4 | Partner, Survey, Contact | auteur = `userAccountId` ; Contact apporte e-mail et RabbitMQ |
+| 4 | Partner (fait), Survey, Contact | auteur = `userAccountId`, effacé quand le compte est supprimé ; un contenu en attente, visible de son seul auteur ; Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
 | 6 | News | premier affichage public d'auteurs |
 | 7 | Mailbox, Forum | échanges entre membres, statistiques |
@@ -149,7 +149,8 @@ les variables `*_EXPOSED_PORT` ne servent qu'à publier les ports sur la machine
 
 Kong route vers ce service `/api/community` et `/uploads/images/community` (images de tous les
 modules, relayées en dev par nginx vers l'émulateur S3 : [`docs/image_storage.md`](docs/image_storage.md)).
-Le compteur de clics anonyme du portfolio a sa route, sous quota par IP (`gateway/kong/kong.yml`).
+Un compteur de clics anonyme a sa propre route Kong, sous quota par IP : chaque module qui en ajoute un
+y déclare la sienne (`gateway/kong/kong.yml`).
 
 #### Une seule image, deux rôles
 
