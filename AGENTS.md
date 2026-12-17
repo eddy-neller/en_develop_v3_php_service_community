@@ -315,6 +315,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 |---|---|---|
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
 | `appli.member` | `tests/Application/Unit/Member` | non |
+| `appli.partner` | `tests/Application/Unit/Partner` | non |
 | `appli.portfolio` | `tests/Application/Unit/Portfolio` | non |
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |

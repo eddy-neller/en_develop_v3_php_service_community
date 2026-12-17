@@ -24,6 +24,9 @@
         <testsuite name="appli.member">
             <directory>tests/Application/Unit/Member</directory>
         </testsuite>
+        <testsuite name="appli.partner">
+            <directory>tests/Application/Unit/Partner</directory>
+        </testsuite>
         <testsuite name="appli.portfolio">
             <directory>tests/Application/Unit/Portfolio</directory>
         </testsuite>

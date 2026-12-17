@@ -42,6 +42,10 @@ services:
       - '../src/Presentation/Guestbook/Dto/'
       # Member
       - '../src/Application/Member/UseCase/*/*/*Command.php'
+      # Partner
+      - '../src/Application/Partner/ReadModel/'
+      - '../src/Application/Partner/UseCase/*/*/*Command.php'
+      - '../src/Application/Partner/UseCase/*/*/*Query.php'
       # Portfolio
       - '../src/Application/Portfolio/ReadModel/'
       - '../src/Application/Portfolio/UseCase/*/*/*Command.php'

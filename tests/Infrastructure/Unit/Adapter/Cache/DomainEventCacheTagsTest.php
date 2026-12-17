@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
+use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
 use App\Domain\Guestbook\Event\SignatureDeletedEvent;
 use App\Domain\Guestbook\Event\SignatureModeratedEvent;
 use App\Domain\Guestbook\Event\SignaturePostedEvent;
@@ -16,6 +17,14 @@ use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
 use App\Domain\Member\Event\MemberUserbarReplacedEvent;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Domain\Partner\Event\PartnerCreatedEvent;
+use App\Domain\Partner\Event\PartnerDeletedEvent;
+use App\Domain\Partner\Event\PartnerImageReplacedEvent;
+use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
+use App\Domain\Partner\Event\PartnerPublishedEvent;
+use App\Domain\Partner\Event\PartnerRevisedEvent;
+use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\ValueObject\PartnerId;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
 use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
@@ -74,6 +83,29 @@ final class DomainEventCacheTagsTest extends TestCase
     public function testEveryPortfolioEventPurgesTheSiteQueries(DomainEventInterface $event): void
     {
         $this->assertSame(['portfolio-sites'], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function providePartnerEvents(): iterable
+    {
+        $id = PartnerId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $now = new DateTimeImmutable('2026-12-17 12:00:00');
+
+        yield 'created' => [new PartnerCreatedEvent($id, $now)];
+        yield 'revised' => [new PartnerRevisedEvent($id, $now)];
+        yield 'published' => [new PartnerPublishedEvent($id, $now)];
+        yield 'unpublished' => [new PartnerUnpublishedEvent($id, $now)];
+        yield 'image replaced' => [new PartnerImageReplacedEvent($id, $now)];
+        yield 'owner forgotten' => [new PartnerOwnerForgottenEvent($id, $now)];
+        yield 'deleted' => [new PartnerDeletedEvent($id, $now)];
+    }
+
+    /**
+     * Le tag doit rester celui que posent les deux queries des partenaires.
+     */
+    #[DataProvider('providePartnerEvents')]
+    public function testEveryPartnerEventPurgesThePartnerQueries(DomainEventInterface $event): void
+    {
+        $this->assertSame([DisplayPartnerQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
     }
 
     public static function provideMemberEvents(): iterable
