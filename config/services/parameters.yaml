@@ -10,6 +10,11 @@ parameters:
     app.site_image.max_width: 1280
     app.site_image.max_height: 960
 
+    # Image d'un partenaire : bornes de l'API en_develop_v2.
+    app.partner_image.max_size: 2097152
+    app.partner_image.max_width: 1280
+    app.partner_image.max_height: 960
+
     # Userbar d'un membre : bornes de l'API en_develop_v2, dimensions exactes.
     app.member_userbar.max_size: 204800
     app.member_userbar.width: 350

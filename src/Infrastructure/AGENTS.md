@@ -41,6 +41,9 @@
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `Partner\Port\PartnerRepositoryInterface` | `Persistence\Doctrine\Partner\DoctrinePartnerRepository` |
+| `Partner\Port\PartnerImageStorageInterface` | `Adapter\Partner\Storage\S3PartnerImageStorage` (en test : `InMemoryPartnerImageStorage`) |
+| `Partner\Port\PartnerImageValidatorInterface` | `Adapter\Partner\Storage\NativePartnerImageValidator` |
+| `Partner\Port\PartnerImageUrlResolverInterface` | `Adapter\Partner\Storage\PartnerImageUrlResolver` |
 | `Portfolio\Port\SiteRepositoryInterface` | `Persistence\Doctrine\Portfolio\DoctrineSiteRepository` |
 | `Portfolio\Port\SiteImageStorageInterface` | `Adapter\Portfolio\Storage\S3SiteImageStorage` (en test : `InMemorySiteImageStorage`) |
 | `Portfolio\Port\SiteImageValidatorInterface` | `Adapter\Portfolio\Storage\NativeSiteImageValidator` |

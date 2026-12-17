@@ -77,6 +77,10 @@ services:
     arguments:
       $bucket: '%app.image.bucket%'
 
+  App\Infrastructure\Adapter\Partner\Storage\S3PartnerImageStorage:
+    arguments:
+      $bucket: '%app.image.bucket%'
+
 when@dev:
   services:
     _defaults:
@@ -107,6 +111,11 @@ when@test:
 
     App\Application\Member\Port\MemberUserbarStorageInterface:
       alias: App\Tests\Infrastructure\Double\Storage\InMemoryMemberUserbarStorage
+
+    App\Tests\Infrastructure\Double\Storage\InMemoryPartnerImageStorage: ~
+
+    App\Application\Partner\Port\PartnerImageStorageInterface:
+      alias: App\Tests\Infrastructure\Double\Storage\InMemoryPartnerImageStorage
 
     # Garde le client S3 de production joignable par `S3ClientWiringTest` : sans autre usage en
     # test, le conteneur le retirerait, et rien ne verrait sa fabrique disparaitre.

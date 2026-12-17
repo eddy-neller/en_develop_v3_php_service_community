@@ -53,6 +53,9 @@
         <testsuite name="infra.adapter.member">
             <directory>tests/Infrastructure/Unit/Adapter/Member</directory>
         </testsuite>
+        <testsuite name="infra.adapter.partner">
+            <directory>tests/Infrastructure/Unit/Adapter/Partner</directory>
+        </testsuite>
         <testsuite name="infra.adapter.portfolio">
             <directory>tests/Infrastructure/Unit/Adapter/Portfolio</directory>
         </testsuite>
