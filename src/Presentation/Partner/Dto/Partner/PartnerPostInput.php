@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Partner\Dto\Partner;
+
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ.
+ * Une traduction s'écrit `{"en": "…", "fr": "…"}` : l'anglais est obligatoire, le français non.
+ */
+final class PartnerPostInput
+{
+    #[Groups(['partner:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(
+        min: 2,
+        max: 100,
+        minMessage: 'The title must be at least {{ limit }} characters long.',
+        maxMessage: 'The title must be at most {{ limit }} characters long.'
+    )]
+    public string $title;
+
+    #[Groups(['partner:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Url(requireTld: true)]
+    #[Assert\Length(
+        min: 10,
+        max: 100,
+        minMessage: 'The url must be at least {{ limit }} characters long.',
+        maxMessage: 'The url must be at most {{ limit }} characters long.'
+    )]
+    public string $url;
+
+    /** @var array<string, string> */
+    #[Groups(['partner:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Collection(
+        fields: [
+            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)],
+            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)]),
+        ],
+        allowExtraFields: false,
+    )]
+    public array $description;
+
+    /**
+     * Compte du propriétaire, que **seul un administrateur** désigne, et doit désigner. Ignoré pour un
+     * membre : il est le propriétaire de ce qu'il propose.
+     */
+    #[Groups(['partner:write'])]
+    #[Assert\Uuid]
+    public ?string $userAccountId = null;
+}

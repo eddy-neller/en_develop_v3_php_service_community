@@ -16,8 +16,9 @@
   - **Exception** : `stateOptions: new Options(entityClass: ...)` dans `#[ApiResource]` peut référencer une entité Doctrine — couplage imposé par l'ORM bridge d'API Platform, acceptable **uniquement** pour ce paramètre `entityClass`.
 - Vérifié par `DependencyRule` (`make stan`), trois règles :
   - `testPresentationTalksToApplicationThroughBuses` — d'Application, seuls `Shared\CQRS`, les Commands/Queries
-    (pas leurs handlers), les read models et trois Ports : `FileInterface` (le fichier téléversé traverse
-    la Command), `SiteImageUrlResolverInterface` et `MemberUserbarUrlResolverInterface` (les presenters
+    (pas leurs handlers), les read models et quatre Ports : `FileInterface` (le fichier téléversé traverse
+    la Command), `SiteImageUrlResolverInterface`, `MemberUserbarUrlResolverInterface` et
+    `PartnerImageUrlResolverInterface` (les presenters
     construisent l'URL publique d'un fichier, comme dans shop et identity). Le read model porte le **nom**
     du fichier, jamais son URL : elle dépend du déploiement, et une query mise en cache la garderait après
     un changement d'hôte public. Admettre un autre Port se décide ici et dans la règle, dans le même

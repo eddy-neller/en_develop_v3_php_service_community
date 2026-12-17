@@ -105,6 +105,9 @@
 
         </testsuite>
 
+        <testsuite name="pres.state.partner">
+            <directory>tests/Presentation/Unit/State/Partner</directory>
+        </testsuite>
         <testsuite name="pres.state.portfolio">
             <directory>tests/Presentation/Unit/State/Portfolio</directory>
         </testsuite>
@@ -117,6 +120,9 @@
         </testsuite>
         <testsuite name="api.member">
             <directory>tests/Presentation/Api/Member</directory>
+        </testsuite>
+        <testsuite name="api.partner">
+            <directory>tests/Presentation/Api/Partner</directory>
         </testsuite>
         <testsuite name="api.portfolio">
             <directory>tests/Presentation/Api/Portfolio</directory>

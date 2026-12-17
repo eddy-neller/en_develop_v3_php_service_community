@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Partner\Dto\Partner;
+
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ.
+ * Une traduction s'écrit `{"en": "…", "fr": "…"}` : l'anglais est obligatoire, le français non.
+ */
+final class PartnerPatchInput
+{
+    #[Groups(['partner:write'])]
+    #[Assert\Length(
+        min: 2,
+        max: 100,
+        minMessage: 'The title must be at least {{ limit }} characters long.',
+        maxMessage: 'The title must be at most {{ limit }} characters long.'
+    )]
+    public ?string $title = null;
+
+    #[Groups(['partner:write'])]
+    #[Assert\Url(requireTld: true)]
+    #[Assert\Length(
+        min: 10,
+        max: 100,
+        minMessage: 'The url must be at least {{ limit }} characters long.',
+        maxMessage: 'The url must be at most {{ limit }} characters long.'
+    )]
+    public ?string $url = null;
+
+    /** @var array<string, string>|null */
+    #[Groups(['partner:write'])]
+    #[Assert\Collection(
+        fields: [
+            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)],
+            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)]),
+        ],
+        allowExtraFields: false,
+    )]
+    public ?array $description = null;
+
+    #[Groups(['partner:write'])]
+    public ?bool $published = null;
+}

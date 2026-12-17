@@ -338,10 +338,12 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
 | `pres.state.member` | `tests/Presentation/Unit/State/Member` | non |
+| `pres.state.partner` | `tests/Presentation/Unit/State/Partner` | non |
 | `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
 | `api.member` | `tests/Presentation/Api/Member` | **oui** |
+| `api.partner` | `tests/Presentation/Api/Partner` | **oui** |
 | `api.portfolio` | `tests/Presentation/Api/Portfolio` | **oui** |
 | `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
 | `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |

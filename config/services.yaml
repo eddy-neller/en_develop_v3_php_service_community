@@ -46,6 +46,8 @@ services:
       - '../src/Application/Partner/ReadModel/'
       - '../src/Application/Partner/UseCase/*/*/*Command.php'
       - '../src/Application/Partner/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Partner/ApiResource/'
+      - '../src/Presentation/Partner/Dto/'
       # Portfolio
       - '../src/Application/Portfolio/ReadModel/'
       - '../src/Application/Portfolio/UseCase/*/*/*Command.php'
