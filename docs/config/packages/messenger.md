@@ -174,10 +174,11 @@ user_events:
   dsn: "%env(USER_EVENTS_TRANSPORT_DSN)%"
   serializer: App\Infrastructure\Symfony\Messenger\Event\Integration\Identity\UserIntegrationEventSerializer
   failure_transport: failed_user_events
+  options: { buffer_size: 1 }
   retry_strategy: { max_retries: 6, delay: 10000, multiplier: 2, max_delay: 300000, jitter: 0.1 }
 ```
 
-Le seul transport dont le contenu vienne d'un autre service, d'où les trois réglages qui le
+Le seul transport dont le contenu vienne d'un autre service, d'où les quatre réglages qui le
 distinguent :
 
 - **`serializer`** : le corps est le contrat JSON d'identity, pas une enveloppe Messenger. Le
@@ -186,6 +187,15 @@ distinguent :
 - **`auto_setup=false`**, dans le DSN : la file et son abonnement appartiennent à la brique
   `aws_local` en développement, à l'IaC en production. Les créer ici demanderait des droits IAM de
   création de file pour une ressource que ce service ne possède pas.
+- **`options.buffer_size: 1`** : un message par réception, au lieu du lot de 9 du bridge. Le
+  worker réinitialise ses services après chaque message traité (`ResetServicesListener`), transport
+  compris, et ce `reset()` rend visibles tous les messages reçus d'avance. Avec un lot, chaque
+  message traité faisait recevoir de nouveau les autres ; au-delà du `maxReceiveCount` de la file
+  (5), SQS les envoyait en DLQ **sans qu'aucun handler les ait vus**. Invisible en trafic normal,
+  où la file ne porte qu'un message à la fois ; relevé le 2026-12-17 par `R4-burst-delivered` du
+  check d'autonomie, 12 faits perdus sur 30. Le coût, une requête par message, est négligeable
+  devant le long polling. Gardé par `UserEventsTransportBufferTest`, qui lit ce fichier : en
+  `test`, le transport est `in-memory://` et ignore l'option.
 - **`max_delay: 300000`** : le retry renvoie le message dans SQS avec un `DelaySeconds`, plafonné à
   900 s par SQS — **silencieusement**, une valeur plus grande serait ignorée.
 

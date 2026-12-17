@@ -458,6 +458,8 @@ find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
 - [ ] Aucun message d'intégration n'implémente `DomainEventInterface`, aucun de leurs handlers ne
       déclare `sign: true`.
 - [ ] Aucune suite ne dépend de la brique `aws_local` : `USER_EVENTS_TRANSPORT_DSN=in-memory://` en test.
+- [ ] `user_events` garde `options.buffer_size: 1` : un lot plus grand renvoie une rafale en DLQ
+      sans erreur (`UserEventsTransportBufferTest`, `docs/config/packages/messenger.md`).
 - [ ] Le transport `user_events` reste décoré par `BusOutageTolerantTransport`, et
       `messenger.transport.sqs.factory` est `BoundedSqsTransportFactory` (`SqsTransportFactoryWiringTest`).
 
