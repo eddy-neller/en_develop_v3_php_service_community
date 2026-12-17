@@ -88,7 +88,7 @@ Le fichier de base ne publie aucun port, ne monte pas le code de l'hôte et util
 `edge`. Seul nginx est publié sur toutes les interfaces ; Postgres et Redis ne le sont que sur
 `127.0.0.1`, sans quoi les conteneurs des autres services les joindraient par la passerelle du bridge
 Docker. Une image de production peut donc être déployée avec le seul fichier de base, sans emporter
-Xdebug ou une dépendance au système de fichiers du développeur.
+PCOV ou une dépendance au système de fichiers du développeur.
 
 ## Ports (hôte)
 

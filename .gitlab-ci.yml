@@ -48,6 +48,6 @@ phpunit:
   script:
     - bin/console doctrine:database:create -e test --if-not-exists
     - bin/console doctrine:migrations:migrate -e test --no-interaction
-    # Toute la suite avec couverture (Xdebug, etape `ci` de l'image), puis le garde-fou : chaque
+    # Toute la suite avec couverture (PCOV, etape `ci` de l'image), puis le garde-fou : chaque
     # ligne de src/ couverte, sauf ce que coverage-baseline.json tolere encore — docs/coverage.md.
     - bin/coverage
