@@ -25,36 +25,27 @@ final class RenameMemberOnUserRenamedHandlerTest extends TestCase
 
     private ProcessedEventLedgerInterface&MockObject $ledger;
 
-    private bool $dispatched = false;
-
     private RenameMemberOnUserRenamedHandler $handler;
 
     protected function setUp(): void
     {
         $this->commandBus = $this->createMock(CommandBusInterface::class);
         $this->ledger = $this->createMock(ProcessedEventLedgerInterface::class);
-        $this->dispatched = false;
 
         $this->handler = new RenameMemberOnUserRenamedHandler($this->commandBus, $this->ledger);
     }
 
-    public function testItTranslatesTheEventIntoACommandThenMarksTheInbox(): void
+    public function testItTranslatesTheEventIntoACommand(): void
     {
-        $this->ledger->method('hasProcessed')->willReturn(false);
+        $this->theLedgerRunsTheEffect();
         $this->commandBus->expects($this->once())->method('dispatch')
             ->willReturnCallback(function (CommandInterface $command): null {
                 self::assertInstanceOf(RenameMemberCommand::class, $command);
                 self::assertSame(self::ACCOUNT_ID, $command->userAccountId);
                 self::assertSame('eddy', $command->username);
                 self::assertSame('2026-09-15T12:00:00+00:00', $command->occurredAt);
-                $this->dispatched = true;
 
                 return null;
-            });
-        $this->ledger->expects($this->once())->method('markProcessed')
-            ->with(self::EVENT_ID, RenameMemberOnUserRenamedHandler::class)
-            ->willReturnCallback(function (): void {
-                self::assertTrue($this->dispatched, "L'inbox doit etre marquee apres le dispatch.");
             });
 
         ($this->handler)($this->anEvent());
@@ -62,25 +53,33 @@ final class RenameMemberOnUserRenamedHandlerTest extends TestCase
 
     public function testItSkipsAnEventItHasAlreadyProcessed(): void
     {
-        $this->ledger->expects($this->once())->method('hasProcessed')
-            ->with(self::EVENT_ID, RenameMemberOnUserRenamedHandler::class)
-            ->willReturn(true);
+        // `once()` n'execute pas l'effet : c'est ce que fait l'inbox sur un evenement deja traite.
+        $this->ledger->expects($this->once())->method('once')
+            ->with(self::EVENT_ID, RenameMemberOnUserRenamedHandler::class);
         $this->commandBus->expects($this->never())->method('dispatch');
-        $this->ledger->expects($this->never())->method('markProcessed');
 
         ($this->handler)($this->anEvent());
     }
 
-    public function testItMarksNothingWhenTheCommandFails(): void
+    public function testItLetsACommandFailureThrough(): void
     {
-        $this->ledger->method('hasProcessed')->willReturn(false);
+        $this->theLedgerRunsTheEffect();
         $this->commandBus->expects($this->once())->method('dispatch')
             ->willThrowException(new RuntimeException('postgres indisponible'));
-        $this->ledger->expects($this->never())->method('markProcessed');
 
         $this->expectException(RuntimeException::class);
 
         ($this->handler)($this->anEvent());
+    }
+
+    /** L'inbox laisse passer l'evenement : elle execute l'effet qu'on lui confie. */
+    private function theLedgerRunsTheEffect(): void
+    {
+        $this->ledger->expects($this->once())->method('once')
+            ->with(self::EVENT_ID, RenameMemberOnUserRenamedHandler::class)
+            ->willReturnCallback(static function (string $eventId, string $handler, callable $effect): void {
+                $effect();
+            });
     }
 
     private function anEvent(): UserRenamedIntegrationEvent

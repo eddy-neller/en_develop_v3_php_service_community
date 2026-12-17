@@ -28,16 +28,12 @@ final class ProvisionMemberOnUserCreatedHandlerTest extends TestCase
 
     private ProcessedEventLedgerInterface&MockObject $ledger;
 
-    /** Vrai des que la commande est partie : voir `testItMarksTheInboxAfterTheEffect`. */
-    private bool $dispatched = false;
-
     private ProvisionMemberOnUserCreatedHandler $handler;
 
     protected function setUp(): void
     {
         $this->commandBus = $this->createMock(CommandBusInterface::class);
         $this->ledger = $this->createMock(ProcessedEventLedgerInterface::class);
-        $this->dispatched = false;
 
         $this->handler = new ProvisionMemberOnUserCreatedHandler($this->commandBus, $this->ledger);
     }
@@ -48,10 +44,8 @@ final class ProvisionMemberOnUserCreatedHandlerTest extends TestCase
     #[DataProvider('creationEvents')]
     public function testItTranslatesTheEventIntoAProvisioningCommand(string $method, UserAccountCreatedIntegrationEvent $event): void
     {
-        $this->ledger->method('hasProcessed')->willReturn(false);
+        $this->theLedgerRunsTheEffect();
         $this->expectTheCommandToBeDispatched('venom');
-        $this->ledger->expects($this->once())->method('markProcessed')
-            ->with(self::EVENT_ID, ProvisionMemberOnUserCreatedHandler::class);
 
         $this->handler->{$method}($event);
     }
@@ -78,9 +72,8 @@ final class ProvisionMemberOnUserCreatedHandlerTest extends TestCase
 
     public function testItTransmitsAMissingUsernameAsNull(): void
     {
-        $this->ledger->method('hasProcessed')->willReturn(false);
+        $this->theLedgerRunsTheEffect();
         $this->expectTheCommandToBeDispatched(null);
-        $this->ledger->expects($this->once())->method('markProcessed');
 
         $this->handler->onUserRegistered(new UserRegisteredIntegrationEvent(
             self::EVENT_ID,
@@ -89,48 +82,37 @@ final class ProvisionMemberOnUserCreatedHandlerTest extends TestCase
         ));
     }
 
-    /**
-     * **L'ordre porte la garantie.** Marquer avant l'effet echangerait un doublon au rejeu — que
-     * la convergence du cas d'usage absorbe — contre une perte definitive.
-     */
-    public function testItMarksTheInboxAfterTheEffect(): void
-    {
-        $this->ledger->method('hasProcessed')->willReturn(false);
-        $this->expectTheCommandToBeDispatched('venom');
-
-        $this->ledger->expects($this->once())->method('markProcessed')
-            ->willReturnCallback(function (): void {
-                self::assertTrue($this->dispatched, "L'inbox doit etre marquee apres le dispatch.");
-            });
-
-        $this->handler->onUserRegistered($this->anEvent());
-    }
-
     /** Livraison au-moins-une-fois : un evenement deja traite ne doit rien declencher. */
     public function testItSkipsAnEventItHasAlreadyProcessed(): void
     {
-        $this->ledger->expects($this->once())->method('hasProcessed')
-            ->with(self::EVENT_ID, ProvisionMemberOnUserCreatedHandler::class)
-            ->willReturn(true);
+        // `once()` n'execute pas l'effet : c'est ce que fait l'inbox sur un evenement deja traite.
+        $this->ledger->expects($this->once())->method('once')
+            ->with(self::EVENT_ID, ProvisionMemberOnUserCreatedHandler::class);
         $this->commandBus->expects($this->never())->method('dispatch');
-        $this->ledger->expects($this->never())->method('markProcessed');
 
         $this->handler->onUserRegistered($this->anEvent());
     }
 
-    /**
-     * Si l'effet echoue, rien n'est marque : le message doit etre rejoue.
-     */
-    public function testItMarksNothingWhenTheCommandFails(): void
+    /** L'echec doit atteindre `once()`, qui ne marque alors rien : le message sera rejoue. */
+    public function testItLetsACommandFailureThrough(): void
     {
-        $this->ledger->method('hasProcessed')->willReturn(false);
+        $this->theLedgerRunsTheEffect();
         $this->commandBus->expects($this->once())->method('dispatch')
             ->willThrowException(new RuntimeException('postgres indisponible'));
-        $this->ledger->expects($this->never())->method('markProcessed');
 
         $this->expectException(RuntimeException::class);
 
         $this->handler->onUserRegistered($this->anEvent());
+    }
+
+    /** L'inbox laisse passer l'evenement : elle execute l'effet qu'on lui confie. */
+    private function theLedgerRunsTheEffect(): void
+    {
+        $this->ledger->expects($this->once())->method('once')
+            ->with(self::EVENT_ID, ProvisionMemberOnUserCreatedHandler::class)
+            ->willReturnCallback(static function (string $eventId, string $handler, callable $effect): void {
+                $effect();
+            });
     }
 
     private function expectTheCommandToBeDispatched(?string $username): void
@@ -141,7 +123,6 @@ final class ProvisionMemberOnUserCreatedHandlerTest extends TestCase
                 self::assertSame(self::ACCOUNT_ID, $command->userAccountId);
                 self::assertSame($username, $command->username);
                 self::assertSame('2026-09-15T12:00:00+00:00', $command->occurredAt);
-                $this->dispatched = true;
 
                 return null;
             });

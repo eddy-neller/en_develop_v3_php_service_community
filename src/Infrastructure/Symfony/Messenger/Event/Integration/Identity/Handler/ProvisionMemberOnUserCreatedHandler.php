@@ -25,14 +25,15 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Il **traduit** un fait de l'émetteur en commande de ce service : pas de décision métier, pas de
  * lecture, pas de transaction. Le cas d'usage est écrit pour être **commutatif et idempotent**.
  *
- * > **Ne pas ouvrir de `transactional()` autour du dispatch.** Le cas d'usage ouvre et valide la
- * > sienne ; une transaction englobante verrait son `flush()` commiter d'abord, et l'atomicité
- * > serait perdue **sans qu'aucune erreur n'apparaisse**.
+ * > **Ne pas ouvrir de `transactional()` autour du dispatch.** La transaction du cas d'usage n'y
+ * > serait plus qu'un *savepoint*, et le vrai commit viendrait après le retour de la commande. Or
+ * > elle suppose son commit acquis quand elle purge le cache (`CacheInvalidationMiddleware`) ou
+ * > retire un fichier (`DeleteMember`) : ces effets partiraient **trop tôt**, et un rollback ne les
+ * > rattraperait pas.
  *
- * L'inbox est donc marquée **après** l'effet, hors de sa transaction, déjà validée : c'est le second
- * usage décrit par `ProcessedEventLedgerInterface`. Une panne entre le commit et le marquage fait
- * rejouer la commande, que sa convergence rend inoffensive. L'ordre inverse échangerait ce doublon
- * contre une perte définitive.
+ * L'inbox est donc marquée **après** l'effet, hors de sa transaction, déjà validée : c'est ce que
+ * fait `ProcessedEventLedgerInterface::once()`. Une panne entre le commit et le marquage fait
+ * rejouer la commande, que sa convergence rend inoffensive.
  *
  * > **Pas de `sign: true` ici**, contrairement à `LogDomainEventHandler`. La signature est un HMAC de
  * > `kernel.secret` : l'exiger sur un type publié par `service_identity`, qui n'a pas notre
@@ -61,16 +62,12 @@ final readonly class ProvisionMemberOnUserCreatedHandler
 
     private function provision(UserAccountCreatedIntegrationEvent $event): void
     {
-        if ($this->ledger->hasProcessed($event->eventId, self::class)) {
-            return;
-        }
-
-        $this->commandBus->dispatch(new ProvisionMemberCommand(
-            $event->userAccountId,
-            $event->username,
-            $event->occurredAt->format(DateTimeInterface::ATOM),
+        $this->ledger->once($event->eventId, self::class, fn () => $this->commandBus->dispatch(
+            new ProvisionMemberCommand(
+                $event->userAccountId,
+                $event->username,
+                $event->occurredAt->format(DateTimeInterface::ATOM),
+            ),
         ));
-
-        $this->ledger->markProcessed($event->eventId, self::class);
     }
 }

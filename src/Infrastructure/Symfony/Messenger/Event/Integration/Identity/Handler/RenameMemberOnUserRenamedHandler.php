@@ -29,16 +29,12 @@ final readonly class RenameMemberOnUserRenamedHandler
 
     public function __invoke(UserRenamedIntegrationEvent $event): void
     {
-        if ($this->ledger->hasProcessed($event->eventId, self::class)) {
-            return;
-        }
-
-        $this->commandBus->dispatch(new RenameMemberCommand(
-            $event->userAccountId,
-            $event->username,
-            $event->occurredAt->format(DateTimeInterface::ATOM),
+        $this->ledger->once($event->eventId, self::class, fn () => $this->commandBus->dispatch(
+            new RenameMemberCommand(
+                $event->userAccountId,
+                $event->username,
+                $event->occurredAt->format(DateTimeInterface::ATOM),
+            ),
         ));
-
-        $this->ledger->markProcessed($event->eventId, self::class);
     }
 }

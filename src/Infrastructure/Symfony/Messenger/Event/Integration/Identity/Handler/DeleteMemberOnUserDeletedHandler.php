@@ -28,12 +28,8 @@ final readonly class DeleteMemberOnUserDeletedHandler
 
     public function __invoke(UserDeletedIntegrationEvent $event): void
     {
-        if ($this->ledger->hasProcessed($event->eventId, self::class)) {
-            return;
-        }
-
-        $this->commandBus->dispatch(new DeleteMemberCommand($event->userAccountId));
-
-        $this->ledger->markProcessed($event->eventId, self::class);
+        $this->ledger->once($event->eventId, self::class, fn () => $this->commandBus->dispatch(
+            new DeleteMemberCommand($event->userAccountId),
+        ));
     }
 }

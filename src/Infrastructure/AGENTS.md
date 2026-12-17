@@ -116,7 +116,7 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
 
 - Un handler par réaction, annoté `#[AsMessageHandler(bus: 'event.bus')]` — pas de subscriber monolithique.
 - **Effet en base** : `markProcessed()` dans la même transaction que l'effet.
-- **Effet externe** (e-mail, Redis) : `hasProcessed()` en garde d'entrée, `markProcessed()` après succès.
+- **Effet externe** (e-mail, Redis) : `ProcessedEventLedgerInterface::once()`, qui marque après succès.
 - **Journalisation seule** : pas de ledger, l'effet est idempotent par nature.
 - Une situation métier attendue (token périmé ou remplacé, agrégat disparu) est un **no-op** : la
   journaliser, la marquer comme traitée, puis retourner normalement. Réserver
@@ -192,17 +192,17 @@ Event/Integration/Identity/
 | `UserIntegrationEventSerializer` | JSON → message, et relecture de ses propres renvois de retry. Ne lève jamais sur le contrat : rend `UndecodableIntegrationEvent` |
 | `Fallback/UndecodableIntegrationEvent` + `RejectUndecodableIntegrationEventHandler` | un corps qui viole le contrat, conservé : rejeté sans retry vers `failed_user_events`, relu à chaque `messenger:failed:retry` |
 | `Fallback/UnsupportedIntegrationEvent` + `LogUnsupportedIntegrationEventHandler` | type inconnu ou version postérieure : `warning` puis acquittement |
-| `Handler/*Member*Handler` | `hasProcessed` → dispatch → `markProcessed` ; seuls autorisés à nommer une Command (PHPat) |
+| `Handler/*Member*Handler` | `once()` autour du dispatch ; seuls autorisés à nommer une Command (PHPat) |
 | `Symfony/Messenger/Transport/BusOutageTolerantTransport` | décore `user_events` : un bus injoignable fait attendre le consommateur au lieu de le tuer |
 | `Symfony/Messenger/Transport/BoundedSqsTransportFactory` | remplace la fabrique SQS : chaque requête bornée à 30 s |
 
 Règles, dont trois dont l'oubli ne lève rien :
 
 - **Un handler traduit, il ne décide pas.** Pas de lecture, pas de règle, et surtout **pas de
-  `transactional()`** : le cas d'usage ouvre la sienne, et une transaction englobante perdrait
-  l'atomicité en silence.
-- **Le marquage de l'inbox suit l'effet**, hors de sa transaction, déjà validée — le second usage de
-  `ProcessedEventLedgerInterface`. L'ordre inverse échangerait un doublon contre une perte.
+  `transactional()`** : celle du cas d'usage n'y serait plus qu'un *savepoint*, et ce que la commande
+  fait après son commit (purge du cache, retrait de fichier) partirait avant le vrai commit.
+- **Le marquage de l'inbox suit l'effet**, hors de sa transaction, déjà validée : c'est l'ordre que
+  tient `ProcessedEventLedgerInterface::once()`. L'ordre inverse échangerait un doublon contre une perte.
 - **Jamais `DomainEventInterface` sur un message d'intégration, jamais `sign: true` sur leurs
   handlers.** `LogDomainEventHandler` déclare `sign: true` ; l'émetteur n'a pas notre
   `kernel.secret`, et chaque message serait refusé à la lecture, donc supprimé de la file.

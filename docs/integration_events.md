@@ -63,7 +63,7 @@ service_identity ──publie──▶ SNS identity-user-events ──▶ SQS co
 UserIntegrationEventSerializer      contrat JSON ──▶ message + BusNameStamp('event.bus')
       │
       ▼  event.bus
-…MemberOn…Handler                   hasProcessed ? ──▶ dispatch ──▶ markProcessed
+…MemberOn…Handler                   once( dispatch ) : déjà traité ? ──▶ dispatch ──▶ marquer
       │
       ▼  command.bus
 Provision / Rename / DeleteMember   transactional : membre + Domain Events (outbox)
