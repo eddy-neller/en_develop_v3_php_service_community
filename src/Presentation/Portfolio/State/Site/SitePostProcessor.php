@@ -12,6 +12,7 @@ use App\Presentation\Portfolio\ApiResource\SiteResource;
 use App\Presentation\Portfolio\Dto\Site\SitePostInput;
 use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Shared\State\PresentationErrorCode;
+use App\Presentation\Shared\State\RequestLocaleTrait;
 use LogicException;
 
 final readonly class SitePostProcessor implements ProcessorInterface

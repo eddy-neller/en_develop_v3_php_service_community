@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Presentation\Portfolio\State\Site;
+namespace App\Presentation\Shared\State;
 
 use App\Domain\SharedKernel\ValueObject\LocalizedText;
 use Symfony\Component\HttpFoundation\Request;

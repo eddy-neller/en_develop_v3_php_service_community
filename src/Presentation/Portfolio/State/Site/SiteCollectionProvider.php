@@ -11,6 +11,7 @@ use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Presentation\Portfolio\ApiResource\SiteResource;
 use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
+use App\Presentation\Shared\State\RequestLocaleTrait;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 

@@ -13,6 +13,7 @@ use App\Presentation\Portfolio\Dto\Site\SiteImageInput;
 use App\Presentation\Portfolio\Presenter\SiteResourcePresenter;
 use App\Presentation\Shared\Adapter\SymfonyFileAdapter;
 use App\Presentation\Shared\State\PresentationErrorCode;
+use App\Presentation\Shared\State\RequestLocaleTrait;
 use LogicException;
 
 final readonly class SiteImageProcessor implements ProcessorInterface
