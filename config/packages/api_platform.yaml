@@ -24,6 +24,7 @@ api_platform:
         App\Domain\SharedKernel\Exception\InvalidArgumentInterface: 422
         App\Domain\SharedKernel\Exception\ConflictInterface: 409
         App\Domain\SharedKernel\Exception\EntityNotFoundInterface: 404
+        App\Domain\SharedKernel\Exception\ForbiddenInterface: 403
         # Fallback : toute DomainException non catégorisée (inclut les bases par BC)
         App\Domain\SharedKernel\Exception\DomainException: 400
         # Erreurs de forme du corps, levées par le sérialiseur avant tout cas d'usage : 400, pas
