@@ -34,6 +34,12 @@ services:
       - '../src/Infrastructure/Persistence/Doctrine/**/*Entity.php'
       - '../src/Domain/'
       - '../src/Infrastructure/Symfony/DataFixtures/'
+      # Gallery
+      - '../src/Application/Gallery/ReadModel/'
+      - '../src/Application/Gallery/UseCase/*/*/*Command.php'
+      - '../src/Application/Gallery/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Gallery/ApiResource/'
+      - '../src/Presentation/Gallery/Dto/'
       # Guestbook
       - '../src/Application/Guestbook/ReadModel/'
       - '../src/Application/Guestbook/UseCase/*/*/*Command.php'
@@ -93,6 +99,10 @@ services:
     arguments:
       $bucket: '%app.image.bucket%'
 
+  App\Infrastructure\Adapter\Gallery\Storage\S3GalleryImageStorage:
+    arguments:
+      $bucket: '%app.image.bucket%'
+
 when@dev:
   services:
     _defaults:
@@ -128,6 +138,11 @@ when@test:
 
     App\Application\Partner\Port\PartnerImageStorageInterface:
       alias: App\Tests\Infrastructure\Double\Storage\InMemoryPartnerImageStorage
+
+    App\Tests\Infrastructure\Double\Storage\InMemoryGalleryImageStorage: ~
+
+    App\Application\Gallery\Port\GalleryImageStorageInterface:
+      alias: App\Tests\Infrastructure\Double\Storage\InMemoryGalleryImageStorage
 
     # Garde le client S3 de production joignable par `S3ClientWiringTest` : sans autre usage en
     # test, le conteneur le retirerait, et rien ne verrait sa fabrique disparaitre.

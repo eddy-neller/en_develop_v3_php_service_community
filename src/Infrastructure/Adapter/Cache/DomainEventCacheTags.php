@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Adapter\Cache;
 
+use App\Domain\Gallery\Event\GalleryDomainEventInterface;
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
 use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
@@ -34,6 +35,10 @@ final readonly class DomainEventCacheTags
             // Une signature figure dans sa vue et dans toutes les pages de la liste : tout fait du
             // livre d'or purge le tag que portent les deux (`DisplaySignatureQuery::CACHE_TAG`).
             $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],
+            // Toute la galerie sous un seul tag (`DisplayCategoryQuery::CACHE_TAG`) : une image déposée
+            // change le total de toute sa branche, un déplacement le niveau de tous les descendants.
+            // Les vues d'images n'émettent aucun fait (`RecordImageViewCommandHandler`).
+            $event instanceof GalleryDomainEventInterface => ['gallery'],
             // Même raisonnement pour un site : sa fiche et toutes les pages de la liste
             // (`DisplaySiteQuery::CACHE_TAG`). Le compteur de clics, lui, n'émet aucun fait : il ne
             // purge rien (`RecordSiteClickCommandHandler`).

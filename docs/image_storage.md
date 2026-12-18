@@ -59,9 +59,9 @@ Trois barrières, et leur ordre décide de ce que lit le client :
 | Barrière | Limite | Au-delà |
 |---|---|---|
 | Kong | aucune | — |
-| nginx, `client_max_body_size` (`docker/nginx/nginx.conf`) | 4M | 413 en `application/problem+json` : « The request body exceeds 4 MiB. » ; rien n'atteint PHP |
-| PHP, `post_max_size` et `upload_max_filesize` (`docker/app/php-fpm/php.ini`) | 4M, comme nginx | — |
-| validateur (`app.site_image.max_size` et `app.partner_image.max_size` 2 Mio, `app.member_userbar.max_size` 200 Kio) | la borne métier | 422, avec la borne exacte |
+| nginx, `client_max_body_size` (`docker/nginx/nginx.conf`) | 6M | 413 en `application/problem+json` : « The request body exceeds 6 MiB. » ; rien n'atteint PHP |
+| PHP, `post_max_size` et `upload_max_filesize` (`docker/app/php-fpm/php.ini`) | 6M, comme nginx | — |
+| validateur (`app.gallery_image.max_size` 5 Mio, `app.site_image.max_size` et `app.partner_image.max_size` 2 Mio, `app.member_userbar.max_size` 200 Kio) | la borne métier | 422, avec la borne exacte |
 
 nginx porte la seule limite de transport, réglée sur la plus grosse borne métier plus une marge pour
 l'enveloppe multipart : un fichier juste au-dessus de la borne reçoit le message du validateur, pas

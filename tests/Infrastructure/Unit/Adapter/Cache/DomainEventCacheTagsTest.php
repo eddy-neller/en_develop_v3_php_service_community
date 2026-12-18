@@ -4,8 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 
+use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
+use App\Domain\Gallery\Event\CategoryCreatedEvent;
+use App\Domain\Gallery\Event\CategoryDeletedEvent;
+use App\Domain\Gallery\Event\CategoryMovedEvent;
+use App\Domain\Gallery\Event\CategoryRevisedEvent;
+use App\Domain\Gallery\Event\ImageDeletedEvent;
+use App\Domain\Gallery\Event\ImageFileReplacedEvent;
+use App\Domain\Gallery\Event\ImageMovedEvent;
+use App\Domain\Gallery\Event\ImageOwnerForgottenEvent;
+use App\Domain\Gallery\Event\ImageUploadedEvent;
+use App\Domain\Gallery\ValueObject\CategoryId;
+use App\Domain\Gallery\ValueObject\ImageId;
 use App\Domain\Guestbook\Event\SignatureDeletedEvent;
 use App\Domain\Guestbook\Event\SignatureModeratedEvent;
 use App\Domain\Guestbook\Event\SignaturePostedEvent;
@@ -66,6 +78,34 @@ final class DomainEventCacheTagsTest extends TestCase
     public function testEveryGuestbookEventPurgesTheSignatureQueries(DomainEventInterface $event): void
     {
         $this->assertSame(['guestbook-signatures'], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function provideGalleryEvents(): iterable
+    {
+        $category = CategoryId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $other = CategoryId::fromString('550e8400-e29b-41d4-a716-446655440001');
+        $image = ImageId::fromString('550e8400-e29b-41d4-a716-446655440002');
+        $now = new DateTimeImmutable('2026-12-18 12:00:00');
+
+        yield 'category created' => [new CategoryCreatedEvent($category, $now)];
+        yield 'category revised' => [new CategoryRevisedEvent($category, $now)];
+        yield 'category moved' => [new CategoryMovedEvent($category, null, $other, $now)];
+        yield 'category deleted' => [new CategoryDeletedEvent($category, $now)];
+        yield 'image uploaded' => [new ImageUploadedEvent($image, $now)];
+        yield 'image file replaced' => [new ImageFileReplacedEvent($image, $now)];
+        yield 'image moved' => [new ImageMovedEvent($image, $category, $other, $now)];
+        yield 'image owner forgotten' => [new ImageOwnerForgottenEvent($image, $now)];
+        yield 'image deleted' => [new ImageDeletedEvent($image, $now)];
+    }
+
+    /**
+     * Le tag doit rester celui que posent les quatre queries de la galerie
+     * (`DisplayCategoryQuery::CACHE_TAG`) : une image déposée change le total de toute sa branche.
+     */
+    #[DataProvider('provideGalleryEvents')]
+    public function testEveryGalleryEventPurgesTheWholeGallery(DomainEventInterface $event): void
+    {
+        $this->assertSame([DisplayCategoryQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
     }
 
     public static function providePortfolioEvents(): iterable

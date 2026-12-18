@@ -40,6 +40,9 @@
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
 | `Gallery\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineCategoryRepository` |
 | `Gallery\Port\ImageRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineImageRepository` |
+| `Gallery\Port\GalleryImageStorageInterface` | `Adapter\Gallery\Storage\S3GalleryImageStorage` (en test : `InMemoryGalleryImageStorage`) |
+| `Gallery\Port\GalleryImageValidatorInterface` | `Adapter\Gallery\Storage\NativeGalleryImageValidator` |
+| `Gallery\Port\GalleryImageUrlResolverInterface` | `Adapter\Gallery\Storage\GalleryImageUrlResolver` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `Partner\Port\PartnerRepositoryInterface` | `Persistence\Doctrine\Partner\DoctrinePartnerRepository` |

@@ -15,6 +15,12 @@ parameters:
     app.partner_image.max_width: 1280
     app.partner_image.max_height: 960
 
+    # Image de la galerie : bornes de l'API en_develop_v2. 5 Mio : nginx et PHP doivent accepter un
+    # corps de requête un peu plus grand (multipart), voir `docker/`.
+    app.gallery_image.max_size: 5242880
+    app.gallery_image.max_width: 2560
+    app.gallery_image.max_height: 1920
+
     # Userbar d'un membre : bornes de l'API en_develop_v2, dimensions exactes.
     app.member_userbar.max_size: 204800
     app.member_userbar.width: 350

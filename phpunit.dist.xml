@@ -18,6 +18,9 @@
     </php>
 
     <testsuites>
+        <testsuite name="appli.gallery">
+            <directory>tests/Application/Unit/Gallery</directory>
+        </testsuite>
         <testsuite name="appli.guestbook">
             <directory>tests/Application/Unit/Guestbook</directory>
         </testsuite>
@@ -61,6 +64,9 @@
 
         <testsuite name="infra.adapter.cache">
             <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>
+        </testsuite>
+        <testsuite name="infra.adapter.gallery">
+            <directory>tests/Infrastructure/Unit/Adapter/Gallery</directory>
         </testsuite>
         <testsuite name="infra.adapter.member">
             <directory>tests/Infrastructure/Unit/Adapter/Member</directory>

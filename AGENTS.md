@@ -314,6 +314,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|
+| `appli.gallery` | `tests/Application/Unit/Gallery` | non |
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
 | `appli.member` | `tests/Application/Unit/Member` | non |
 | `appli.partner` | `tests/Application/Unit/Partner` | non |
@@ -328,6 +329,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `domain.survey` | `tests/Domain/Survey/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
+| `infra.adapter.gallery` | `tests/Infrastructure/Unit/Adapter/Gallery` | non |
 | `infra.adapter.member` | `tests/Infrastructure/Unit/Adapter/Member` | non |
 | `infra.adapter.partner` | `tests/Infrastructure/Unit/Adapter/Partner` | non |
 | `infra.adapter.portfolio` | `tests/Infrastructure/Unit/Adapter/Portfolio` | non |
