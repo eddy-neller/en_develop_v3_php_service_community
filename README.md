@@ -19,7 +19,7 @@ Modules faits, sous `/api/community` (images et morceaux : [`docs/image_storage.
 | Partner | `/partners` |
 | Survey (sondages) | `/survey/questions`, `/survey/answers` |
 | Gallery (galerie) | `/gallery/categories`, `/gallery/images` |
-| Jukebox | `/jukebox/categories`, `/jukebox/songs` (en cours de livraison) |
+| Jukebox | `/jukebox/categories`, `/jukebox/songs` |
 
 Prochains modules : Contact et Mailbox, ensemble. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
