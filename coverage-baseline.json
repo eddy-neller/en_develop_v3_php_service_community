@@ -1,6 +1,6 @@
 {
     "src/Infrastructure/Adapter/Portfolio/Storage/S3SiteImageStorage.php": 1,
-    "src/Infrastructure/Symfony/EventListener/LastModifiedListener.php": 8,
+    "src/Infrastructure/Symfony/EventListener/LastModifiedListener.php": 6,
     "src/Infrastructure/Symfony/EventSubscriber/JwtSubscriber.php": 5,
     "src/Infrastructure/Symfony/Messenger/Failure/KeepFailedReplayInFailureTransportListener.php": 1,
     "src/Infrastructure/Symfony/Messenger/Transport/BusOutageTolerantTransport.php": 1,

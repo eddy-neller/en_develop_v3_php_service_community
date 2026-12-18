@@ -344,10 +344,12 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `pres.state.partner` | `tests/Presentation/Unit/State/Partner` | non |
 | `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
+| `pres.state.survey` | `tests/Presentation/Unit/State/Survey` | non |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
 | `api.member` | `tests/Presentation/Api/Member` | **oui** |
 | `api.partner` | `tests/Presentation/Api/Partner` | **oui** |
 | `api.portfolio` | `tests/Presentation/Api/Portfolio` | **oui** |
+| `api.survey` | `tests/Presentation/Api/Survey` | **oui** |
 | `api.health` | `tests/Presentation/Api/Shared/HealthTest.php` | non |
 | `api.jwt` | `tests/Presentation/Api/Shared/JwtAuthenticationTest.php` | non |
 | `tooling.coverage` | `tests/Coverage` | non |

@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Survey\Dto\Question;
+
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ. Les
+ * intitulés en double se vérifient dans le Domain, sans tenir compte de la casse.
+ */
+final class QuestionPostInput
+{
+    #[Groups(['survey_question:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(
+        min: 2,
+        max: 100,
+        minMessage: 'The title must be at least {{ limit }} characters long.',
+        maxMessage: 'The title must be at most {{ limit }} characters long.'
+    )]
+    public string $title;
+
+    /**
+     * Dans l'ordre d'affichage : `[{"title": "…"}, …]`.
+     *
+     * @var list<array{title: string}>
+     */
+    #[Groups(['survey_question:write'])]
+    #[Assert\Count(
+        min: 2,
+        max: 8,
+        minMessage: 'A question must have at least {{ limit }} answers.',
+        maxMessage: 'A question cannot have more than {{ limit }} answers.'
+    )]
+    #[Assert\All([
+        new Assert\Collection(
+            fields: ['title' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100, minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')]],
+            allowExtraFields: false,
+        ),
+    ])]
+    public array $answers = [];
+
+    #[Groups(['survey_question:write'])]
+    public bool $published = false;
+}

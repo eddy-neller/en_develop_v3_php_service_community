@@ -120,6 +120,9 @@
         <testsuite name="pres.state.shared">
             <directory>tests/Presentation/Unit/State/Shared</directory>
         </testsuite>
+        <testsuite name="pres.state.survey">
+            <directory>tests/Presentation/Unit/State/Survey</directory>
+        </testsuite>
 
         <testsuite name="api.guestbook">
             <directory>tests/Presentation/Api/Guestbook</directory>
@@ -132,6 +135,9 @@
         </testsuite>
         <testsuite name="api.portfolio">
             <directory>tests/Presentation/Api/Portfolio</directory>
+        </testsuite>
+        <testsuite name="api.survey">
+            <directory>tests/Presentation/Api/Survey</directory>
         </testsuite>
         <testsuite name="api.health">
             <file>tests/Presentation/Api/Shared/HealthTest.php</file>
