@@ -51,6 +51,7 @@ use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
 use App\Domain\Partner\ValueObject\PartnerId;
+use App\Domain\Portfolio\Event\SiteClickedEvent;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
 use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
@@ -156,6 +157,7 @@ final class DomainEventCacheTagsTest extends TestCase
         $id = SiteId::fromString('550e8400-e29b-41d4-a716-446655440000');
         $now = new DateTimeImmutable('2026-12-14 12:00:00');
 
+        yield 'clicked' => [new SiteClickedEvent($id, $now)];
         yield 'created' => [new SiteCreatedEvent($id, $now)];
         yield 'revised' => [new SiteRevisedEvent($id, $now)];
         yield 'published' => [new SitePublishedEvent($id, $now)];

@@ -6,32 +6,54 @@ namespace App\Application\Portfolio\UseCase\Command\RecordSiteClick;
 
 use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
+use App\Application\Shared\Port\ClockInterface;
+use App\Application\Shared\Port\DomainEventBusInterface;
+use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Portfolio\Exception\SiteNotFoundException;
+use App\Domain\Portfolio\Model\Site;
 use App\Domain\Portfolio\ValueObject\SiteId;
 
 /**
  * Un clic d'un visiteur sur le lien d'un site publié.
  *
- * Volontairement **sans agrégat ni événement** : la route est anonyme, et charger puis verrouiller
- * l'agrégat à chaque clic, ou écrire une ligne d'outbox par clic, ferait payer au service le prix
- * d'un compteur. L'incrément est une seule requête atomique, sans perte sous concurrence, qui ne
- * touche que les sites publiés.
+ * L'agrégat enregistre le fait (`Site::recordClick()`), publié dans l'outbox comme tout fait du
+ * contexte : le `CacheInvalidationMiddleware` purge alors la fiche et les listes, et le nouveau
+ * compte se voit dès la relecture. Le compteur, lui, reste écrit par un `UPDATE … + 1` atomique et
+ * non par `save()` : deux clics simultanés en comptent bien deux. Si cette requête ne touche aucune
+ * ligne, le site a été dépublié entre la lecture et l'écriture : la transaction s'annule, et le
+ * fait avec elle.
  *
- * Conséquence assumée : aucun fait, donc aucune purge de cache. `nbClic` peut avoir jusqu'au TTL
- * des queries (une heure) de retard dans les lectures ; un compteur de popularité le tolère, et un
- * clic anonyme ne doit pas pouvoir vider le cache du portfolio.
+ * Un clic coûte une lecture, une écriture et une ligne d'outbox ; le quota Kong par IP de la route
+ * en borne le nombre.
  */
 final readonly class RecordSiteClickCommandHandler implements CommandHandlerInterface
 {
     public function __construct(
         private SiteRepositoryInterface $repository,
+        private ClockInterface $clock,
+        private TransactionalInterface $transactional,
+        private DomainEventBusInterface $eventBus,
     ) {
     }
 
     public function handle(RecordSiteClickCommand $command): void
     {
-        if (!$this->repository->incrementClickCount(SiteId::fromString($command->siteId))) {
-            throw new SiteNotFoundException();
-        }
+        $siteId = SiteId::fromString($command->siteId);
+
+        $this->transactional->transactional(function () use ($siteId): void {
+            $site = $this->repository->findById($siteId);
+
+            if (!$site instanceof Site) {
+                throw new SiteNotFoundException();
+            }
+
+            $site->recordClick($this->clock->now());
+
+            if (!$this->repository->incrementClickCount($siteId)) {
+                throw new SiteNotFoundException();
+            }
+
+            $this->eventBus->publishAll($site->releaseEvents());
+        });
     }
 }

@@ -44,8 +44,8 @@ final readonly class DomainEventCacheTags
             // n'émettent aucun fait (`RecordSongListenCommandHandler`).
             $event instanceof JukeboxDomainEventInterface => ['jukebox'],
             // Même raisonnement pour un site : sa fiche et toutes les pages de la liste
-            // (`DisplaySiteQuery::CACHE_TAG`). Le compteur de clics, lui, n'émet aucun fait : il ne
-            // purge rien (`RecordSiteClickCommandHandler`).
+            // (`DisplaySiteQuery::CACHE_TAG`). Un clic compris (`SiteClickedEvent`) : le nouveau
+            // compte se voit dès la relecture.
             $event instanceof PortfolioDomainEventInterface => ['portfolio-sites'],
             // Un partenaire : sa fiche et toutes les listes, celles des propriétaires comprises
             // (`DisplayPartnerQuery::CACHE_TAG`). Un clic compris (`PartnerClickedEvent`) : le

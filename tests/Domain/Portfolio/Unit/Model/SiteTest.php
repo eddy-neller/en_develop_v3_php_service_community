@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Domain\Portfolio\Unit\Model;
 
+use App\Domain\Portfolio\Event\SiteClickedEvent;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
 use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
 use App\Domain\Portfolio\Event\SitePublishedEvent;
 use App\Domain\Portfolio\Event\SiteRevisedEvent;
 use App\Domain\Portfolio\Event\SiteUnpublishedEvent;
+use App\Domain\Portfolio\Exception\SiteNotFoundException;
 use App\Domain\Portfolio\Model\Site;
 use App\Domain\Portfolio\ValueObject\SiteDate;
 use App\Domain\Portfolio\ValueObject\SiteDescription;
@@ -246,6 +248,37 @@ final class SiteTest extends TestCase
         $this->assertCount(1, $events);
         $this->assertInstanceOf(SiteImageReplacedEvent::class, $events[0]);
         $this->assertSame('community.portfolio.site.image_replaced', $events[0]->eventName());
+    }
+
+    public function testRecordClickRecordsTheFactWithoutRevisingTheSite(): void
+    {
+        $publishedAt = new DateTimeImmutable('2025-02-01 10:00:00');
+        $now = new DateTimeImmutable('2025-03-01 10:00:00');
+        $site = $this->createSite(new DateTimeImmutable('2025-01-01 10:00:00'));
+        $site->publish($publishedAt);
+        $site->clearDomainEvents();
+
+        $site->recordClick($now);
+
+        $events = $site->getDomainEvents();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(SiteClickedEvent::class, $events[0]);
+        $this->assertSame($now, $events[0]->occurredOn());
+        $this->assertSame(0, $site->getClickCount(), 'Le compteur est écrit par le repository.');
+        $this->assertSame($publishedAt, $site->getUpdatedAt());
+    }
+
+    public function testRecordClickRefusesAnUnpublishedSite(): void
+    {
+        $site = $this->createSite(new DateTimeImmutable('2025-01-01 10:00:00'));
+        $site->clearDomainEvents();
+
+        try {
+            $site->recordClick(new DateTimeImmutable('2025-02-01 10:00:00'));
+            self::fail('An unpublished site should not be visited.');
+        } catch (SiteNotFoundException) {
+            $this->assertSame([], $site->getDomainEvents());
+        }
     }
 
     public function testDeleteRecordsSiteDeletedEvent(): void

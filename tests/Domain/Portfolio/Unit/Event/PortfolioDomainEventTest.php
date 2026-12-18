@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Domain\Portfolio\Unit\Event;
 
 use App\Domain\Portfolio\Event\PortfolioDomainEventInterface;
+use App\Domain\Portfolio\Event\SiteClickedEvent;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
 use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
@@ -51,6 +52,7 @@ final class PortfolioDomainEventTest extends TestCase
      */
     public static function events(): iterable
     {
+        yield 'clicked' => [static fn (SiteId $id, DateTimeImmutable $at): PortfolioDomainEventInterface => new SiteClickedEvent($id, $at), 'community.portfolio.site.clicked'];
         yield 'created' => [static fn (SiteId $id, DateTimeImmutable $at): PortfolioDomainEventInterface => new SiteCreatedEvent($id, $at), 'community.portfolio.site.created'];
         yield 'deleted' => [static fn (SiteId $id, DateTimeImmutable $at): PortfolioDomainEventInterface => new SiteDeletedEvent($id, $at), 'community.portfolio.site.deleted'];
         yield 'image replaced' => [static fn (SiteId $id, DateTimeImmutable $at): PortfolioDomainEventInterface => new SiteImageReplacedEvent($id, $at), 'community.portfolio.site.image_replaced'];

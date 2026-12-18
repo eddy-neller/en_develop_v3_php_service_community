@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Domain\Portfolio\Model;
 
+use App\Domain\Portfolio\Event\SiteClickedEvent;
 use App\Domain\Portfolio\Event\SiteCreatedEvent;
 use App\Domain\Portfolio\Event\SiteDeletedEvent;
 use App\Domain\Portfolio\Event\SiteImageReplacedEvent;
 use App\Domain\Portfolio\Event\SitePublishedEvent;
 use App\Domain\Portfolio\Event\SiteRevisedEvent;
 use App\Domain\Portfolio\Event\SiteUnpublishedEvent;
+use App\Domain\Portfolio\Exception\SiteNotFoundException;
 use App\Domain\Portfolio\ValueObject\SiteDate;
 use App\Domain\Portfolio\ValueObject\SiteDescription;
 use App\Domain\Portfolio\ValueObject\SiteId;
@@ -26,8 +28,9 @@ use LogicException;
  * Site réalisé, présenté dans le portfolio.
  *
  * Un site naît **non publié** : l'administrateur le complète (capture d'écran comprise) avant de
- * le montrer. Le compteur de clics n'est jamais modifié ici : il est incrémenté par une requête
- * atomique du repository, sans charger l'agrégat (`RecordSiteClickCommandHandler`).
+ * le montrer. Le compteur de clics n'est jamais modifié ici : l'agrégat enregistre le clic
+ * (`recordClick()`), et le repository incrémente le compteur par une requête atomique
+ * (`RecordSiteClickCommandHandler`).
  */
 final class Site
 {
@@ -229,6 +232,20 @@ final class Site
         $this->touch($now);
 
         $this->recordEvent(new SiteImageReplacedEvent($this->id, $now));
+    }
+
+    /**
+     * Un visiteur suit le lien du site. Non publié, le site n'existe pas pour lui : il ne se visite
+     * pas. Ni le compteur ni `updatedAt` ne changent ici : le compteur est écrit par le repository,
+     * et un clic ne révise pas le site.
+     */
+    public function recordClick(DateTimeImmutable $now): void
+    {
+        if (!$this->published) {
+            throw new SiteNotFoundException();
+        }
+
+        $this->recordEvent(new SiteClickedEvent($this->id, $now));
     }
 
     public function delete(DateTimeImmutable $now): void
