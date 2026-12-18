@@ -34,6 +34,12 @@ compteur d'affichage.
 compteur d'écoutes est, lui aussi, un `UPDATE … + 1` direct, sans événement ni purge : `nbListen`
 peut retarder d'au plus une heure.
 
+**Un clic sur un partenaire est un fait métier** (`PartnerClickedEvent`) : l'agrégat l'enregistre,
+le handler le publie dans la transaction de l'incrément, et `DomainEventCacheTags` purge le tag
+`partners` comme pour tout fait du contexte. Le nouveau `nbClic` se voit donc dès la relecture, sur
+la fiche et dans les listes, triées par clics. Le compteur reste écrit par un `UPDATE … + 1`
+atomique, jamais par `save()`.
+
 **Les queries de Survey ne sont pas cacheables, exprès** (`DisplayQuestionQuery`,
 `DisplayListQuestionQuery`). Elles portent les votes, qui doivent se voir aussitôt. Or un vote est un
 `UPDATE … SET vote_count = vote_count + 1` direct, sans agrégat chargé ni événement de domaine, donc

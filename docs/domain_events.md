@@ -133,6 +133,15 @@ $this->recordEvent(new UserRegisteredEvent($id, $now));
 $events = $user->releaseEvents(); // récupère ET vide la liste
 ```
 
+### Les compteurs anonymes sont des faits
+
+Un clic sur un partenaire (`PartnerClickedEvent`, `community.partner.clicked`) est enregistré par
+son agrégat comme tout autre fait : publié dans la transaction de l'incrément, il est journalisé par
+le worker et purge le cache de queries de son contexte. Le compteur lui-même reste écrit par un
+`UPDATE … + 1` atomique, pour que deux clics simultanés en comptent bien deux. L'événement ne porte
+rien sur le visiteur. Une ligne d'outbox par clic est le prix accepté ; le quota Kong par IP de la
+route en borne le nombre.
+
 ### Ce qu'un événement ne doit pas transporter
 
 **Aucun secret.** Un événement est persisté en clair dans `messenger_messages`, et y reste

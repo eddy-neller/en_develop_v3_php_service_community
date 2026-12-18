@@ -154,7 +154,8 @@ final readonly class DoctrinePartnerRepository implements PartnerRepositoryInter
 
     /**
      * Un `UPDATE … SET click_count = click_count + 1` : PostgreSQL verrouille la ligne le temps de
-     * l'écriture, deux clics simultanés en comptent bien deux, et aucun agrégat n'est chargé.
+     * l'écriture, et deux clics simultanés en comptent bien deux, là où un `save()` de l'agrégat lu
+     * effacerait les clics comptés entre-temps.
      */
     public function incrementClickCount(PartnerId $id): bool
     {

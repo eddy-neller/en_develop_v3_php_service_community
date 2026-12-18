@@ -42,6 +42,7 @@ use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
 use App\Domain\Member\Event\MemberUserbarReplacedEvent;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
@@ -178,6 +179,7 @@ final class DomainEventCacheTagsTest extends TestCase
         $id = PartnerId::fromString('550e8400-e29b-41d4-a716-446655440000');
         $now = new DateTimeImmutable('2026-12-17 12:00:00');
 
+        yield 'clicked' => [new PartnerClickedEvent($id, $now)];
         yield 'created' => [new PartnerCreatedEvent($id, $now)];
         yield 'revised' => [new PartnerRevisedEvent($id, $now)];
         yield 'published' => [new PartnerPublishedEvent($id, $now)];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Domain\Partner\Unit\Model;
 
+use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
@@ -11,6 +12,7 @@ use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\Model\Partner;
 use App\Domain\Partner\ValueObject\PartnerDescription;
 use App\Domain\Partner\ValueObject\PartnerId;
@@ -202,6 +204,33 @@ final class PartnerTest extends TestCase
 
         $this->assertCount(1, $partner->getDomainEvents());
         $this->assertSame($first, $partner->getUpdatedAt());
+    }
+
+    public function testRecordClickRecordsTheFactWithoutRevisingThePartner(): void
+    {
+        $now = new DateTimeImmutable('2026-02-01 10:00:00');
+        $partner = $this->reconstitutePartner(published: true);
+
+        $partner->recordClick($now);
+
+        $events = $partner->getDomainEvents();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(PartnerClickedEvent::class, $events[0]);
+        $this->assertSame($now, $events[0]->occurredOn());
+        $this->assertSame(1234, $partner->getClickCount(), 'Le compteur est écrit par le repository.');
+        $this->assertEquals(new DateTimeImmutable('2026-01-01 10:00:00'), $partner->getUpdatedAt());
+    }
+
+    public function testRecordClickRefusesAPendingPartner(): void
+    {
+        $partner = $this->reconstitutePartner(published: false);
+
+        try {
+            $partner->recordClick(new DateTimeImmutable('2026-02-01 10:00:00'));
+            self::fail('A pending partner should not be visited.');
+        } catch (PartnerNotFoundException) {
+            $this->assertSame([], $partner->getDomainEvents());
+        }
     }
 
     public function testDeleteRecordsPartnerDeletedEvent(): void

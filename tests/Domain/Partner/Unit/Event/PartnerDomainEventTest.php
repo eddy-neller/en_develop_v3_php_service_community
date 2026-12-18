@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Domain\Partner\Unit\Event;
 
+use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
@@ -52,6 +53,7 @@ final class PartnerDomainEventTest extends TestCase
      */
     public static function events(): iterable
     {
+        yield 'clicked' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerClickedEvent($id, $at), 'community.partner.clicked'];
         yield 'created' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerCreatedEvent($id, $at), 'community.partner.created'];
         yield 'deleted' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerDeletedEvent($id, $at), 'community.partner.deleted'];
         yield 'image replaced' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerImageReplacedEvent($id, $at), 'community.partner.image_replaced'];

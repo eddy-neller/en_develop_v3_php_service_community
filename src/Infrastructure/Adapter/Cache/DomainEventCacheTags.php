@@ -48,7 +48,8 @@ final readonly class DomainEventCacheTags
             // purge rien (`RecordSiteClickCommandHandler`).
             $event instanceof PortfolioDomainEventInterface => ['portfolio-sites'],
             // Un partenaire : sa fiche et toutes les listes, celles des propriétaires comprises
-            // (`DisplayPartnerQuery::CACHE_TAG`). Ses clics non plus n'émettent aucun fait.
+            // (`DisplayPartnerQuery::CACHE_TAG`). Un clic compris (`PartnerClickedEvent`) : le
+            // nouveau compte se voit dès la relecture, et la liste est triée par clics.
             $event instanceof PartnerDomainEventInterface => ['partners'],
             // Un fait sur un membre ne purge que sa fiche (`DisplayMemberQuery::cacheTagFor()`),
             // pas celle des autres.

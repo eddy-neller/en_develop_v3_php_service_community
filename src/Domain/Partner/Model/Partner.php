@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Partner\Model;
 
+use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
@@ -11,6 +12,7 @@ use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\ValueObject\PartnerDescription;
 use App\Domain\Partner\ValueObject\PartnerId;
 use App\Domain\Partner\ValueObject\PartnerOwnerId;
@@ -29,8 +31,8 @@ use LogicException;
  * supprimer reviennent à l'administrateur. Si son compte disparaît, le partenaire reste, sans
  * propriétaire (`forgetOwner()`).
  *
- * Le compteur de clics n'est jamais modifié ici : il est incrémenté par une requête atomique du
- * repository, sans charger l'agrégat (`RecordPartnerClickCommandHandler`).
+ * Le compteur de clics n'est jamais modifié ici : l'agrégat enregistre le clic (`recordClick()`), et
+ * le repository incrémente le compteur par une requête atomique (`RecordPartnerClickCommandHandler`).
  */
 final class Partner
 {
@@ -194,6 +196,20 @@ final class Partner
         $this->ownerId = null;
         $this->touch($now);
         $this->recordEvent(new PartnerOwnerForgottenEvent($this->id, $now));
+    }
+
+    /**
+     * Un visiteur suit le lien du partenaire. En attente, le partenaire n'existe pas pour lui : il
+     * ne se visite pas. Ni le compteur ni `updatedAt` ne changent ici : le compteur est écrit par le
+     * repository, et un clic ne révise pas le partenaire.
+     */
+    public function recordClick(DateTimeImmutable $now): void
+    {
+        if (!$this->published) {
+            throw new PartnerNotFoundException();
+        }
+
+        $this->recordEvent(new PartnerClickedEvent($this->id, $now));
     }
 
     public function delete(DateTimeImmutable $now): void
