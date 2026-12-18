@@ -17,6 +17,7 @@ use App\Domain\Gallery\Event\ImageFileReplacedEvent;
 use App\Domain\Gallery\Event\ImageMovedEvent;
 use App\Domain\Gallery\Event\ImageOwnerForgottenEvent;
 use App\Domain\Gallery\Event\ImageUploadedEvent;
+use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageId;
 use App\Domain\Guestbook\Event\SignatureDeletedEvent;
@@ -111,6 +112,7 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'image moved' => [new ImageMovedEvent($image, $category, $other, $now)];
         yield 'image owner forgotten' => [new ImageOwnerForgottenEvent($image, $now)];
         yield 'image deleted' => [new ImageDeletedEvent($image, $now)];
+        yield 'image viewed' => [new ImageViewedEvent($image, $now)];
     }
 
     /**

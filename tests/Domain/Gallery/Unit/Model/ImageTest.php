@@ -9,6 +9,7 @@ use App\Domain\Gallery\Event\ImageFileReplacedEvent;
 use App\Domain\Gallery\Event\ImageMovedEvent;
 use App\Domain\Gallery\Event\ImageOwnerForgottenEvent;
 use App\Domain\Gallery\Event\ImageUploadedEvent;
+use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Gallery\Exception\GalleryImageEditDeniedException;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
@@ -170,6 +171,20 @@ final class ImageTest extends TestCase
         $events = $image->releaseEvents();
         $this->assertCount(1, $events);
         $this->assertInstanceOf(ImageOwnerForgottenEvent::class, $events[0]);
+    }
+
+    public function testRecordViewRecordsTheFactWithoutRevisingTheImage(): void
+    {
+        $image = $this->image();
+
+        $image->recordView($this->now);
+
+        $events = $image->releaseEvents();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(ImageViewedEvent::class, $events[0]);
+        $this->assertSame($this->now, $events[0]->occurredOn());
+        $this->assertSame(42, $image->getViewCount(), 'Le compteur est écrit par le repository.');
+        $this->assertSame($this->createdAt, $image->getUpdatedAt());
     }
 
     public function testDelete(): void

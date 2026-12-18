@@ -9,6 +9,7 @@ use App\Domain\Gallery\Event\ImageFileReplacedEvent;
 use App\Domain\Gallery\Event\ImageMovedEvent;
 use App\Domain\Gallery\Event\ImageOwnerForgottenEvent;
 use App\Domain\Gallery\Event\ImageUploadedEvent;
+use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Gallery\Exception\GalleryImageEditDeniedException;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageFile;
@@ -24,8 +25,9 @@ use LogicException;
  * Elle n'existe jamais sans fichier : l'ancienne API la créait d'abord vide, puis lui attachait un
  * fichier par une seconde requête.
  *
- * Le nombre de vues n'est jamais modifié par cet agrégat : chaque vue est un incrément atomique
- * en base, sans le relire, comme les clics du portfolio.
+ * Le nombre de vues n'est jamais modifié par cet agrégat : il enregistre la vue (`recordView()`),
+ * et le repository incrémente le compteur par une requête atomique, comme les clics du portfolio
+ * (`RecordImageViewCommandHandler`).
  */
 final class Image
 {
@@ -146,6 +148,15 @@ final class Image
         $this->ownerId = null;
         $this->touch($now);
         $this->recordEvent(new ImageOwnerForgottenEvent($this->id, $now));
+    }
+
+    /**
+     * Un visiteur affiche l'image. Ni le compteur ni `updatedAt` ne changent ici : le compteur est
+     * écrit par le repository, et une vue ne révise pas l'image.
+     */
+    public function recordView(DateTimeImmutable $now): void
+    {
+        $this->recordEvent(new ImageViewedEvent($this->id, $now));
     }
 
     public function delete(DateTimeImmutable $now): void

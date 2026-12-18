@@ -23,10 +23,11 @@ middleware est un no-op et délègue directement à la suite de la chaîne. Voir
 **Les queries de Gallery sont cacheables, sous un seul tag `gallery`** (`DisplayCategoryQuery`,
 `DisplayListCategoryQuery`, `DisplayImageQuery`, `DisplayListImageQuery`). Un seul tag, et non un
 par catégorie : déplacer une catégorie ou une image change les totaux de branche et le fil d'Ariane
-de catégories qu'on n'a pas chargées. Tout événement Gallery le purge (`DomainEventCacheTags`). Le
-compteur de vues fait exception, comme les votes plus bas : `UPDATE … + 1` direct, sans événement ni
-purge. Le `nbView` servi peut donc retarder d'au plus une heure (le TTL), ce qui est accepté pour un
-compteur d'affichage.
+de catégories qu'on n'a pas chargées. Tout événement Gallery le purge (`DomainEventCacheTags`), une
+vue d'image comprise (`ImageViewedEvent`) : le compteur reste écrit par un `UPDATE … + 1` atomique,
+mais la vue est un fait de l'agrégat, publié dans la même transaction. Le `nbView` se voit donc dès la
+relecture. Revers de ce tag unique : chaque vue vide le cache de toute la galerie, qui sert d'autant
+moins que les images sont regardées.
 
 **Les queries de Jukebox suivent la même règle, sous leur propre tag `jukebox`**
 (`Jukebox\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`, `DisplaySongQuery`,

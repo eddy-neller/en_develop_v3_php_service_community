@@ -156,8 +156,8 @@ final readonly class DoctrineImageRepository implements ImageRepositoryInterface
     }
 
     /**
-     * Un `UPDATE … SET view_count = view_count + 1` : deux vues simultanées en comptent bien deux, et
-     * aucun agrégat n'est chargé.
+     * Un `UPDATE … SET view_count = view_count + 1` : deux vues simultanées en comptent bien deux, là
+     * où un `save()` de l'agrégat lu effacerait les vues comptées entre-temps.
      */
     public function incrementViewCount(ImageId $id): bool
     {

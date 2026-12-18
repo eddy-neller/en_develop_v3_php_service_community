@@ -38,7 +38,7 @@ final readonly class DomainEventCacheTags
             $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],
             // Toute la galerie sous un seul tag (`DisplayCategoryQuery::CACHE_TAG`) : une image déposée
             // change le total de toute sa branche, un déplacement le niveau de tous les descendants.
-            // Les vues d'images n'émettent aucun fait (`RecordImageViewCommandHandler`).
+            // Une vue d'image comprise (`ImageViewedEvent`) : chaque vue vide donc tout ce cache.
             $event instanceof GalleryDomainEventInterface => ['gallery'],
             // Le jukebox, pour la même raison (`Jukebox\…\DisplayCategoryQuery::CACHE_TAG`). Les écoutes
             // n'émettent aucun fait (`RecordSongListenCommandHandler`).
