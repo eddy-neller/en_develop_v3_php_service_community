@@ -53,9 +53,10 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 3 | Member (fait) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
 | 4 | Partner (fait), Survey (fait) | Partner : auteur = `userAccountId`, effacé quand le compte est supprimé ; un contenu en attente, visible de son seul auteur. Survey : aucun auteur, l'administrateur seul écrit ; vote anonyme sous quota Kong, réponses figées dès le premier vote, lectures sans cache |
 | 5 | Gallery (fait), Jukebox (fait) | arbre de catégories sans Gedmo NestedTree : `parent_id`, verrou consultatif à l'écriture, CTE récursive pour une branche, `Tree` du SharedKernel réutilisé par Jukebox ; compteur d'images stocké, total de branche calculé ; une catégorie non vide ne se supprime pas. Jukebox : MP3 lus par getID3, dans un bucket audio à part, servis sous `/uploads/audio/community` |
-| 6 | Contact, Mailbox | ensemble ; **aucun envoi d'e-mail ici** : un futur service Notification s'en chargera, donc ni mailer ni RabbitMQ |
-| 7 | News | premier affichage public d'auteurs |
-| 8 | Forum | échanges entre membres, statistiques |
+| 6 | News | premier affichage public d'auteurs ; images générées par picsum, reprises avec celles de Partner |
+| 7 | Forum | échanges entre membres, statistiques |
+| 8 | Mailbox | messagerie privée entre membres ; **aucun envoi d'e-mail ici** : un futur service Notification s'en chargera, donc ni mailer ni RabbitMQ |
+| 9 | Contact | carnet de contacts entre membres (demande, acceptation), séparé de Mailbox ; même règle : aucun e-mail |
 
 ---
 
