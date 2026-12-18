@@ -12,6 +12,7 @@ use App\Domain\Jukebox\Event\CategoryRevisedEvent;
 use App\Domain\Jukebox\Event\SongDeletedEvent;
 use App\Domain\Jukebox\Event\SongDomainEventInterface;
 use App\Domain\Jukebox\Event\SongFileReplacedEvent;
+use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Jukebox\Event\SongMovedEvent;
 use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
@@ -102,6 +103,7 @@ final class JukeboxDomainEventTest extends TestCase
     {
         yield 'deleted' => [static fn (SongId $id, DateTimeImmutable $at): SongDomainEventInterface => new SongDeletedEvent($id, $at), 'community.jukebox.song.deleted'];
         yield 'file replaced' => [static fn (SongId $id, DateTimeImmutable $at): SongDomainEventInterface => new SongFileReplacedEvent($id, $at), 'community.jukebox.song.file_replaced'];
+        yield 'listened' => [static fn (SongId $id, DateTimeImmutable $at): SongDomainEventInterface => new SongListenedEvent($id, $at), 'community.jukebox.song.listened'];
         yield 'moved' => [static fn (SongId $id, DateTimeImmutable $at): SongDomainEventInterface => new SongMovedEvent($id, CategoryId::fromString(self::CATEGORY_ID), CategoryId::fromString(self::PARENT_ID), $at), 'community.jukebox.song.moved'];
         yield 'owner forgotten' => [static fn (SongId $id, DateTimeImmutable $at): SongDomainEventInterface => new SongOwnerForgottenEvent($id, $at), 'community.jukebox.song.owner_forgotten'];
         yield 'renamed' => [static fn (SongId $id, DateTimeImmutable $at): SongDomainEventInterface => new SongRenamedEvent($id, $at), 'community.jukebox.song.renamed'];

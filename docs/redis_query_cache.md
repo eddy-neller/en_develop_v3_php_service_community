@@ -31,9 +31,10 @@ moins que les images sont regardées.
 
 **Les queries de Jukebox suivent la même règle, sous leur propre tag `jukebox`**
 (`Jukebox\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`, `DisplaySongQuery`,
-`DisplayListSongQuery`) : un fait du jukebox ne vide pas le cache de la galerie, ni l'inverse. Le
-compteur d'écoutes est, lui aussi, un `UPDATE … + 1` direct, sans événement ni purge : `nbListen`
-peut retarder d'au plus une heure.
+`DisplayListSongQuery`) : un fait du jukebox ne vide pas le cache de la galerie, ni l'inverse. Une
+écoute est, elle aussi, un fait de l'agrégat (`SongListenedEvent`), publié dans la transaction de
+l'incrément atomique : `nbListen` se voit dès la relecture, et chaque écoute vide tout le cache du
+jukebox.
 
 **Un clic sur un partenaire ou sur un site est un fait métier** (`PartnerClickedEvent`,
 `SiteClickedEvent`) : l'agrégat l'enregistre, le handler le publie dans la transaction de

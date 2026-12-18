@@ -156,8 +156,8 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
     }
 
     /**
-     * Un `UPDATE … SET listen_count = listen_count + 1` : deux écoutes simultanées en comptent bien deux, et
-     * aucun agrégat n'est chargé.
+     * Un `UPDATE … SET listen_count = listen_count + 1` : deux écoutes simultanées en comptent bien
+     * deux, là où un `save()` de l'agrégat lu effacerait les écoutes comptées entre-temps.
      */
     public function incrementListenCount(SongId $id): bool
     {

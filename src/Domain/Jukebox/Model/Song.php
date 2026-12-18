@@ -6,6 +6,7 @@ namespace App\Domain\Jukebox\Model;
 
 use App\Domain\Jukebox\Event\SongDeletedEvent;
 use App\Domain\Jukebox\Event\SongFileReplacedEvent;
+use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Jukebox\Event\SongMovedEvent;
 use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
@@ -27,8 +28,9 @@ use LogicException;
  * fichier par une seconde requête. Son titre est à part du fichier : l'ancienne API affichait le
  * nom du fichier déposé.
  *
- * Le nombre d'écoutes n'est jamais modifié par cet agrégat : chaque écoute est un incrément
- * atomique en base, sans le relire, comme les vues de la galerie.
+ * Le nombre d'écoutes n'est jamais modifié par cet agrégat : il enregistre l'écoute
+ * (`recordListen()`), et le repository incrémente le compteur par une requête atomique, comme les
+ * vues de la galerie (`RecordSongListenCommandHandler`).
  */
 final class Song
 {
@@ -169,6 +171,15 @@ final class Song
         $this->ownerId = null;
         $this->touch($now);
         $this->recordEvent(new SongOwnerForgottenEvent($this->id, $now));
+    }
+
+    /**
+     * Un visiteur écoute le morceau. Ni le compteur ni `updatedAt` ne changent ici : le compteur est
+     * écrit par le repository, et une écoute ne révise pas le morceau.
+     */
+    public function recordListen(DateTimeImmutable $now): void
+    {
+        $this->recordEvent(new SongListenedEvent($this->id, $now));
     }
 
     public function delete(DateTimeImmutable $now): void

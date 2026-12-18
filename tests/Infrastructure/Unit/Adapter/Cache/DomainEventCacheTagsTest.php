@@ -30,6 +30,7 @@ use App\Domain\Jukebox\Event\CategoryMovedEvent as JukeboxCategoryMovedEvent;
 use App\Domain\Jukebox\Event\CategoryRevisedEvent as JukeboxCategoryRevisedEvent;
 use App\Domain\Jukebox\Event\SongDeletedEvent;
 use App\Domain\Jukebox\Event\SongFileReplacedEvent;
+use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Jukebox\Event\SongMovedEvent;
 use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
@@ -142,6 +143,7 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'song moved' => [new SongMovedEvent($song, $category, $other, $now)];
         yield 'song owner forgotten' => [new SongOwnerForgottenEvent($song, $now)];
         yield 'song deleted' => [new SongDeletedEvent($song, $now)];
+        yield 'song listened' => [new SongListenedEvent($song, $now)];
     }
 
     /**

@@ -137,11 +137,12 @@ $events = $user->releaseEvents(); // récupère ET vide la liste
 
 Un clic sur un partenaire (`PartnerClickedEvent`, `community.partner.clicked`) ou sur un site du
 portfolio (`SiteClickedEvent`, `community.portfolio.site.clicked`), comme une vue d'image de la
-galerie (`ImageViewedEvent`, `community.gallery.image.viewed`), est enregistré par son agrégat
+galerie (`ImageViewedEvent`, `community.gallery.image.viewed`) ou une écoute d'un morceau du
+jukebox (`SongListenedEvent`, `community.jukebox.song.listened`), est enregistré par son agrégat
 comme tout autre fait : publié dans la transaction de l'incrément, il est journalisé par le worker
 et purge le cache de queries de son contexte. Le compteur lui-même reste écrit par un
 `UPDATE … + 1` atomique, pour que deux clics simultanés en comptent bien deux. L'événement ne porte
-rien sur le visiteur. Une ligne d'outbox par clic ou par vue est le prix accepté ; le quota Kong
+rien sur le visiteur. Une ligne d'outbox par clic, vue ou écoute est le prix accepté ; le quota Kong
 par IP de chaque route en borne le nombre.
 
 ### Ce qu'un événement ne doit pas transporter

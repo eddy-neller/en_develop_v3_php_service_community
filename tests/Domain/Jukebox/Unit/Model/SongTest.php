@@ -6,6 +6,7 @@ namespace App\Tests\Domain\Jukebox\Unit\Model;
 
 use App\Domain\Jukebox\Event\SongDeletedEvent;
 use App\Domain\Jukebox\Event\SongFileReplacedEvent;
+use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Jukebox\Event\SongMovedEvent;
 use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
@@ -198,6 +199,20 @@ final class SongTest extends TestCase
         $events = $song->releaseEvents();
         $this->assertCount(1, $events);
         $this->assertInstanceOf(SongOwnerForgottenEvent::class, $events[0]);
+    }
+
+    public function testRecordListenRecordsTheFactWithoutRevisingTheSong(): void
+    {
+        $song = $this->song();
+
+        $song->recordListen($this->now);
+
+        $events = $song->releaseEvents();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(SongListenedEvent::class, $events[0]);
+        $this->assertSame($this->now, $events[0]->occurredOn());
+        $this->assertSame(42, $song->getListenCount(), 'Le compteur est écrit par le repository.');
+        $this->assertSame($this->createdAt, $song->getUpdatedAt());
     }
 
     public function testDelete(): void

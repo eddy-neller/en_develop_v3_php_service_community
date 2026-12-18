@@ -40,8 +40,8 @@ final readonly class DomainEventCacheTags
             // change le total de toute sa branche, un déplacement le niveau de tous les descendants.
             // Une vue d'image comprise (`ImageViewedEvent`) : chaque vue vide donc tout ce cache.
             $event instanceof GalleryDomainEventInterface => ['gallery'],
-            // Le jukebox, pour la même raison (`Jukebox\…\DisplayCategoryQuery::CACHE_TAG`). Les écoutes
-            // n'émettent aucun fait (`RecordSongListenCommandHandler`).
+            // Le jukebox, pour la même raison (`Jukebox\…\DisplayCategoryQuery::CACHE_TAG`). Une écoute
+            // comprise (`SongListenedEvent`) : chaque écoute vide donc tout ce cache.
             $event instanceof JukeboxDomainEventInterface => ['jukebox'],
             // Même raisonnement pour un site : sa fiche et toutes les pages de la liste
             // (`DisplaySiteQuery::CACHE_TAG`). Un clic compris (`SiteClickedEvent`) : le nouveau
