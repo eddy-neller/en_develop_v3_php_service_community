@@ -332,7 +332,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
 | `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
-| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`, `Member/`, `Partner/`, `Portfolio/`) | **oui** |
+| `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Guestbook/`, `Member/`, `Partner/`, `Portfolio/`, `Survey/`) | **oui** |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
 | `infra.symfony.messenger.event` | `tests/Infrastructure/Unit/Symfony/Messenger/Event`, `tests/Infrastructure/Integration/Symfony/Messenger/Event` | **oui** |
 | `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |

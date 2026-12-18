@@ -48,6 +48,7 @@
 | `Portfolio\Port\SiteImageStorageInterface` | `Adapter\Portfolio\Storage\S3SiteImageStorage` (en test : `InMemorySiteImageStorage`) |
 | `Portfolio\Port\SiteImageValidatorInterface` | `Adapter\Portfolio\Storage\NativeSiteImageValidator` |
 | `Portfolio\Port\SiteImageUrlResolverInterface` | `Adapter\Portfolio\Storage\SiteImageUrlResolver` |
+| `Survey\Port\QuestionRepositoryInterface` | `Persistence\Doctrine\Survey\DoctrineQuestionRepository` |
 
 `Shared\Port\FileInterface` n'a pas d'implémentation ici : c'est la forme du fichier téléversé, que
 la Presentation fournit (`Shared\Adapter\SymfonyFileAdapter`).
