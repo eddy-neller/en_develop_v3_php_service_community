@@ -38,6 +38,8 @@
 | `TransactionalInterface` | `DoctrineTransactional` |
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
+| `Gallery\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineCategoryRepository` |
+| `Gallery\Port\ImageRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineImageRepository` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `Partner\Port\PartnerRepositoryInterface` | `Persistence\Doctrine\Partner\DoctrinePartnerRepository` |

@@ -17,6 +17,7 @@ use App\Domain\SharedKernel\Event\DomainEventTrait;
 use App\Domain\SharedKernel\Tree\Tree;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use DateTimeImmutable;
+use LogicException;
 
 /**
  * Catégorie de la galerie, dans un arbre sans limite de profondeur.
@@ -25,8 +26,9 @@ use DateTimeImmutable;
  * dépend de l'arbre entier (profondeur, branche, cycle) se lit sur un `Tree` construit à partir de
  * toutes les catégories, que l'application charge sous verrou avant de déplacer.
  *
- * Le nombre d'images n'est pas porté ici : la persistance le tient à jour à chaque écriture d'image,
- * hors de cet agrégat, pour qu'une correction de la catégorie ne puisse jamais l'écraser.
+ * Le nombre d'images directes (`imageCount`) est **lu, jamais écrit** par cet agrégat : la
+ * persistance le tient à jour à chaque écriture d'image, par incrément SQL, et ne le relit pas dans
+ * une sauvegarde de la catégorie. Une correction de la catégorie ne peut donc jamais l'écraser.
  */
 final class Category
 {
@@ -38,6 +40,7 @@ final class Category
         private Slug $slug,
         private ?CategoryDescription $description,
         private ?CategoryId $parentId,
+        private readonly int $imageCount,
         private readonly DateTimeImmutable $createdAt,
         private DateTimeImmutable $updatedAt,
     ) {
@@ -61,6 +64,7 @@ final class Category
             slug: $slug,
             description: $description,
             parentId: $parentId,
+            imageCount: 0,
             createdAt: $now,
             updatedAt: $now,
         );
@@ -76,15 +80,21 @@ final class Category
         Slug $slug,
         ?CategoryDescription $description,
         ?CategoryId $parentId,
+        int $imageCount,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
+        if ($imageCount < 0) {
+            throw new LogicException(sprintf('A category cannot hold %d images.', $imageCount));
+        }
+
         return new self(
             id: $id,
             title: $title,
             slug: $slug,
             description: $description,
             parentId: $parentId,
+            imageCount: $imageCount,
             createdAt: $createdAt,
             updatedAt: $updatedAt,
         );
@@ -145,15 +155,18 @@ final class Category
     }
 
     /**
+     * Les sous-catégories se lisent sur l'arbre, les images sur le compteur de la catégorie. Une
+     * image déposée entre cette lecture et le commit est arrêtée par la clé étrangère.
+     *
      * @throws CategoryNotEmptyException tant qu'il reste des sous-catégories ou des images
      */
-    public function delete(bool $hasSubcategories, bool $hasImages, DateTimeImmutable $now): void
+    public function delete(Tree $tree, DateTimeImmutable $now): void
     {
-        if ($hasSubcategories) {
+        if ([] !== $tree->childrenOf($this->id->toString())) {
             throw CategoryNotEmptyException::hasSubcategories();
         }
 
-        if ($hasImages) {
+        if ($this->imageCount > 0) {
             throw CategoryNotEmptyException::hasImages();
         }
 
@@ -183,6 +196,14 @@ final class Category
     public function getParentId(): ?CategoryId
     {
         return $this->parentId;
+    }
+
+    /**
+     * Images rangées directement dans la catégorie, sans celles de ses sous-catégories.
+     */
+    public function getImageCount(): int
+    {
+        return $this->imageCount;
     }
 
     public function getCreatedAt(): DateTimeImmutable

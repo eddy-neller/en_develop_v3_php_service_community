@@ -18,6 +18,7 @@ use App\Domain\SharedKernel\Tree\Tree;
 use App\Domain\SharedKernel\Tree\TreeNode;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use DateTimeImmutable;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 
 final class CategoryTest extends TestCase
@@ -58,6 +59,7 @@ final class CategoryTest extends TestCase
         $this->assertSame(self::PAINTING, $category->getParentId()?->toString());
         $this->assertSame($this->now, $category->getCreatedAt());
         $this->assertSame($this->now, $category->getUpdatedAt());
+        $this->assertSame(0, $category->getImageCount());
 
         $events = $category->releaseEvents();
         $this->assertCount(1, $events);
@@ -66,8 +68,9 @@ final class CategoryTest extends TestCase
 
     public function testReconstituteRecordsNothing(): void
     {
-        $category = $this->oil();
+        $category = $this->oil(5);
 
+        $this->assertSame(5, $category->getImageCount());
         $this->assertSame($this->createdAt, $category->getCreatedAt());
         $this->assertNull($category->getDescription());
         $this->assertSame([], $category->getDomainEvents());
@@ -162,6 +165,7 @@ final class CategoryTest extends TestCase
             Slug::fromString('art'),
             null,
             null,
+            0,
             $this->createdAt,
             $this->createdAt,
         );
@@ -179,6 +183,7 @@ final class CategoryTest extends TestCase
             Slug::fromString('art'),
             null,
             null,
+            0,
             $this->createdAt,
             $this->createdAt,
         );
@@ -200,7 +205,7 @@ final class CategoryTest extends TestCase
     {
         $category = $this->oil();
 
-        $category->delete(false, false, $this->now);
+        $category->delete($this->tree(), $this->now);
 
         $this->assertInstanceOf(CategoryDeletedEvent::class, $category->releaseEvents()[0]);
     }
@@ -210,7 +215,15 @@ final class CategoryTest extends TestCase
         $this->expectException(CategoryNotEmptyException::class);
         $this->expectExceptionMessage('A category with subcategories cannot be deleted. Move or delete them first.');
 
-        $this->oil()->delete(true, true, $this->now);
+        $this->oil(3)->delete($this->tree(self::OIL), $this->now);
+    }
+
+    public function testReconstituteRefusesANegativeImageCount(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('A category cannot hold -1 images.');
+
+        $this->oil(-1);
     }
 
     public function testDeleteIsRefusedWithImages(): void
@@ -218,10 +231,10 @@ final class CategoryTest extends TestCase
         $this->expectException(CategoryNotEmptyException::class);
         $this->expectExceptionMessage('A category with images cannot be deleted. Move or delete them first.');
 
-        $this->oil()->delete(false, true, $this->now);
+        $this->oil(3)->delete($this->tree(), $this->now);
     }
 
-    private function oil(): Category
+    private function oil(int $imageCount = 0): Category
     {
         return Category::reconstitute(
             id: CategoryId::fromString(self::OIL),
@@ -229,21 +242,28 @@ final class CategoryTest extends TestCase
             slug: Slug::fromString('huile'),
             description: null,
             parentId: CategoryId::fromString(self::PAINTING),
+            imageCount: $imageCount,
             createdAt: $this->createdAt,
             updatedAt: $this->createdAt,
         );
     }
 
     /**
-     * art > painting > oil ; nature.
+     * art > painting > oil ; nature. `$withChildUnder` ajoute une sous-catégorie à ce nœud.
      */
-    private function tree(): Tree
+    private function tree(?string $withChildUnder = null): Tree
     {
-        return Tree::fromNodes([
+        $nodes = [
             new TreeNode(self::ART, null),
             new TreeNode(self::PAINTING, self::ART),
             new TreeNode(self::OIL, self::PAINTING),
             new TreeNode(self::NATURE, null),
-        ]);
+        ];
+
+        if (null !== $withChildUnder) {
+            $nodes[] = new TreeNode('550e8400-e29b-41d4-a716-446655440099', $withChildUnder);
+        }
+
+        return Tree::fromNodes($nodes);
     }
 }
