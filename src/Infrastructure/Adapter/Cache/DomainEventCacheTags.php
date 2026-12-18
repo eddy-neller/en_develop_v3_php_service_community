@@ -9,6 +9,7 @@ use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
 use App\Domain\Portfolio\Event\PortfolioDomainEventInterface;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
+use App\Domain\Survey\Event\SurveyDomainEventInterface;
 
 /**
  * Source unique des tags de cache à purger pour un fait métier donné.
@@ -43,6 +44,9 @@ final readonly class DomainEventCacheTags
             // Un fait sur un membre ne purge que sa fiche (`DisplayMemberQuery::cacheTagFor()`),
             // pas celle des autres.
             $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString()],
+            // Les sondages ne sont pas en cache : leurs lectures portent les votes, qu'un votant doit
+            // voir aussitôt (`DisplayQuestionQuery`). Rien à purger, et c'est voulu.
+            $event instanceof SurveyDomainEventInterface => [],
             default => [],
         };
     }

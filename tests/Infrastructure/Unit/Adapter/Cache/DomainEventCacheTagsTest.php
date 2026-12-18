@@ -33,6 +33,12 @@ use App\Domain\Portfolio\Event\SiteRevisedEvent;
 use App\Domain\Portfolio\Event\SiteUnpublishedEvent;
 use App\Domain\Portfolio\ValueObject\SiteId;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
+use App\Domain\Survey\Event\QuestionCreatedEvent;
+use App\Domain\Survey\Event\QuestionDeletedEvent;
+use App\Domain\Survey\Event\QuestionPublishedEvent;
+use App\Domain\Survey\Event\QuestionRevisedEvent;
+use App\Domain\Survey\Event\QuestionUnpublishedEvent;
+use App\Domain\Survey\ValueObject\QuestionId;
 use App\Infrastructure\Adapter\Cache\DomainEventCacheTags;
 use App\Tests\Domain\SharedKernel\Unit\Event\FakeDomainEvent;
 use DateTimeImmutable;
@@ -132,6 +138,28 @@ final class DomainEventCacheTagsTest extends TestCase
             [DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000')],
             new DomainEventCacheTags()->forEvent($event),
         );
+    }
+
+    public static function provideSurveyEvents(): iterable
+    {
+        $id = QuestionId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $now = new DateTimeImmutable('2026-12-18 12:00:00');
+
+        yield 'created' => [new QuestionCreatedEvent($id, $now)];
+        yield 'revised' => [new QuestionRevisedEvent($id, $now)];
+        yield 'published' => [new QuestionPublishedEvent($id, $now)];
+        yield 'unpublished' => [new QuestionUnpublishedEvent($id, $now)];
+        yield 'deleted' => [new QuestionDeletedEvent($id, $now)];
+    }
+
+    /**
+     * Aucune query des sondages n'est en cache (`DisplayQuestionQuery`) : un tag ici purgerait une
+     * entrée qui n'existe pas, et ferait croire le contraire au lecteur suivant.
+     */
+    #[DataProvider('provideSurveyEvents')]
+    public function testSurveyEventsPurgeNothing(DomainEventInterface $event): void
+    {
+        $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
     }
 
     public function testAnEventOutsideAnyContextPurgesNothing(): void

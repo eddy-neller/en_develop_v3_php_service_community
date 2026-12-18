@@ -33,6 +33,9 @@
         <testsuite name="appli.shared">
             <directory>tests/Application/Unit/Shared</directory>
         </testsuite>
+        <testsuite name="appli.survey">
+            <directory>tests/Application/Unit/Survey</directory>
+        </testsuite>
 
         <testsuite name="domain.guestbook">
             <directory>tests/Domain/Guestbook/Unit</directory>

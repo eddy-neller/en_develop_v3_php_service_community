@@ -54,6 +54,10 @@ services:
       - '../src/Application/Portfolio/UseCase/*/*/*Query.php'
       - '../src/Presentation/Portfolio/ApiResource/'
       - '../src/Presentation/Portfolio/Dto/'
+      # Survey
+      - '../src/Application/Survey/ReadModel/'
+      - '../src/Application/Survey/UseCase/*/*/*Command.php'
+      - '../src/Application/Survey/UseCase/*/*/*Query.php'
 
   App\Application\Shared\CQRS\Command\CommandBusInterface:
     alias: App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus
