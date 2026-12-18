@@ -22,13 +22,22 @@ use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Galerie de développement : trente catégories sur quatre niveaux (2, 4, 8, 16), comme l'arbre de
- * l'API en_develop_v2, et soixante images, deux dans chaque catégorie.
+ * Galerie de développement, rangée comme le dossier de photos dont viennent ses visuels :
  *
- * Les images reprennent à tour de rôle les huit visuels versionnés dans `assets/images/gallery/`,
- * chacune sous son propre nom, dérivé de son rang : un rechargement réécrit les mêmes objets au lieu
- * d'en accumuler, et supprimer une image n'en prive aucune autre de son fichier. Les dernières n'ont
- * plus d'auteur, comme après la suppression de son compte.
+ * ```text
+ * Animaux · Capoeira · Paysage
+ * Films  └── Matrix
+ * Manga  └── Akira, Evangelion, Trigun… (dix-sept séries)
+ * ```
+ *
+ * Chaque visuel de `assets/images/gallery/` porte le chemin de sa catégorie (`manga-akira-02.jpg`
+ * est la deuxième image d'Akira, sous Manga) : la fixture range une image par fichier, et un
+ * fichier ajouté au dossier apparaît au prochain `make fixtures`. Films n'a d'images que dans sa
+ * sous-catégorie : son compteur direct est à zéro, son total de branche non.
+ *
+ * Chaque image est déposée sous un nom dérivé de son fichier : un rechargement réécrit les mêmes
+ * objets au lieu d'en accumuler. Les dernières n'ont plus d'auteur, comme après la suppression de
+ * son compte.
  *
  * Le compteur `image_count` n'est jamais écrit par l'entité (c'est le repository d'images qui le
  * tient) : la fixture, qui persiste les entités sans passer par lui, le recalcule à la fin.
@@ -37,23 +46,40 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
 {
     private const string ASSET_DIR = '/assets/images/gallery/';
 
-    private const int IMAGES_PER_CATEGORY = 2;
-
     private const int IMAGES_WITHOUT_OWNER = 4;
 
-    /** @var array<string, array<string, array<string, list<string>>>> */
+    /**
+     * Intitulé => [préfixe des fichiers, sous-catégories].
+     *
+     * @var array<string, array{0: string, 1: array<string, string>}>
+     */
     private const array TREE = [
-        'Nature' => [
-            'Landscapes' => ['Mountains' => ['Alps', 'Pyrenees'], 'Seas' => ['Atlantic', 'Mediterranean']],
-            'Animals' => ['Birds' => ['Raptors', 'Seabirds'], 'Mammals' => ['Big cats', 'Marine mammals']],
-        ],
-        'Art' => [
-            'Painting' => ['Oil' => ['Portraits', 'Still lifes'], 'Watercolour' => ['Botanical', 'Seascapes']],
-            'Sculpture' => ['Stone' => ['Marble', 'Granite'], 'Metal' => ['Bronze', 'Steel']],
-        ],
+        'Animaux' => ['animaux', []],
+        'Capoeira' => ['capoeira', []],
+        'Films' => ['films', ['Matrix' => 'films-matrix']],
+        'Manga' => ['manga', [
+            'Ah! My Goddess' => 'manga-ah-my-goddess',
+            'Akira' => 'manga-akira',
+            'Albator' => 'manga-albator',
+            'Angel Sanctuary' => 'manga-angel-sanctuary',
+            'Blood' => 'manga-blood',
+            'City Hunter' => 'manga-city-hunter',
+            'Cowboy Bebop' => 'manga-cowboy-beebop',
+            'Dragon Ball' => 'manga-dragon-ball',
+            'Escaflowne' => 'manga-escaflowne',
+            'Evangelion' => 'manga-evangelion',
+            'Family Compo' => 'manga-family-compo',
+            'Ghost in the Shell' => 'manga-ghost-in-the-shell',
+            'Hellsing' => 'manga-hellsing',
+            'Kenshin' => 'manga-kenshin',
+            'Love Hina' => 'manga-love-hina',
+            'Ranma' => 'manga-ranma',
+            'Trigun' => 'manga-trigun',
+        ]],
+        'Paysage' => ['paysage', []],
     ];
 
-    /** @var list<CategoryEntity> */
+    /** @var array<string, CategoryEntity> préfixe des fichiers => catégorie */
     private array $categories = [];
 
     public function __construct(
@@ -70,19 +96,11 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
         $faker = Factory::create('fr_FR');
         $this->categories = [];
 
-        foreach (self::TREE as $root => $children) {
-            $rootEntity = $this->category($manager, $faker, $root, null);
+        foreach (self::TREE as $title => [$prefix, $children]) {
+            $parent = $this->category($manager, $faker, $title, $prefix, null);
 
-            foreach ($children as $child => $grandChildren) {
-                $childEntity = $this->category($manager, $faker, $child, $rootEntity);
-
-                foreach ($grandChildren as $grandChild => $leaves) {
-                    $grandChildEntity = $this->category($manager, $faker, $grandChild, $childEntity);
-
-                    foreach ($leaves as $leaf) {
-                        $this->category($manager, $faker, $leaf, $grandChildEntity);
-                    }
-                }
+            foreach ($children as $childTitle => $childPrefix) {
+                $this->category($manager, $faker, $childTitle, $childPrefix, $parent);
             }
         }
 
@@ -104,7 +122,7 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
         return ['dev'];
     }
 
-    private function category(ObjectManager $manager, Generator $faker, string $title, ?CategoryEntity $parent): CategoryEntity
+    private function category(ObjectManager $manager, Generator $faker, string $title, string $prefix, ?CategoryEntity $parent): CategoryEntity
     {
         $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-3 years', '-1 year'));
 
@@ -118,52 +136,52 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
         $category->setUpdatedAt($createdAt);
 
         $manager->persist($category);
-        $this->categories[] = $category;
+        $this->categories[$prefix] = $category;
 
         return $category;
     }
 
     private function images(ObjectManager $manager, Generator $faker): void
     {
-        $visuals = glob($this->projectDir . self::ASSET_DIR . '*.jpg');
+        $owners = MemberFixtures::userAccountIds();
+        $visuals = [];
 
-        if (false === $visuals || [] === $visuals) {
+        foreach (array_keys($this->categories) as $prefix) {
+            foreach (glob($this->projectDir . self::ASSET_DIR . $prefix . '-[0-9][0-9].jpg') ?: [] as $visual) {
+                $visuals[] = [$prefix, $visual];
+            }
+        }
+
+        if ([] === $visuals) {
             throw new RuntimeException('The gallery fixtures need the visuals of assets/images/gallery/.');
         }
 
-        $owners = MemberFixtures::userAccountIds();
-        $total = count($this->categories) * self::IMAGES_PER_CATEGORY;
-        $rank = 0;
+        foreach ($visuals as $rank => [$prefix, $visual]) {
+            $size = getimagesize($visual);
+            $weight = filesize($visual);
 
-        foreach ($this->categories as $category) {
-            for ($index = 0; $index < self::IMAGES_PER_CATEGORY; ++$index) {
-                $visual = $visuals[$rank % count($visuals)];
-                $size = getimagesize($visual);
-                $weight = filesize($visual);
-
-                if (false === $size || false === $weight) {
-                    throw new RuntimeException(sprintf('Unreadable gallery visual "%s".', basename($visual)));
-                }
-
-                $imageName = md5('gallery-fixture-' . $rank) . '.jpg';
-                $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-1 year', '-1 day'));
-
-                $image = new ImageEntity();
-                $image->setId(Uuid::uuid4());
-                $image->setCategory($category);
-                $image->setOwnerId($rank >= $total - self::IMAGES_WITHOUT_OWNER ? null : Uuid::fromString($owners[$rank % count($owners)]));
-                $image->setImageName($imageName);
-                $image->setWidth($size[0]);
-                $image->setHeight($size[1]);
-                $image->setWeight($weight);
-                $image->setViewCount($faker->numberBetween(0, 5000));
-                $image->setCreatedAt($createdAt);
-                $image->setUpdatedAt($createdAt);
-
-                $manager->persist($image);
-                $this->imageStorage->upload($imageName, $visual);
-                ++$rank;
+            if (false === $size || false === $weight) {
+                throw new RuntimeException(sprintf('Unreadable gallery visual "%s".', basename($visual)));
             }
+
+            $imageName = md5(basename($visual)) . '.jpg';
+            $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-1 year', '-1 day'));
+            $withoutOwner = $rank >= count($visuals) - self::IMAGES_WITHOUT_OWNER;
+
+            $image = new ImageEntity();
+            $image->setId(Uuid::uuid4());
+            $image->setCategory($this->categories[$prefix]);
+            $image->setOwnerId($withoutOwner ? null : Uuid::fromString($owners[$rank % count($owners)]));
+            $image->setImageName($imageName);
+            $image->setWidth($size[0]);
+            $image->setHeight($size[1]);
+            $image->setWeight($weight);
+            $image->setViewCount($faker->numberBetween(0, 5000));
+            $image->setCreatedAt($createdAt);
+            $image->setUpdatedAt($createdAt);
+
+            $manager->persist($image);
+            $this->imageStorage->upload($imageName, $visual);
         }
     }
 }

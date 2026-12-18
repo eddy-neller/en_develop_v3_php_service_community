@@ -89,7 +89,7 @@ Changer une borne métier peut donc imposer de changer les deux fichiers.
 | service `s3` de l'override | Adobe S3Mock, bucket `community-images` créé au démarrage, volume `s3_data`, port `127.0.0.1:20924` |
 | `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket |
 | `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
-| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les soixante images de la galerie, tirées des huit visuels de `assets/images/gallery/`, chacune sous un nom dérivé de son rang |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) |
 
 L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
 peut joindre le bucket, et la stack démarre sans la brique `aws_local`.
