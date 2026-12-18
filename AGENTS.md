@@ -320,6 +320,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `appli.portfolio` | `tests/Application/Unit/Portfolio` | non |
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
 | `appli.survey` | `tests/Application/Unit/Survey` | non |
+| `domain.gallery` | `tests/Domain/Gallery/Unit` | non |
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
 | `domain.member` | `tests/Domain/Member/Unit` | non |
 | `domain.partner` | `tests/Domain/Partner/Unit` | non |
