@@ -348,6 +348,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
 | `pres.state.gallery` | `tests/Presentation/Unit/State/Gallery` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
+| `pres.state.jukebox` | `tests/Presentation/Unit/State/Jukebox` | non |
 | `pres.state.member` | `tests/Presentation/Unit/State/Member` | non |
 | `pres.state.partner` | `tests/Presentation/Unit/State/Partner` | non |
 | `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
@@ -355,6 +356,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `pres.state.survey` | `tests/Presentation/Unit/State/Survey` | non |
 | `api.gallery` | `tests/Presentation/Api/Gallery` | **oui** |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
+| `api.jukebox` | `tests/Presentation/Api/Jukebox` | **oui** |
 | `api.member` | `tests/Presentation/Api/Member` | **oui** |
 | `api.partner` | `tests/Presentation/Api/Partner` | **oui** |
 | `api.portfolio` | `tests/Presentation/Api/Portfolio` | **oui** |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Architecture;
 
 use App\Application\Gallery\Port\GalleryImageUrlResolverInterface;
+use App\Application\Jukebox\Port\SongAudioUrlResolverInterface;
 use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Partner\Port\PartnerImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
@@ -155,8 +156,9 @@ final class DependencyRule
                 Selector::classname(PartnerImageUrlResolverInterface::class),
                 Selector::classname(SiteImageUrlResolverInterface::class),
                 Selector::classname(MemberUserbarUrlResolverInterface::class),
+                Selector::classname(SongAudioUrlResolverInterface::class),
             )
-            ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un handler, ni par un Port hors des cinq admis (src/Presentation/AGENTS.md).');
+            ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un handler, ni par un Port hors des six admis (src/Presentation/AGENTS.md).');
     }
 
     /**

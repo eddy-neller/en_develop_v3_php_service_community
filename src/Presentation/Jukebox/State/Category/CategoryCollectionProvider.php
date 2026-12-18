@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Jukebox\State\Category;
+
+use ApiPlatform\Metadata\Operation;
+use ApiPlatform\State\ProviderInterface;
+use App\Application\Jukebox\UseCase\Query\DisplayListCategory\DisplayListCategoryQuery;
+use App\Application\Shared\CQRS\Query\QueryBusInterface;
+use App\Presentation\Jukebox\ApiResource\JukeboxCategoryResource;
+use App\Presentation\Jukebox\Presenter\JukeboxResourcePresenter;
+use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * `level` et `parent` filtrent ; une valeur qui n'est pas un entier positif, ou pas une chaîne,
+ * revient à ne pas filtrer, comme les autres paramètres de liste.
+ */
+final readonly class CategoryCollectionProvider implements ProviderInterface
+{
+    use CollectionParameterNormalizerTrait;
+
+    public function __construct(
+        private QueryBusInterface $queryBus,
+        private JukeboxResourcePresenter $presenter,
+    ) {
+    }
+
+    /**
+     * @return list<JukeboxCategoryResource>
+     */
+    public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
+    {
+        $filters = $context['filters'] ?? [];
+
+        if (!is_array($filters)) {
+            $filters = [];
+        }
+
+        $level = filter_var($filters['level'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $parent = $filters['parent'] ?? null;
+
+        $output = $this->queryBus->dispatch(new DisplayListCategoryQuery(
+            page: $this->normalizePaginationParameter($filters['page'] ?? null),
+            itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
+            orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListCategoryQuery::SORT_FIELDS),
+            level: false === $level ? null : $level,
+            parentId: is_string($parent) && '' !== $parent ? $parent : null,
+        ));
+
+        $request = $context['request'] ?? null;
+
+        if ($request instanceof Request) {
+            $request->attributes->set('_total_items', $output->totalItems);
+            $request->attributes->set('_total_pages', $output->totalPages);
+        }
+
+        return array_map($this->presenter->toCategoryResource(...), $output->items);
+    }
+}

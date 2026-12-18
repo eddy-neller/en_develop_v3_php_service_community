@@ -125,6 +125,9 @@
         <testsuite name="pres.state.guestbook">
             <directory>tests/Presentation/Unit/State/Guestbook</directory>
         </testsuite>
+        <testsuite name="pres.state.jukebox">
+            <directory>tests/Presentation/Unit/State/Jukebox</directory>
+        </testsuite>
 
         <testsuite name="pres.state.member">
 
@@ -150,6 +153,9 @@
         </testsuite>
         <testsuite name="api.guestbook">
             <directory>tests/Presentation/Api/Guestbook</directory>
+        </testsuite>
+        <testsuite name="api.jukebox">
+            <directory>tests/Presentation/Api/Jukebox</directory>
         </testsuite>
         <testsuite name="api.member">
             <directory>tests/Presentation/Api/Member</directory>
