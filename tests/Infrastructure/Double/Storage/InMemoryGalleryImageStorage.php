@@ -45,4 +45,9 @@ final class InMemoryGalleryImageStorage implements GalleryImageStorageInterface
     {
         return isset(self::$stored[$imageName]);
     }
+
+    public static function count(): int
+    {
+        return count(self::$stored);
+    }
 }

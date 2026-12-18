@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\Gallery\Dto\Category;
+
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ.
+ */
+final class CategoryPostInput
+{
+    #[Groups(['gallery_category:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(
+        min: 2,
+        max: 100,
+        minMessage: 'The title must be at least {{ limit }} characters long.',
+        maxMessage: 'The title must be at most {{ limit }} characters long.'
+    )]
+    public string $title;
+
+    #[Groups(['gallery_category:write'])]
+    #[Assert\Length(
+        min: 2,
+        max: 1000,
+        minMessage: 'The description must be at least {{ limit }} characters long.',
+        maxMessage: 'The description must be at most {{ limit }} characters long.'
+    )]
+    public ?string $description = null;
+
+    /** La catégorie parente ; absente ou `null`, une catégorie racine. */
+    #[Groups(['gallery_category:write'])]
+    #[Assert\Uuid]
+    public ?string $parentId = null;
+}

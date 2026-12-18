@@ -89,6 +89,8 @@ abstract class BaseTest extends ApiTestCase
     private const array USER_ROLES = [
         'user_admin' => ['ROLE_ADMIN'],
         'user_moder' => ['ROLE_MODERATEUR'],
+        // Second moderateur, pour les cas « pas l'auteur » de la galerie.
+        'user_moder_1' => ['ROLE_MODERATEUR'],
         'user_member' => ['ROLE_USER'],
         // Second membre ordinaire, pour les cas « pas proprietaire ».
         'user_member_1' => ['ROLE_USER'],

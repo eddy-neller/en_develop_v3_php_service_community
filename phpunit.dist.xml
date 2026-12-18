@@ -110,6 +110,9 @@
             <directory>tests/Infrastructure/Unit/Symfony/Security</directory>
         </testsuite>
 
+        <testsuite name="pres.state.gallery">
+            <directory>tests/Presentation/Unit/State/Gallery</directory>
+        </testsuite>
         <testsuite name="pres.state.guestbook">
             <directory>tests/Presentation/Unit/State/Guestbook</directory>
         </testsuite>
@@ -133,6 +136,9 @@
             <directory>tests/Presentation/Unit/State/Survey</directory>
         </testsuite>
 
+        <testsuite name="api.gallery">
+            <directory>tests/Presentation/Api/Gallery</directory>
+        </testsuite>
         <testsuite name="api.guestbook">
             <directory>tests/Presentation/Api/Guestbook</directory>
         </testsuite>

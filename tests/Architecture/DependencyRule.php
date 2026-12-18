@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Architecture;
 
+use App\Application\Gallery\Port\GalleryImageUrlResolverInterface;
 use App\Application\Member\Port\MemberUserbarUrlResolverInterface;
 use App\Application\Partner\Port\PartnerImageUrlResolverInterface;
 use App\Application\Portfolio\Port\SiteImageUrlResolverInterface;
@@ -150,11 +151,12 @@ final class DependencyRule
                 Selector::classname(FileInterface::class),
                 // Les presenters construisent l'URL publique d'un fichier : elle dépend du
                 // déploiement, et n'a pas à entrer dans un read model mis en cache.
+                Selector::classname(GalleryImageUrlResolverInterface::class),
                 Selector::classname(PartnerImageUrlResolverInterface::class),
                 Selector::classname(SiteImageUrlResolverInterface::class),
                 Selector::classname(MemberUserbarUrlResolverInterface::class),
             )
-            ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un handler, ni par un Port hors des quatre admis (src/Presentation/AGENTS.md).');
+            ->because('Presentation passe par CommandBusInterface / QueryBusInterface, jamais par un handler, ni par un Port hors des cinq admis (src/Presentation/AGENTS.md).');
     }
 
     /**

@@ -342,12 +342,14 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |
 | `infra.symfony.messenger.transport` | `tests/Infrastructure/Unit/Symfony/Messenger/Transport`, `tests/Infrastructure/Integration/Symfony/Messenger/Transport` | non |
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
+| `pres.state.gallery` | `tests/Presentation/Unit/State/Gallery` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
 | `pres.state.member` | `tests/Presentation/Unit/State/Member` | non |
 | `pres.state.partner` | `tests/Presentation/Unit/State/Partner` | non |
 | `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
 | `pres.state.survey` | `tests/Presentation/Unit/State/Survey` | non |
+| `api.gallery` | `tests/Presentation/Api/Gallery` | **oui** |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
 | `api.member` | `tests/Presentation/Api/Member` | **oui** |
 | `api.partner` | `tests/Presentation/Api/Partner` | **oui** |
