@@ -46,6 +46,9 @@
         <testsuite name="domain.guestbook">
             <directory>tests/Domain/Guestbook/Unit</directory>
         </testsuite>
+        <testsuite name="domain.jukebox">
+            <directory>tests/Domain/Jukebox/Unit</directory>
+        </testsuite>
         <testsuite name="domain.member">
             <directory>tests/Domain/Member/Unit</directory>
         </testsuite>
