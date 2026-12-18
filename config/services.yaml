@@ -46,6 +46,12 @@ services:
       - '../src/Application/Guestbook/UseCase/*/*/*Query.php'
       - '../src/Presentation/Guestbook/ApiResource/'
       - '../src/Presentation/Guestbook/Dto/'
+      # Jukebox
+      - '../src/Application/Jukebox/ReadModel/'
+      - '../src/Application/Jukebox/UseCase/*/*/*Command.php'
+      - '../src/Application/Jukebox/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Jukebox/ApiResource/'
+      - '../src/Presentation/Jukebox/Dto/'
       # Member
       - '../src/Application/Member/UseCase/*/*/*Command.php'
       # Partner
@@ -103,6 +109,11 @@ services:
     arguments:
       $bucket: '%app.image.bucket%'
 
+  # Le seul adaptateur du bucket audio : les morceaux n'ont rien a faire avec les images.
+  App\Infrastructure\Adapter\Jukebox\Storage\S3SongAudioStorage:
+    arguments:
+      $bucket: '%app.audio.bucket%'
+
 when@dev:
   services:
     _defaults:
@@ -143,6 +154,11 @@ when@test:
 
     App\Application\Gallery\Port\GalleryImageStorageInterface:
       alias: App\Tests\Infrastructure\Double\Storage\InMemoryGalleryImageStorage
+
+    App\Tests\Infrastructure\Double\Storage\InMemorySongAudioStorage: ~
+
+    App\Application\Jukebox\Port\SongAudioStorageInterface:
+      alias: App\Tests\Infrastructure\Double\Storage\InMemorySongAudioStorage
 
     # Garde le client S3 de production joignable par `S3ClientWiringTest` : sans autre usage en
     # test, le conteneur le retirerait, et rien ne verrait sa fabrique disparaitre.

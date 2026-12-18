@@ -6,6 +6,7 @@ namespace App\Infrastructure\Adapter\Cache;
 
 use App\Domain\Gallery\Event\GalleryDomainEventInterface;
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
+use App\Domain\Jukebox\Event\JukeboxDomainEventInterface;
 use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
 use App\Domain\Portfolio\Event\PortfolioDomainEventInterface;
@@ -39,6 +40,9 @@ final readonly class DomainEventCacheTags
             // change le total de toute sa branche, un déplacement le niveau de tous les descendants.
             // Les vues d'images n'émettent aucun fait (`RecordImageViewCommandHandler`).
             $event instanceof GalleryDomainEventInterface => ['gallery'],
+            // Le jukebox, pour la même raison (`Jukebox\…\DisplayCategoryQuery::CACHE_TAG`). Les écoutes
+            // n'émettent aucun fait (`RecordSongListenCommandHandler`).
+            $event instanceof JukeboxDomainEventInterface => ['jukebox'],
             // Même raisonnement pour un site : sa fiche et toutes les pages de la liste
             // (`DisplaySiteQuery::CACHE_TAG`). Le compteur de clics, lui, n'émet aucun fait : il ne
             // purge rien (`RecordSiteClickCommandHandler`).

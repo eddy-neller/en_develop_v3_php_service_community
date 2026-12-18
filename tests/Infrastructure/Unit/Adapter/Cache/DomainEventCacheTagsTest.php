@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 
 use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
+use App\Application\Jukebox\UseCase\Query\DisplayCategory\DisplayCategoryQuery as JukeboxDisplayCategoryQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
 use App\Domain\Gallery\Event\CategoryCreatedEvent;
@@ -22,6 +23,18 @@ use App\Domain\Guestbook\Event\SignatureDeletedEvent;
 use App\Domain\Guestbook\Event\SignatureModeratedEvent;
 use App\Domain\Guestbook\Event\SignaturePostedEvent;
 use App\Domain\Guestbook\ValueObject\SignatureId;
+use App\Domain\Jukebox\Event\CategoryCreatedEvent as JukeboxCategoryCreatedEvent;
+use App\Domain\Jukebox\Event\CategoryDeletedEvent as JukeboxCategoryDeletedEvent;
+use App\Domain\Jukebox\Event\CategoryMovedEvent as JukeboxCategoryMovedEvent;
+use App\Domain\Jukebox\Event\CategoryRevisedEvent as JukeboxCategoryRevisedEvent;
+use App\Domain\Jukebox\Event\SongDeletedEvent;
+use App\Domain\Jukebox\Event\SongFileReplacedEvent;
+use App\Domain\Jukebox\Event\SongMovedEvent;
+use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
+use App\Domain\Jukebox\Event\SongRenamedEvent;
+use App\Domain\Jukebox\Event\SongUploadedEvent;
+use App\Domain\Jukebox\ValueObject\CategoryId as JukeboxCategoryId;
+use App\Domain\Jukebox\ValueObject\SongId;
 use App\Domain\Member\Event\MemberDeletedEvent;
 use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Member\Event\MemberProfileUpdatedEvent;
@@ -106,6 +119,35 @@ final class DomainEventCacheTagsTest extends TestCase
     public function testEveryGalleryEventPurgesTheWholeGallery(DomainEventInterface $event): void
     {
         $this->assertSame([DisplayCategoryQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function provideJukeboxEvents(): iterable
+    {
+        $category = JukeboxCategoryId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $other = JukeboxCategoryId::fromString('550e8400-e29b-41d4-a716-446655440001');
+        $song = SongId::fromString('550e8400-e29b-41d4-a716-446655440002');
+        $now = new DateTimeImmutable('2026-12-18 12:00:00');
+
+        yield 'category created' => [new JukeboxCategoryCreatedEvent($category, $now)];
+        yield 'category revised' => [new JukeboxCategoryRevisedEvent($category, $now)];
+        yield 'category moved' => [new JukeboxCategoryMovedEvent($category, null, $other, $now)];
+        yield 'category deleted' => [new JukeboxCategoryDeletedEvent($category, $now)];
+        yield 'song uploaded' => [new SongUploadedEvent($song, $now)];
+        yield 'song renamed' => [new SongRenamedEvent($song, $now)];
+        yield 'song file replaced' => [new SongFileReplacedEvent($song, $now)];
+        yield 'song moved' => [new SongMovedEvent($song, $category, $other, $now)];
+        yield 'song owner forgotten' => [new SongOwnerForgottenEvent($song, $now)];
+        yield 'song deleted' => [new SongDeletedEvent($song, $now)];
+    }
+
+    /**
+     * Même règle que la galerie, sous son propre tag : un fait du jukebox ne vide pas le cache de la
+     * galerie, ni l'inverse.
+     */
+    #[DataProvider('provideJukeboxEvents')]
+    public function testEveryJukeboxEventPurgesTheWholeJukebox(DomainEventInterface $event): void
+    {
+        $this->assertSame([JukeboxDisplayCategoryQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
     }
 
     public static function providePortfolioEvents(): iterable

@@ -86,7 +86,7 @@ services:
     container_name: en_shop_php_service_community_s3
     restart: unless-stopped
     environment:
-      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${IMAGE_BUCKET:-community-images}
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: ${IMAGE_BUCKET:-community-images},${AUDIO_BUCKET:-community-audio}
       COM_ADOBE_TESTING_S3MOCK_STORE_REGION: ${AWS_REGION:-eu-west-3}
       # Le volume garde les images d'un `make down` a l'autre, comme ceux des bases.
       COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot

@@ -17,6 +17,20 @@ final class SongTitleTest extends TestCase
         $this->assertSame('Get Wild', (string) SongTitle::fromString('Get Wild'));
     }
 
+    public function testFromFileNameDropsTheExtension(): void
+    {
+        $this->assertSame('City Hunter - Without You', SongTitle::fromFileName('City Hunter - Without You.mp3')->toString());
+        $this->assertSame('Get Wild (Second Version)', SongTitle::fromFileName(' Get Wild (Second Version).MP3')->toString());
+    }
+
+    public function testFromFileNameStillValidatesTheTitle(): void
+    {
+        $this->expectException(InvalidSongTitleException::class);
+        $this->expectExceptionMessage('The song title cannot be empty.');
+
+        SongTitle::fromFileName('.mp3');
+    }
+
     public function testBoundsAreAccepted(): void
     {
         $this->assertSame('Ab', SongTitle::fromString('Ab')->toString());

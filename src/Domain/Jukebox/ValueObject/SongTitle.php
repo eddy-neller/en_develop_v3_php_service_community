@@ -45,6 +45,14 @@ final readonly class SongTitle
         return new self($normalized);
     }
 
+    /**
+     * Le nom du fichier envoyé, sans son extension : le seul titre qu'affichait l'ancienne API.
+     */
+    public static function fromFileName(string $fileName): self
+    {
+        return self::fromString(pathinfo($fileName, PATHINFO_FILENAME));
+    }
+
     public function equals(self $other): bool
     {
         return $this->value === $other->value;

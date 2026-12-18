@@ -21,6 +21,10 @@ parameters:
     app.gallery_image.max_width: 2560
     app.gallery_image.max_height: 1920
 
+    # Morceau du jukebox : borne de l'API en_develop_v2, MP3 seulement. C'est la plus grosse borne du
+    # service : nginx et PHP l'accompagnent (voir `docker/`), pour toutes les routes.
+    app.song_audio.max_size: 10485760
+
     # Userbar d'un membre : bornes de l'API en_develop_v2, dimensions exactes.
     app.member_userbar.max_size: 204800
     app.member_userbar.width: 350
@@ -31,6 +35,9 @@ parameters:
     # (`docker/nginx/dev.d/`), l'URL du CDN place devant le bucket en production.
     app.image.bucket: '%env(IMAGE_BUCKET)%'
     app.image.public_url: '%env(IMAGE_PUBLIC_URL)%'
+    # Les morceaux du jukebox, dans un bucket a part : le CDN y applique sa propre politique.
+    app.audio.bucket: '%env(AUDIO_BUCKET)%'
+    app.audio.public_url: '%env(AUDIO_PUBLIC_URL)%'
     app.storage.region: '%env(AWS_REGION)%'
     app.storage.endpoint: '%env(S3_ENDPOINT)%'
     app.storage.path_style_endpoint: '%env(S3_PATH_STYLE_ENDPOINT)%'

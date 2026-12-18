@@ -317,6 +317,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 |---|---|---|
 | `appli.gallery` | `tests/Application/Unit/Gallery` | non |
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
+| `appli.jukebox` | `tests/Application/Unit/Jukebox` | non |
 | `appli.member` | `tests/Application/Unit/Member` | non |
 | `appli.partner` | `tests/Application/Unit/Partner` | non |
 | `appli.portfolio` | `tests/Application/Unit/Portfolio` | non |
@@ -332,6 +333,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `domain.survey` | `tests/Domain/Survey/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
 | `infra.adapter.gallery` | `tests/Infrastructure/Unit/Adapter/Gallery` | non |
+| `infra.adapter.jukebox` | `tests/Infrastructure/Unit/Adapter/Jukebox` | non |
 | `infra.adapter.member` | `tests/Infrastructure/Unit/Adapter/Member` | non |
 | `infra.adapter.partner` | `tests/Infrastructure/Unit/Adapter/Partner` | non |
 | `infra.adapter.portfolio` | `tests/Infrastructure/Unit/Adapter/Portfolio` | non |

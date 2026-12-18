@@ -45,6 +45,9 @@
 | `Gallery\Port\GalleryImageUrlResolverInterface` | `Adapter\Gallery\Storage\GalleryImageUrlResolver` |
 | `Jukebox\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Jukebox\DoctrineCategoryRepository` |
 | `Jukebox\Port\SongRepositoryInterface` | `Persistence\Doctrine\Jukebox\DoctrineSongRepository` |
+| `Jukebox\Port\SongAudioStorageInterface` | `Adapter\Jukebox\Storage\S3SongAudioStorage` (en test : `InMemorySongAudioStorage`) |
+| `Jukebox\Port\SongAudioReaderInterface` | `Adapter\Jukebox\Storage\GetId3SongAudioReader` |
+| `Jukebox\Port\SongAudioUrlResolverInterface` | `Adapter\Jukebox\Storage\SongAudioUrlResolver` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `Partner\Port\PartnerRepositoryInterface` | `Persistence\Doctrine\Partner\DoctrinePartnerRepository` |

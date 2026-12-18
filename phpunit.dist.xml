@@ -24,6 +24,9 @@
         <testsuite name="appli.guestbook">
             <directory>tests/Application/Unit/Guestbook</directory>
         </testsuite>
+        <testsuite name="appli.jukebox">
+            <directory>tests/Application/Unit/Jukebox</directory>
+        </testsuite>
         <testsuite name="appli.member">
             <directory>tests/Application/Unit/Member</directory>
         </testsuite>
@@ -70,6 +73,9 @@
         </testsuite>
         <testsuite name="infra.adapter.gallery">
             <directory>tests/Infrastructure/Unit/Adapter/Gallery</directory>
+        </testsuite>
+        <testsuite name="infra.adapter.jukebox">
+            <directory>tests/Infrastructure/Unit/Adapter/Jukebox</directory>
         </testsuite>
         <testsuite name="infra.adapter.member">
             <directory>tests/Infrastructure/Unit/Adapter/Member</directory>
