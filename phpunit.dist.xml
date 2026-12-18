@@ -49,6 +49,9 @@
         <testsuite name="domain.shared">
             <directory>tests/Domain/SharedKernel/Unit</directory>
         </testsuite>
+        <testsuite name="domain.survey">
+            <directory>tests/Domain/Survey/Unit</directory>
+        </testsuite>
 
         <testsuite name="infra.adapter.cache">
             <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>

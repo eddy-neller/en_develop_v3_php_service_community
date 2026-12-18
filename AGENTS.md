@@ -324,6 +324,7 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `domain.partner` | `tests/Domain/Partner/Unit` | non |
 | `domain.portfolio` | `tests/Domain/Portfolio/Unit` | non |
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
+| `domain.survey` | `tests/Domain/Survey/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
 | `infra.adapter.member` | `tests/Infrastructure/Unit/Adapter/Member` | non |
 | `infra.adapter.partner` | `tests/Infrastructure/Unit/Adapter/Partner` | non |
