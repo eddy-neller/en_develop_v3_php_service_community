@@ -18,8 +18,9 @@ Modules faits, sous `/api/community` (images : [`docs/image_storage.md`](docs/im
 | Member | `/members` |
 | Partner | `/partners` |
 | Survey (sondages) | `/survey/questions`, `/survey/answers` |
+| Gallery (galerie) | `/gallery/categories`, `/gallery/images` |
 
-Prochain module : Contact. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
+Prochain module : Jukebox. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

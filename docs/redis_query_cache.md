@@ -20,6 +20,14 @@ intercepte chaque Query sur `query.bus`. Si la Query n'implémente pas `Cacheabl
 middleware est un no-op et délègue directement à la suite de la chaîne. Voir
 [`CQRS_messenger.md`](CQRS_messenger.md) pour la place de ce middleware dans le pipeline complet.
 
+**Les queries de Gallery sont cacheables, sous un seul tag `gallery`** (`DisplayCategoryQuery`,
+`DisplayListCategoryQuery`, `DisplayImageQuery`, `DisplayListImageQuery`). Un seul tag, et non un
+par catégorie : déplacer une catégorie ou une image change les totaux de branche et le fil d'Ariane
+de catégories qu'on n'a pas chargées. Tout événement Gallery le purge (`DomainEventCacheTags`). Le
+compteur de vues fait exception, comme les votes plus bas : `UPDATE … + 1` direct, sans événement ni
+purge. Le `nbView` servi peut donc retarder d'au plus une heure (le TTL), ce qui est accepté pour un
+compteur d'affichage.
+
 **Les queries de Survey ne sont pas cacheables, exprès** (`DisplayQuestionQuery`,
 `DisplayListQuestionQuery`). Elles portent les votes, qui doivent se voir aussitôt. Or un vote est un
 `UPDATE … SET vote_count = vote_count + 1` direct, sans agrégat chargé ni événement de domaine, donc

@@ -2,7 +2,8 @@
 
 > **En bref.** Une image téléversée part dans le **bucket S3 de ce service**, jamais sur le disque
 > d'un conteneur. Un seul bucket pour tous les modules, un préfixe de clé par module (`site/` pour
-> le portfolio, `userbar/` pour les membres, `partner/` pour les partenaires). L'API rend une URL publique construite à partir d'une base configurable : en
+> le portfolio, `userbar/` pour les membres, `partner/` pour les partenaires, `gallery/` pour la
+> galerie). L'API rend une URL publique construite à partir d'une base configurable : en
 > développement, un chemin que nginx relaie vers un émulateur S3 ; en production, un CDN placé
 > devant le bucket.
 
@@ -36,15 +37,24 @@ L'image d'un partenaire suit exactement le trajet du portfolio, avec les mêmes 
 (`POST /api/community/partners/{id}/image`, ROLE_ADMIN), sous `partner/`. L'ancienne API laissait tout
 membre remplacer l'image de n'importe quel partenaire : ce n'est pas repris.
 
+Une image de la galerie est, elle, **son propre fichier** : `POST /api/community/gallery/images`
+(multipart, `imageFile` et `categoryId`, ROLE_MODERATEUR) dépose l'objet sous `gallery/` avant la
+transaction qui crée l'image, et le retire si elle échoue. PNG ou JPEG, 5 Mio, 2560x1920 au plus ;
+le validateur rend aussi les dimensions, que l'image garde avec le poids du fichier. Remplacer le
+fichier (`POST /gallery/images/{id}/image`) ou supprimer l'image retire l'ancien objet après le
+commit, comme pour un site. Ces deux gestes sont réservés à l'administrateur et au modérateur qui a
+déposé l'image.
+
 - **Nom** : 32 caractères aléatoires et une extension dérivée du MIME vérifié. Aucun nom fourni par
   le client n'atteint le bucket.
 - **Validation sur le contenu** : `NativeSiteImageValidator` relit l'image (`getimagesize()`) et
   exige que son type réel corresponde au `Content-Type` annoncé.
 - **Un objet n'est jamais réécrit** : il porte `Cache-Control: public, max-age=31536000, immutable`.
 - **URL publique construite à l'affichage** : le read model ne porte que le nom de l'objet ; les
-  presenters (`SiteResourcePresenter`, `MemberResourcePresenter`, `PartnerResourcePresenter`) en
-  tirent l'URL par `SiteImageUrlResolverInterface`, `MemberUserbarUrlResolverInterface` ou
-  `PartnerImageUrlResolverInterface`. Une query mise en cache ne
+  presenters (`SiteResourcePresenter`, `MemberResourcePresenter`, `PartnerResourcePresenter`,
+  `GalleryResourcePresenter`) en tirent l'URL par `SiteImageUrlResolverInterface`,
+  `MemberUserbarUrlResolverInterface`, `PartnerImageUrlResolverInterface` ou
+  `GalleryImageUrlResolverInterface`. Une query mise en cache ne
   garde ainsi aucune URL absolue, qui survivrait à un changement de `IMAGE_PUBLIC_URL`.
 - **Suppression après le commit** : un échec n'annule pas la commande déjà validée. Il laisse un
   objet orphelin, journalisé (`Unable to delete site image object.`). La suppression d'un site
@@ -79,7 +89,7 @@ Changer une borne métier peut donc imposer de changer les deux fichiers.
 | service `s3` de l'override | Adobe S3Mock, bucket `community-images` créé au démarrage, volume `s3_data`, port `127.0.0.1:20924` |
 | `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket |
 | `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
-| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les soixante images de la galerie, tirées des huit visuels de `assets/images/gallery/`, chacune sous un nom dérivé de son rang |
 
 L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
 peut joindre le bucket, et la stack démarre sans la brique `aws_local`.
@@ -111,5 +121,5 @@ Aucune suite ne dépend d'un S3, que la CI n'a pas : en test, le Port est servi 
 `InMemorySiteImageStorage`, dont l'état est statique pour survivre au redémarrage du noyau entre
 deux requêtes d'un même test (`api.portfolio` vérifie ainsi qu'une image remplacée ou d'un site
 supprimé est bien retirée). L'adaptateur S3 est éprouvé sur le vrai `S3Client` contre un client HTTP
-simulé (`infra.adapter.portfolio`, `infra.adapter.partner`), la fabrique et le câblage du conteneur par
+simulé (`infra.adapter.portfolio`, `infra.adapter.partner`, `infra.adapter.gallery`), la fabrique et le câblage du conteneur par
 `infra.adapter.storage`.

@@ -81,7 +81,7 @@ final class S3GalleryImageStorageTest extends TestCase
 
     /**
      * Le handler retire l'image et garde la précédente : l'échec doit lever, pas passer pour un
-     * dépôt réussi qui laisserait le partenaire pointer vers un objet inexistant.
+     * dépôt réussi qui laisserait l'image pointer vers un objet inexistant.
      */
     public function testStoreFailsWhenS3RejectsTheObject(): void
     {
@@ -99,6 +99,24 @@ final class S3GalleryImageStorageTest extends TestCase
         $this->expectExceptionMessage('Unable to read gallery image before storing it.');
 
         $this->storage([])->store($this->file('image/png'));
+    }
+
+    public function testUploadKeepsTheGivenName(): void
+    {
+        $fileName = str_repeat('a', 32) . '.jpg';
+
+        $this->storage([new MockResponse('')])->upload($fileName, $this->source);
+
+        self::assertSame('http://s3:9090/' . self::BUCKET . '/gallery/' . $fileName, $this->requests[0]['url']);
+        self::assertContains('content-type: image/jpeg', $this->requests[0]['headers']);
+    }
+
+    public function testUploadRefusesANameItDidNotGenerate(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Invalid gallery image file name.');
+
+        $this->storage([])->upload('../gallery.jpg', $this->source);
     }
 
     public function testRemoveDeletesTheObject(): void
