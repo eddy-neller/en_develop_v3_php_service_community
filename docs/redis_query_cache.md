@@ -20,6 +20,12 @@ intercepte chaque Query sur `query.bus`. Si la Query n'implémente pas `Cacheabl
 middleware est un no-op et délègue directement à la suite de la chaîne. Voir
 [`CQRS_messenger.md`](CQRS_messenger.md) pour la place de ce middleware dans le pipeline complet.
 
+**Les queries de Survey ne sont pas cacheables, exprès** (`DisplayQuestionQuery`,
+`DisplayListQuestionQuery`). Elles portent les votes, qui doivent se voir aussitôt. Or un vote est un
+`UPDATE … SET vote_count = vote_count + 1` direct, sans agrégat chargé ni événement de domaine, donc
+sans tag à purger. Le cacher servirait des résultats périmés pendant toute la durée du TTL. Leurs
+événements n'ont donc aucun tag (`DomainEventCacheTags`).
+
 ## 2) Contrats
 
 - **Application** — `App\Application\Shared\CQRS\Query\CacheableQueryInterface`

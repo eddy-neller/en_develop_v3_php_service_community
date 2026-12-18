@@ -17,8 +17,9 @@ Modules faits, sous `/api/community` (images : [`docs/image_storage.md`](docs/im
 | Portfolio | `/sites` |
 | Member | `/members` |
 | Partner | `/partners` |
+| Survey (sondages) | `/survey/questions`, `/survey/answers` |
 
-Prochains modules : Survey, puis Contact. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
+Prochain module : Contact. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

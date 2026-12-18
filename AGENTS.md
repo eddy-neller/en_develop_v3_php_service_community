@@ -51,7 +51,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
 | 3 | Member (fait) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
-| 4 | Partner (fait), Survey, Contact | auteur = `userAccountId`, effacé quand le compte est supprimé ; un contenu en attente, visible de son seul auteur ; Contact apporte e-mail et RabbitMQ |
+| 4 | Partner (fait), Survey (fait), Contact | Partner : auteur = `userAccountId`, effacé quand le compte est supprimé ; un contenu en attente, visible de son seul auteur. Survey : aucun auteur, l'administrateur seul écrit ; vote anonyme sous quota Kong, réponses figées dès le premier vote, lectures sans cache. Contact apporte e-mail et RabbitMQ |
 | 5 | Jukebox, Gallery | médias, arbres de catégories (sans Gedmo NestedTree) |
 | 6 | News | premier affichage public d'auteurs |
 | 7 | Mailbox, Forum | échanges entre membres, statistiques |
