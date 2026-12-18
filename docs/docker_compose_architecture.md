@@ -21,7 +21,7 @@ worker ─────┘
 ```
 
 `nginx` est le seul service rejoint au réseau externe `en_shop_php_edge`, dans l'override local. Il
-porte l'alias `service-community`, que Kong vise pour `/api/community` et `/uploads/images/community`. Les
+porte l'alias `service-community`, que Kong vise pour `/api/community`, `/uploads/images/community` et `/uploads/audio/community`. Les
 services de données restent sur le réseau Compose `default` : ni la passerelle ni les autres services
 ne peuvent les joindre.
 

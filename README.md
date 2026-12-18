@@ -9,7 +9,7 @@ valider avec la clé publique de l'émetteur.
 
 ## État
 
-Modules faits, sous `/api/community` (images : [`docs/image_storage.md`](docs/image_storage.md)) :
+Modules faits, sous `/api/community` (images et morceaux : [`docs/image_storage.md`](docs/image_storage.md)) :
 
 | Module | Chemin |
 |---|---|
@@ -19,8 +19,9 @@ Modules faits, sous `/api/community` (images : [`docs/image_storage.md`](docs/im
 | Partner | `/partners` |
 | Survey (sondages) | `/survey/questions`, `/survey/answers` |
 | Gallery (galerie) | `/gallery/categories`, `/gallery/images` |
+| Jukebox | `/jukebox/categories`, `/jukebox/songs` (en cours de livraison) |
 
-Prochain module : Jukebox. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
+Prochains modules : Contact et Mailbox, ensemble. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

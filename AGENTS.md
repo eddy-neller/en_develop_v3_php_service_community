@@ -52,7 +52,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
 | 3 | Member (fait) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
 | 4 | Partner (fait), Survey (fait) | Partner : auteur = `userAccountId`, effacé quand le compte est supprimé ; un contenu en attente, visible de son seul auteur. Survey : aucun auteur, l'administrateur seul écrit ; vote anonyme sous quota Kong, réponses figées dès le premier vote, lectures sans cache |
-| 5 | Gallery (fait), Jukebox | arbre de catégories sans Gedmo NestedTree : `parent_id`, verrou consultatif à l'écriture, CTE récursive pour une branche, `Tree` du SharedKernel réutilisé par Jukebox ; compteur d'images stocké, total de branche calculé ; une catégorie non vide ne se supprime pas |
+| 5 | Gallery (fait), Jukebox (en cours) | arbre de catégories sans Gedmo NestedTree : `parent_id`, verrou consultatif à l'écriture, CTE récursive pour une branche, `Tree` du SharedKernel réutilisé par Jukebox ; compteur d'images stocké, total de branche calculé ; une catégorie non vide ne se supprime pas. Jukebox : MP3 lus par getID3, dans un bucket audio à part, servis sous `/uploads/audio/community` |
 | 6 | Contact, Mailbox | ensemble ; **aucun envoi d'e-mail ici** : un futur service Notification s'en chargera, donc ni mailer ni RabbitMQ |
 | 7 | News | premier affichage public d'auteurs |
 | 8 | Forum | échanges entre membres, statistiques |
@@ -148,9 +148,10 @@ passerelle du bridge Docker, et la règle 2 ne tiendrait plus que par convention
 Dans `.env`, les hôtes sont les **noms de services** (`database`, `redis`) avec leurs ports internes ;
 les variables `*_EXPOSED_PORT` ne servent qu'à publier les ports sur la machine hôte.
 
-Kong route vers ce service `/api/community` et `/uploads/images/community` (images de tous les
-modules, relayées en dev par nginx vers l'émulateur S3 : [`docs/image_storage.md`](docs/image_storage.md)).
-Un compteur de clics anonyme a sa propre route Kong, sous quota par IP : chaque module qui en ajoute un
+Kong route vers ce service `/api/community`, `/uploads/images/community` (images de tous les
+modules) et `/uploads/audio/community` (morceaux du jukebox, dans un bucket à part), relayés en dev
+par nginx vers l'émulateur S3 : [`docs/image_storage.md`](docs/image_storage.md).
+Un compteur anonyme (clics, vues, écoutes, votes) a sa propre route Kong, sous quota par IP : chaque module qui en ajoute un
 y déclare la sienne (`gateway/kong/kong.yml`).
 
 #### Une seule image, deux rôles

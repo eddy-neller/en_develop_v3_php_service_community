@@ -1,11 +1,11 @@
-# Stockage des images
+# Stockage des images et des morceaux
 
 > **En bref.** Une image téléversée part dans le **bucket S3 de ce service**, jamais sur le disque
 > d'un conteneur. Un seul bucket pour tous les modules, un préfixe de clé par module (`site/` pour
 > le portfolio, `userbar/` pour les membres, `partner/` pour les partenaires, `gallery/` pour la
-> galerie). L'API rend une URL publique construite à partir d'une base configurable : en
-> développement, un chemin que nginx relaie vers un émulateur S3 ; en production, un CDN placé
-> devant le bucket.
+> galerie). Les morceaux du jukebox ont **leur propre bucket**, sous `jukebox/`. L'API rend une URL
+> publique construite à partir d'une base configurable : en développement, un chemin que nginx
+> relaie vers un émulateur S3 ; en production, un CDN placé devant chaque bucket.
 
 Même mécanisme que `service_shop` (`service_shop/docs/image_storage.md`), recopié et non partagé :
 les services ne partagent aucun code (`back_php/AGENTS.md`).
@@ -62,6 +62,34 @@ déposé l'image.
 - **S3 injoignable** : le dépôt échoue (500, `Unable to store site image.`) au bout de 30 s au plus,
   tentatives comprises (`BoundedS3ClientFactory`), et le site garde son image précédente.
 
+## Les morceaux du jukebox : un second bucket
+
+Un morceau suit le trajet d'une image de la galerie, avec un autre lecteur et un autre bucket :
+
+```text
+POST /api/community/jukebox/songs             (multipart : songFile, categoryId, title ; ROLE_MODERATEUR)
+  └─ UploadSongCommandHandler
+       ├─ SongAudioReaderInterface::read()       getID3 : MP3, 10 Mio, durée et tags
+       ├─ titre : celui envoyé, sinon les tags (« artiste - titre »), sinon le nom du fichier
+       ├─ SongAudioStorageInterface::store()     → PutObject jukebox/<nom>.mp3, bucket audio
+       ├─ transaction : Song::upload(), song_count + 1
+       │    └─ échec → remove() du nouvel objet
+       └─ (remplacement, suppression) après le commit : remove() de l'ancien objet
+```
+
+- **Un bucket à part** (`AUDIO_BUCKET`, `community-audio` en dev), servi sous son propre chemin
+  (`AUDIO_PUBLIC_URL`, `/uploads/audio/community`) : en production, le CDN applique au son sa propre
+  politique (requêtes `Range`, durée de cache, poids des objets), sans toucher à celle des images.
+- **Le contenu décide, pas le MIME annoncé** : un navigateur envoie un MP3 en `audio/mpeg`,
+  `audio/mp3` ou `application/octet-stream`. `GetId3SongAudioReader` refuse tout fichier où getID3
+  ne trouve pas de trame MPEG, ou dont il ne tire pas de durée (422). L'objet est toujours rangé en
+  `.mp3`, `Content-Type: audio/mpeg`.
+- **Seule `msDuration` est stockée** ; le presenter en tire le « MM:SS » de l'ancienne API
+  (`duration`), et l'URL par `SongAudioUrlResolverInterface`.
+- **Lecture par morceaux** : un lecteur audio demande le fichier par plages (`Range: bytes=…`).
+  nginx transmet l'en-tête en dev, l'émulateur répond 206 ; en production, S3 et CloudFront le font
+  d'eux-mêmes.
+
 ## Taille d'un envoi
 
 Trois barrières, et leur ordre décide de ce que lit le client :
@@ -86,10 +114,11 @@ Changer une borne métier peut donc imposer de changer les deux fichiers.
 
 | Pièce | Rôle |
 |---|---|
-| service `s3` de l'override | Adobe S3Mock, bucket `community-images` créé au démarrage, volume `s3_data`, port `127.0.0.1:20924` |
-| `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket |
+| service `s3` de l'override | Adobe S3Mock, buckets `community-images` et `community-audio` créés au démarrage, volume `s3_data`, port `127.0.0.1:20924` |
+| `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket des images |
+| `docker/nginx/dev.d/community-audio.conf` | relaie les **GET** de `/uploads/audio/community/` vers le bucket audio, en-tête `Range` compris |
 | `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
-| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) ; enfin les deux MP3 de `assets/songs/`, ceux de l'ancienne API, dans le bucket audio |
 
 L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
 peut joindre le bucket, et la stack démarre sans la brique `aws_local`.
@@ -101,7 +130,7 @@ dans le bucket.
 Le style de chemin est obligatoire avec l'émulateur : en style d'hôte virtuel, AsyncAws viserait
 `community-images.s3`, qu'aucun DNS Docker ne résout. `S3ClientWiringTest` le vérifie.
 
-Inspecter le bucket depuis l'hôte : `curl localhost:20924/community-images`.
+Inspecter un bucket depuis l'hôte : `curl localhost:20924/community-images` (ou `community-audio`).
 
 Certaines captures des fixtures dépassent les bornes d'un téléversement (jusqu'à 3,3 Mio,
 1920x1080) : elles datent d'avant ces bornes, et une fixture ne passe pas par le validateur.
@@ -110,10 +139,11 @@ Certaines captures des fixtures dépassent les bornes d'un téléversement (jusq
 
 | Local | Production |
 |---|---|
-| S3Mock dans l'override | bucket S3 créé par l'IaC, propre à ce service |
-| clés `test`/`test` dans `.env` | aucune clé : EKS Pod Identity, rôle IAM limité à `s3:PutObject` et `s3:DeleteObject` sur ce bucket |
+| S3Mock dans l'override | buckets S3 (images, audio) créés par l'IaC, propres à ce service |
+| clés `test`/`test` dans `.env` | aucune clé : EKS Pod Identity, rôle IAM limité à `s3:PutObject` et `s3:DeleteObject` sur ces deux buckets |
 | `S3_ENDPOINT=http://s3:9090`, style de chemin | `https://s3.${AWS_REGION}.amazonaws.com`, `S3_PATH_STYLE_ENDPOINT=false` |
 | `IMAGE_PUBLIC_URL=/uploads/images/community`, relayé par nginx | URL du CDN (CloudFront avec accès d'origine restreint) ; le bucket reste privé |
+| `AUDIO_PUBLIC_URL=/uploads/audio/community`, relayé par nginx | URL du CDN du bucket audio, qui transmet les requêtes `Range` |
 
 ## Tests
 
@@ -121,5 +151,9 @@ Aucune suite ne dépend d'un S3, que la CI n'a pas : en test, le Port est servi 
 `InMemorySiteImageStorage`, dont l'état est statique pour survivre au redémarrage du noyau entre
 deux requêtes d'un même test (`api.portfolio` vérifie ainsi qu'une image remplacée ou d'un site
 supprimé est bien retirée). L'adaptateur S3 est éprouvé sur le vrai `S3Client` contre un client HTTP
-simulé (`infra.adapter.portfolio`, `infra.adapter.partner`, `infra.adapter.gallery`), la fabrique et le câblage du conteneur par
+simulé (`infra.adapter.portfolio`, `infra.adapter.partner`, `infra.adapter.gallery`, `infra.adapter.jukebox`), la fabrique et le câblage du conteneur par
 `infra.adapter.storage`.
+
+Le lecteur getID3, lui, n'est pas remplacé en test : `api.jukebox` envoie de vrais MP3, fabriqués
+par le test (des trames silencieuses, avec ou sans tag ID3), et seul le bucket est en mémoire
+(`InMemorySongAudioStorage`).

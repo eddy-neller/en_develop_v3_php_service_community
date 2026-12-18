@@ -28,6 +28,12 @@ compteur de vues fait exception, comme les votes plus bas : `UPDATE … + 1` dir
 purge. Le `nbView` servi peut donc retarder d'au plus une heure (le TTL), ce qui est accepté pour un
 compteur d'affichage.
 
+**Les queries de Jukebox suivent la même règle, sous leur propre tag `jukebox`**
+(`Jukebox\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`, `DisplaySongQuery`,
+`DisplayListSongQuery`) : un fait du jukebox ne vide pas le cache de la galerie, ni l'inverse. Le
+compteur d'écoutes est, lui aussi, un `UPDATE … + 1` direct, sans événement ni purge : `nbListen`
+peut retarder d'au plus une heure.
+
 **Les queries de Survey ne sont pas cacheables, exprès** (`DisplayQuestionQuery`,
 `DisplayListQuestionQuery`). Elles portent les votes, qui doivent se voir aussitôt. Or un vote est un
 `UPDATE … SET vote_count = vote_count + 1` direct, sans agrégat chargé ni événement de domaine, donc
