@@ -167,6 +167,26 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
 
 ---
 
+## Rangement de `Adapter/` — règle
+
+**`Adapter/` est rangé par fonction**, jamais par module : `Cache/`, `Slug/`, `Storage/`, `Time/`,
+`Uuid/`. Dans une fonction que plusieurs modules implémentent, **un dossier par module**, et ce qui
+leur est commun reste à plat à côté d'eux :
+
+```text
+Adapter/Storage/
+├── BoundedS3ClientFactory.php   le client S3 borné, commun à tous les modules
+├── Gallery/                     S3GalleryImageStorage, NativeGalleryImageValidator, GalleryImageUrlResolver
+├── Jukebox/  Member/  Partner/  Portfolio/
+```
+
+Une nouvelle fonction (l'envoi de mails de Contact, par exemple) ouvre son dossier au premier niveau
+d'`Adapter/`, sur le même modèle.
+
+`tests/` le reproduit.
+
+---
+
 ## Rangement de `Symfony/Messenger/Event/` — règle
 
 Deux compartiments, les mêmes dans service_shop, et `tests/` les reproduit :

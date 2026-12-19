@@ -57,9 +57,11 @@ src/Presentation/
 │   ├── Presenter/     # Read model → ressource, un presenter par ressource
 │   ├── Security/      # Traits & helpers de sécurité
 │   └── Validator/     # Validateurs personnalisés Symfony
-└── Shared/
-    ├── Controller/    # HealthController (GET /health), seul contrôleur hors API Platform
-    └── State/         # Providers/Processors génériques
+└── Shared/                    # ce qui sert tous les modules : rien à plat à côté d'eux
+    ├── Adapter/               # SymfonyFileAdapter (fichier téléversé → FileInterface)
+    ├── Controller/            # HealthController (GET /health), seul contrôleur hors API Platform
+    ├── State/                 # Providers/Processors génériques
+    └── RouteRequirements.php  # motifs des paramètres de route (UUID)
 ```
 
 ### Préfixe d'URL

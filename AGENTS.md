@@ -280,10 +280,17 @@ Ne jamais faire taire une violation par un `ignoreErrors` sans l'écrire comme �
 ```text
 src/Domain/         Cœur métier pur, par bounded context (Model/, ValueObject/, Event/, Exception/)
 src/Application/    Cas d'usage & orchestration (UseCase/Command|Query, Port/, Shared/CQRS)
-src/Infrastructure/ Adapters & implémentations (Persistence/, Service/, Notification/, Command/)
+src/Infrastructure/ Adapters & implémentations (Adapter/, Persistence/Doctrine/, ApiPlatform/, Symfony/)
 src/Presentation/   Interface HTTP/API (ApiResource/, Dto/, State/, Presenter/, Security/, Validator/)
 tests/              Tests des couches, organisés de la même façon que le code source
 ```
+
+Dans `Domain/`, `Application/` et `Presentation/`, **un dossier = un module, sauf `Shared/`**
+(`SharedKernel/` dans Domain) : ce qui sert tous les modules n'est jamais posé à plat à côté d'eux.
+Lister `src/Domain/` donne la liste des modules. `Infrastructure/Adapter/` est rangé par
+**fonction** (`Cache/`, `Storage/`…), et les modules apparaissent un niveau plus bas
+(`Adapter/Storage/Gallery/`) : voir
+[`src/Infrastructure/AGENTS.md`](src/Infrastructure/AGENTS.md).
 
 ---
 
