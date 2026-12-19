@@ -151,8 +151,7 @@ Aucune suite ne dépend d'un S3, que la CI n'a pas : en test, le Port est servi 
 `InMemorySiteImageStorage`, dont l'état est statique pour survivre au redémarrage du noyau entre
 deux requêtes d'un même test (`api.portfolio` vérifie ainsi qu'une image remplacée ou d'un site
 supprimé est bien retirée). L'adaptateur S3 est éprouvé sur le vrai `S3Client` contre un client HTTP
-simulé (`infra.adapter.portfolio`, `infra.adapter.partner`, `infra.adapter.gallery`, `infra.adapter.jukebox`), la fabrique et le câblage du conteneur par
-`infra.adapter.storage`.
+simulé ; ces tests, la fabrique et le câblage du conteneur forment la suite `infra.adapter.storage`.
 
 Le lecteur getID3, lui, n'est pas remplacé en test : `api.jukebox` envoie de vrais MP3, fabriqués
 par le test (des trames silencieuses, avec ou sans tag ID3), et seul le bucket est en mémoire
