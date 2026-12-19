@@ -21,7 +21,7 @@ use App\Presentation\Gallery\State\Image\ImageGetProvider;
 use App\Presentation\Gallery\State\Image\ImagePatchProcessor;
 use App\Presentation\Gallery\State\Image\ImageUploadProcessor;
 use App\Presentation\Gallery\State\Image\ImageViewProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;

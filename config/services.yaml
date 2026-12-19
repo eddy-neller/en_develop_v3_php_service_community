@@ -93,24 +93,24 @@ services:
         endpoint: '%app.storage.endpoint%'
         pathStyleEndpoint: '%app.storage.path_style_endpoint%'
 
-  App\Infrastructure\Adapter\Portfolio\Storage\S3SiteImageStorage:
+  App\Infrastructure\Adapter\Storage\Portfolio\S3SiteImageStorage:
     arguments:
       $bucket: '%app.image.bucket%'
 
-  App\Infrastructure\Adapter\Member\Storage\S3MemberUserbarStorage:
+  App\Infrastructure\Adapter\Storage\Member\S3MemberUserbarStorage:
     arguments:
       $bucket: '%app.image.bucket%'
 
-  App\Infrastructure\Adapter\Partner\Storage\S3PartnerImageStorage:
+  App\Infrastructure\Adapter\Storage\Partner\S3PartnerImageStorage:
     arguments:
       $bucket: '%app.image.bucket%'
 
-  App\Infrastructure\Adapter\Gallery\Storage\S3GalleryImageStorage:
+  App\Infrastructure\Adapter\Storage\Gallery\S3GalleryImageStorage:
     arguments:
       $bucket: '%app.image.bucket%'
 
   # Le seul adaptateur du bucket audio : les morceaux n'ont rien a faire avec les images.
-  App\Infrastructure\Adapter\Jukebox\Storage\S3SongAudioStorage:
+  App\Infrastructure\Adapter\Storage\Jukebox\S3SongAudioStorage:
     arguments:
       $bucket: '%app.audio.bucket%'
 

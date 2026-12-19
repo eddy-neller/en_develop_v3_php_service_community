@@ -21,7 +21,7 @@ use App\Presentation\Partner\State\Partner\PartnerGetProvider;
 use App\Presentation\Partner\State\Partner\PartnerImageProcessor;
 use App\Presentation\Partner\State\Partner\PartnerPatchProcessor;
 use App\Presentation\Partner\State\Partner\PartnerPostProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;

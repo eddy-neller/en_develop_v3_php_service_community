@@ -18,7 +18,7 @@ use App\Presentation\Jukebox\State\Category\CategoryDeleteProcessor;
 use App\Presentation\Jukebox\State\Category\CategoryGetProvider;
 use App\Presentation\Jukebox\State\Category\CategoryPatchProcessor;
 use App\Presentation\Jukebox\State\Category\CategoryPostProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
 

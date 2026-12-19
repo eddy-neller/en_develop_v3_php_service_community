@@ -72,25 +72,25 @@
             <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>
         </testsuite>
         <testsuite name="infra.adapter.gallery">
-            <directory>tests/Infrastructure/Unit/Adapter/Gallery</directory>
+            <directory>tests/Infrastructure/Unit/Adapter/Storage/Gallery</directory>
         </testsuite>
         <testsuite name="infra.adapter.jukebox">
-            <directory>tests/Infrastructure/Unit/Adapter/Jukebox</directory>
+            <directory>tests/Infrastructure/Unit/Adapter/Storage/Jukebox</directory>
         </testsuite>
         <testsuite name="infra.adapter.member">
-            <directory>tests/Infrastructure/Unit/Adapter/Member</directory>
+            <directory>tests/Infrastructure/Unit/Adapter/Storage/Member</directory>
         </testsuite>
         <testsuite name="infra.adapter.partner">
-            <directory>tests/Infrastructure/Unit/Adapter/Partner</directory>
+            <directory>tests/Infrastructure/Unit/Adapter/Storage/Partner</directory>
         </testsuite>
         <testsuite name="infra.adapter.portfolio">
-            <directory>tests/Infrastructure/Unit/Adapter/Portfolio</directory>
+            <directory>tests/Infrastructure/Unit/Adapter/Storage/Portfolio</directory>
         </testsuite>
         <testsuite name="infra.adapter.slug">
             <directory>tests/Infrastructure/Unit/Adapter/Slug</directory>
         </testsuite>
         <testsuite name="infra.adapter.storage">
-            <directory>tests/Infrastructure/Unit/Adapter/Storage</directory>
+            <file>tests/Infrastructure/Unit/Adapter/Storage/BoundedS3ClientFactoryTest.php</file>
             <directory>tests/Infrastructure/Integration/Adapter/Storage</directory>
         </testsuite>
         <testsuite name="infra.api_platform">

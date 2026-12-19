@@ -8,7 +8,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\OpenApi\Model;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use App\Presentation\Survey\State\Answer\AnswerCollectionProvider;
 use App\Presentation\Survey\State\Answer\AnswerVoteProcessor;
 use ArrayObject;

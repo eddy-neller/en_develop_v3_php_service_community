@@ -15,7 +15,7 @@ use App\Presentation\Member\Dto\Member\MemberUserbarInput;
 use App\Presentation\Member\State\Member\MemberGetProvider;
 use App\Presentation\Member\State\Member\MemberProfileProcessor;
 use App\Presentation\Member\State\Member\MemberUserbarProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;

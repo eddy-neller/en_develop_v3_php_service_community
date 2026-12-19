@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Gallery;
 
-use App\Infrastructure\Adapter\Gallery\Storage\S3GalleryImageStorage;
 use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
+use App\Infrastructure\Adapter\Storage\Gallery\S3GalleryImageStorage;
 use App\Infrastructure\Persistence\Doctrine\Gallery\CategoryEntity;
 use App\Infrastructure\Persistence\Doctrine\Gallery\ImageEntity;
 use App\Infrastructure\Symfony\DataFixtures\dev\Member\MemberFixtures;

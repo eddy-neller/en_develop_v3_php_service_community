@@ -18,7 +18,7 @@ use App\Presentation\Gallery\State\Category\CategoryDeleteProcessor;
 use App\Presentation\Gallery\State\Category\CategoryGetProvider;
 use App\Presentation\Gallery\State\Category\CategoryPatchProcessor;
 use App\Presentation\Gallery\State\Category\CategoryPostProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
 

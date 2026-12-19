@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Jukebox;
 
-use App\Infrastructure\Adapter\Jukebox\Storage\S3SongAudioStorage;
 use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
+use App\Infrastructure\Adapter\Storage\Jukebox\S3SongAudioStorage;
 use App\Infrastructure\Persistence\Doctrine\Jukebox\CategoryEntity;
 use App\Infrastructure\Persistence\Doctrine\Jukebox\SongEntity;
 use App\Infrastructure\Symfony\DataFixtures\dev\Member\MemberFixtures;

@@ -334,13 +334,13 @@ Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `domain.survey` | `tests/Domain/Survey/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
-| `infra.adapter.gallery` | `tests/Infrastructure/Unit/Adapter/Gallery` | non |
-| `infra.adapter.jukebox` | `tests/Infrastructure/Unit/Adapter/Jukebox` | non |
-| `infra.adapter.member` | `tests/Infrastructure/Unit/Adapter/Member` | non |
-| `infra.adapter.partner` | `tests/Infrastructure/Unit/Adapter/Partner` | non |
-| `infra.adapter.portfolio` | `tests/Infrastructure/Unit/Adapter/Portfolio` | non |
+| `infra.adapter.gallery` | `tests/Infrastructure/Unit/Adapter/Storage/Gallery` | non |
+| `infra.adapter.jukebox` | `tests/Infrastructure/Unit/Adapter/Storage/Jukebox` | non |
+| `infra.adapter.member` | `tests/Infrastructure/Unit/Adapter/Storage/Member` | non |
+| `infra.adapter.partner` | `tests/Infrastructure/Unit/Adapter/Storage/Partner` | non |
+| `infra.adapter.portfolio` | `tests/Infrastructure/Unit/Adapter/Storage/Portfolio` | non |
 | `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
-| `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
+| `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage/BoundedS3ClientFactoryTest.php`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
 | `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Gallery/`, `Guestbook/`, `Jukebox/`, `Member/`, `Partner/`, `Portfolio/`, `Survey/`) | **oui** |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |

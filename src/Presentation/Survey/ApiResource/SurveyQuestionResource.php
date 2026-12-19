@@ -11,7 +11,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use App\Presentation\Survey\Dto\Question\QuestionPatchInput;
 use App\Presentation\Survey\Dto\Question\QuestionPostInput;
 use App\Presentation\Survey\State\Question\QuestionCollectionProvider;

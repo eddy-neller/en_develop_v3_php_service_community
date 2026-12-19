@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Member;
 
-use App\Infrastructure\Adapter\Member\Storage\S3MemberUserbarStorage;
+use App\Infrastructure\Adapter\Storage\Member\S3MemberUserbarStorage;
 use App\Infrastructure\Persistence\Doctrine\Member\MemberEntity;
 use DateTimeImmutable;
 use DateTimeZone;

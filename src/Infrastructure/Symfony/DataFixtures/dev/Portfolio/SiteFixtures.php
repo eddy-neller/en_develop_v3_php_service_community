@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Portfolio;
 
 use App\Domain\Portfolio\ValueObject\SiteDate;
-use App\Infrastructure\Adapter\Portfolio\Storage\S3SiteImageStorage;
 use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
+use App\Infrastructure\Adapter\Storage\Portfolio\S3SiteImageStorage;
 use App\Infrastructure\Persistence\Doctrine\Portfolio\SiteEntity;
 use DateTimeImmutable;
 use Doctrine\Bundle\FixturesBundle\Fixture;

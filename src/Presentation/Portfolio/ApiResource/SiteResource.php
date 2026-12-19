@@ -22,7 +22,7 @@ use App\Presentation\Portfolio\State\Site\SiteGetProvider;
 use App\Presentation\Portfolio\State\Site\SiteImageProcessor;
 use App\Presentation\Portfolio\State\Site\SitePatchProcessor;
 use App\Presentation\Portfolio\State\Site\SitePostProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;

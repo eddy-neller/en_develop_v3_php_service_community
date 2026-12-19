@@ -18,7 +18,7 @@ use App\Presentation\Guestbook\State\Signature\SignatureDeleteProcessor;
 use App\Presentation\Guestbook\State\Signature\SignatureGetProvider;
 use App\Presentation\Guestbook\State\Signature\SignaturePatchProcessor;
 use App\Presentation\Guestbook\State\Signature\SignaturePostProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
 

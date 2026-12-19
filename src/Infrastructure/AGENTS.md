@@ -40,24 +40,24 @@
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
 | `Gallery\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineCategoryRepository` |
 | `Gallery\Port\ImageRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineImageRepository` |
-| `Gallery\Port\GalleryImageStorageInterface` | `Adapter\Gallery\Storage\S3GalleryImageStorage` (en test : `InMemoryGalleryImageStorage`) |
-| `Gallery\Port\GalleryImageValidatorInterface` | `Adapter\Gallery\Storage\NativeGalleryImageValidator` |
-| `Gallery\Port\GalleryImageUrlResolverInterface` | `Adapter\Gallery\Storage\GalleryImageUrlResolver` |
+| `Gallery\Port\GalleryImageStorageInterface` | `Adapter\Storage\Gallery\S3GalleryImageStorage` (en test : `InMemoryGalleryImageStorage`) |
+| `Gallery\Port\GalleryImageValidatorInterface` | `Adapter\Storage\Gallery\NativeGalleryImageValidator` |
+| `Gallery\Port\GalleryImageUrlResolverInterface` | `Adapter\Storage\Gallery\GalleryImageUrlResolver` |
 | `Jukebox\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Jukebox\DoctrineCategoryRepository` |
 | `Jukebox\Port\SongRepositoryInterface` | `Persistence\Doctrine\Jukebox\DoctrineSongRepository` |
-| `Jukebox\Port\SongAudioStorageInterface` | `Adapter\Jukebox\Storage\S3SongAudioStorage` (en test : `InMemorySongAudioStorage`) |
-| `Jukebox\Port\SongAudioReaderInterface` | `Adapter\Jukebox\Storage\GetId3SongAudioReader` |
-| `Jukebox\Port\SongAudioUrlResolverInterface` | `Adapter\Jukebox\Storage\SongAudioUrlResolver` |
+| `Jukebox\Port\SongAudioStorageInterface` | `Adapter\Storage\Jukebox\S3SongAudioStorage` (en test : `InMemorySongAudioStorage`) |
+| `Jukebox\Port\SongAudioReaderInterface` | `Adapter\Storage\Jukebox\GetId3SongAudioReader` |
+| `Jukebox\Port\SongAudioUrlResolverInterface` | `Adapter\Storage\Jukebox\SongAudioUrlResolver` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `Partner\Port\PartnerRepositoryInterface` | `Persistence\Doctrine\Partner\DoctrinePartnerRepository` |
-| `Partner\Port\PartnerImageStorageInterface` | `Adapter\Partner\Storage\S3PartnerImageStorage` (en test : `InMemoryPartnerImageStorage`) |
-| `Partner\Port\PartnerImageValidatorInterface` | `Adapter\Partner\Storage\NativePartnerImageValidator` |
-| `Partner\Port\PartnerImageUrlResolverInterface` | `Adapter\Partner\Storage\PartnerImageUrlResolver` |
+| `Partner\Port\PartnerImageStorageInterface` | `Adapter\Storage\Partner\S3PartnerImageStorage` (en test : `InMemoryPartnerImageStorage`) |
+| `Partner\Port\PartnerImageValidatorInterface` | `Adapter\Storage\Partner\NativePartnerImageValidator` |
+| `Partner\Port\PartnerImageUrlResolverInterface` | `Adapter\Storage\Partner\PartnerImageUrlResolver` |
 | `Portfolio\Port\SiteRepositoryInterface` | `Persistence\Doctrine\Portfolio\DoctrineSiteRepository` |
-| `Portfolio\Port\SiteImageStorageInterface` | `Adapter\Portfolio\Storage\S3SiteImageStorage` (en test : `InMemorySiteImageStorage`) |
-| `Portfolio\Port\SiteImageValidatorInterface` | `Adapter\Portfolio\Storage\NativeSiteImageValidator` |
-| `Portfolio\Port\SiteImageUrlResolverInterface` | `Adapter\Portfolio\Storage\SiteImageUrlResolver` |
+| `Portfolio\Port\SiteImageStorageInterface` | `Adapter\Storage\Portfolio\S3SiteImageStorage` (en test : `InMemorySiteImageStorage`) |
+| `Portfolio\Port\SiteImageValidatorInterface` | `Adapter\Storage\Portfolio\NativeSiteImageValidator` |
+| `Portfolio\Port\SiteImageUrlResolverInterface` | `Adapter\Storage\Portfolio\SiteImageUrlResolver` |
 | `Survey\Port\QuestionRepositoryInterface` | `Persistence\Doctrine\Survey\DoctrineQuestionRepository` |
 
 `Shared\Port\FileInterface` n'a pas d'implémentation ici : c'est la forme du fichier téléversé, que

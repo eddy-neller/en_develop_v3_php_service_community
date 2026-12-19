@@ -21,7 +21,7 @@ use App\Presentation\Jukebox\State\Song\SongGetProvider;
 use App\Presentation\Jukebox\State\Song\SongListenProcessor;
 use App\Presentation\Jukebox\State\Song\SongPatchProcessor;
 use App\Presentation\Jukebox\State\Song\SongUploadProcessor;
-use App\Presentation\RouteRequirements;
+use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
