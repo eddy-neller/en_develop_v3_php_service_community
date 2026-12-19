@@ -16,7 +16,7 @@ La couche Domain contient, par module :
 
 ```text
 src/Domain/
-├── <Contexte>/      # ex. Guestbook, premier contexte migré ; puis Portfolio, Member, Forum…
+├── <Module>/      # ex. Guestbook, premier module migré ; puis Portfolio, Member, Forum…
 │   ├── Model/
 │   ├── ValueObject/
 │   ├── Event/
@@ -82,9 +82,9 @@ src/Domain/
   redélivrance rejouerait la réaction.
 - `aggregateId()` retourne l'identifiant de l'agrégat sujet (`$this->signatureId->toString()`) :
   c'est ce qui rend les journaux corrélables. **Jamais** une donnée personnelle (ni pseudo, ni e-mail).
-- Les événements d'un contexte implémentent un marqueur `<Contexte>DomainEventInterface` (qui étend
+- Les événements d'un module implémentent un marqueur `<Module>DomainEventInterface` (qui étend
   `DomainEventInterface`) : un consommateur — dont `DomainEventCacheTags` — réagit ainsi à tout fait du
-  contexte sans énumérer les classes. Modèle : `UserDomainEventInterface` (identity),
+  module sans énumérer les classes. Modèle : `UserDomainEventInterface` (identity),
   `CatalogDomainEventInterface` (shop).
 - L'Aggregate Root enregistre les events (`recordEvent()` de `DomainEventTrait`) et les expose (`releaseEvents()`).
 - Un événement transporte des Value Objects, **jamais de secret** (token brut, mot de passe) : il est persisté
@@ -101,9 +101,9 @@ src/Domain/
 **Deux axes orthogonaux, à respecter tous les deux :**
 
 - **Axe module** (héritage de classe) : chaque exception hérite de la base de son module —
-  chaque contexte apporte la sienne (`GuestbookDomainException`, …), sous
+  chaque module apporte la sienne (`GuestbookDomainException`, …), sous
   `SharedKernel\Exception\DomainException`. Sert au regroupement par
-  contexte (throws génériques,
+  module (throws génériques,
   `expectException(<Module>DomainException::class)` des tests) et constitue le **fallback 400**.
 - **Axe sémantique** (interface marqueur de `SharedKernel\Exception`, matchée par `is_a()`) : la feuille `implements`
   la catégorie qui décrit *ce qui s'est passé*, indépendamment du module :
@@ -158,8 +158,8 @@ private function touch(\DateTimeImmutable $now): void
 
 - Tests unitaires purs : pas de kernel Symfony, pas de DB, pas de services framework.
 - Pattern : créer VOs/Agrégats → appeler méthodes métier → vérifier état, events, exceptions.
-- Suites : `domain.shared`, puis une `domain.<contexte>` par module (cf. `AGENTS.md` racine).
-- Arborescence des tests : on **inverse** catégorie et contexte par rapport à `src/`
+- Suites : `domain.shared`, puis une `domain.<module>` par module (cf. `AGENTS.md` racine).
+- Arborescence des tests : on **inverse** catégorie et module par rapport à `src/`
   (`src/<Module>/ValueObject/<Vo>.php` → `tests/Unit/ValueObject/<Module>/<Vo>Test.php`).
 - Namespace des tests : `App\Domain\<Module>\Tests\Unit\...`, classe `final`, héritage direct de
   `PHPUnit\Framework\TestCase`.
@@ -174,7 +174,7 @@ private function touch(\DateTimeImmutable $now): void
 
 La présence d'un test par Entité/Agrégat (`Model/`) et par Value Object (`ValueObject/`) est
 **vérifiée automatiquement**, pas seulement recommandée : `DomainTestCoverageTest`
-(suite `domain.shared`) scanne tous les contextes et casse le build dès qu'un `Model`/`VO` est
+(suite `domain.shared`) scanne tous les modules et casse le build dès qu'un `Model`/`VO` est
 livré sans test. Pendant de `HandlerConventionTest` côté Application.
 
 - Tout nouveau `Model`/`VO` doit donc être accompagné de son test, sinon `domain.shared` échoue.
@@ -279,7 +279,7 @@ adaptés au comportement public :
 
 ### Vérification avant livraison
 
-- Modification dans `src/Domain/<Contexte>` : lancer `make unit-suite s=domain.<contexte>`.
+- Modification dans `src/Domain/<Module>` : lancer `make unit-suite s=domain.<module>`.
 - Modification dans `src/Domain/SharedKernel` ou ajout d'un `Model`/`ValueObject` : lancer
   `make unit-suite s=domain.shared`.
 - Pour tout ajout de `Model` ou `ValueObject`, lancer aussi `domain.shared` afin de vérifier

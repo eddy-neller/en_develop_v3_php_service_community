@@ -1,8 +1,8 @@
 # CQRS synchrone avec Symfony Messenger
 
 > **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le contexte User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier contexte migré
+> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
+> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
 > (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
 
 ## Architecture

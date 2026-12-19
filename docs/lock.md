@@ -1,8 +1,8 @@
 # Verrous (Symfony Lock)
 
 > **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le contexte User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier contexte migré
+> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
+> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
 > (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
 
 Les verrous vivent dans le **Redis du service, base 1**. Jamais dans `flock`, sauf en test.
@@ -176,6 +176,6 @@ wait
 
 - Jamais `flock` (ni aucun store local) hors de `when@test`.
 - Redis du service uniquement, base 1 — jamais celui de `service_shop`.
-- Tout nouveau verrou porte un **TTL**, et une clé préfixée par son contexte (`user.…`).
+- Tout nouveau verrou porte un **TTL**, et une clé préfixée par son module (`user.…`).
 - Une vérification d'exclusion se fait **entre deux conteneurs**, jamais entre deux processus d'un
   même conteneur.

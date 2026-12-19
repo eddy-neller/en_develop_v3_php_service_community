@@ -48,7 +48,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | Étape | Module(s) | Ce qu'il introduit |
 |---|---|---|
 | 0 | squelette (fait) | stack, CQRS, outbox, validation JWT, `/health` |
-| 1 | Guestbook (fait) | premier contexte, première route Kong `/api/community` |
+| 1 | Guestbook (fait) | premier module, première route Kong `/api/community` |
 | 2 | Portfolio (fait) | traductions (JSONB par langue), images dans un bucket S3 du service, compteur de clics sous quota Kong |
 | 3 | Member (fait) | consommation des faits d'identity : file SQS, inbox, réseau `bus` ; le pseudo dans le contrat ; le profil public (`/members/{userAccountId}`, `/members/me`) et la userbar (bucket S3, sous `userbar/`) |
 | 4 | Partner (fait), Survey (fait) | Partner : auteur = `userAccountId`, effacé quand le compte est supprimé ; un contenu en attente, visible de son seul auteur. Survey : aucun auteur, l'administrateur seul écrit ; vote anonyme sous quota Kong, réponses figées dès le premier vote, lectures sans cache |
@@ -319,8 +319,8 @@ correspondances suivantes ne s'en déduisent pas :
 - schéma de la base (migrations) → `infra.persist`, qui couvre l'inbox `processed_event`, **et**
   `infra.symfony.messenger.event`, qui écrit dans l'outbox.
 
-Chaque module ajoute ses suites (`domain.<contexte>`, `appli.<contexte>`,
-`pres.state.<contexte>`, `api.<contexte>`) dans `phpunit.dist.xml` **et** dans ce tableau.
+Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
+`pres.state.<module>`, `api.<module>`) dans `phpunit.dist.xml` **et** dans ce tableau.
 
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|

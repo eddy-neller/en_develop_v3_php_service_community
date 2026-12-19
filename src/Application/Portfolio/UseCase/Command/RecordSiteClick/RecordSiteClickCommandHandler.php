@@ -17,7 +17,7 @@ use App\Domain\Portfolio\ValueObject\SiteId;
  * Un clic d'un visiteur sur le lien d'un site publié.
  *
  * L'agrégat enregistre le fait (`Site::recordClick()`), publié dans l'outbox comme tout fait du
- * contexte : le `CacheInvalidationMiddleware` purge alors la fiche et les listes, et le nouveau
+ * module : le `CacheInvalidationMiddleware` purge alors la fiche et les listes, et le nouveau
  * compte se voit dès la relecture. Le compteur, lui, reste écrit par un `UPDATE … + 1` atomique et
  * non par `save()` : deux clics simultanés en comptent bien deux. Si cette requête ne touche aucune
  * ligne, le site a été dépublié entre la lecture et l'écriture : la transaction s'annule, et le

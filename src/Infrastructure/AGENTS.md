@@ -63,7 +63,7 @@
 `Shared\Port\FileInterface` n'a pas d'implémentation ici : c'est la forme du fichier téléversé, que
 la Presentation fournit (`Shared\Adapter\SymfonyFileAdapter`).
 
-Chaque module ajoute ici les siens (`<Contexte>RepositoryInterface` → `Doctrine<Contexte>Repository`, …).
+Chaque module ajoute ici les siens (`<Module>RepositoryInterface` → `Doctrine<Module>Repository`, …).
 
 > **Règle** : interface dans `src/Application/…/Port`, implémentation + dépendances framework dans `src/Infrastructure/...`, **binding dans `config/services.yaml`**.
 
@@ -99,8 +99,8 @@ ni colonne.
 
 **Sauf quand l'implémentation connaît le schéma** : elle part alors dans `Persistence/`, et le
 contrat reste auprès de ses consommateurs. C'est le cas des repositories —
-`<Contexte>RepositoryInterface` dans `Application/<Contexte>/Port/`, `Doctrine<Contexte>Repository`
-dans `Persistence/Doctrine/<Contexte>/` — et c'est pour la même raison que `ProcessedEventLedgerInterface` reste dans
+`<Module>RepositoryInterface` dans `Application/<Module>/Port/`, `Doctrine<Module>Repository`
+dans `Persistence/Doctrine/<Module>/` — et c'est pour la même raison que `ProcessedEventLedgerInterface` reste dans
 `Symfony/Messenger/Event/`. La mettre auprès de son adaptateur donnerait aux handlers un
 `use App\Infrastructure\Persistence\Doctrine\Inbox\ProcessedEventLedgerInterface` : la flèche de
 dépendance s'inverserait, le nom laisserait croire que Doctrine fait partie du contrat, et un second
@@ -206,7 +206,7 @@ Rien ne se pose à plat dans `Event/`.
 
 `Symfony/Messenger/Event/Integration/` porte ce que `service_identity` publie sur le bus — un
 message par type du contrat, leur sérialiseur, et les handlers qui les traduisent en commandes du
-contexte Member. Rien de tout cela n'appartient au Domain : ce sont des faits **de l'émetteur**, dans
+module Member. Rien de tout cela n'appartient au Domain : ce sont des faits **de l'émetteur**, dans
 son vocabulaire, et **aucune classe n'est partagée entre les deux services**. Repris de service_shop,
 qui a payé chacun de ces pièges ; le détail est dans [`docs/integration_events.md`](../../docs/integration_events.md).
 
@@ -217,7 +217,7 @@ ajoute son dossier sans toucher aux autres :
 Event/Integration/Identity/
 ├── UserIntegrationEventSerializer.php   la frontière : JSON du contrat → message
 ├── Message/    le contrat, une classe par type
-├── Handler/    traduit un fait en Command du contexte (`ProvisionMemberOnUserCreatedHandler`…)
+├── Handler/    traduit un fait en Command du module (`ProvisionMemberOnUserCreatedHandler`…)
 └── Fallback/   ce qui ne se traduit pas : type inconnu acquitté, corps invalide conservé
 ```
 
@@ -249,7 +249,7 @@ Règles, dont trois dont l'oubli ne lève rien :
 ## Mapping Domain ↔ Persistence
 
 - Entités Doctrine **≠** entités Domain.
-- Les entités Doctrine vivent dans `src/Infrastructure/Persistence/Doctrine/<Contexte>/...`, à côté de
+- Les entités Doctrine vivent dans `src/Infrastructure/Persistence/Doctrine/<Module>/...`, à côté de
   leurs repositories et mappers, et leur nom se termine obligatoirement par `Entity`
   (`UserEntity`, `ProductEntity`, etc.).
 - Elles sont exclues de l'autowiring et de l'autoconfiguration par le glob
@@ -433,7 +433,7 @@ services:
 
 ## Fixtures
 
-Un seul jeu, `dev`, sous `Symfony/DataFixtures/dev/<Contexte>/` (livre d'or : 70 signatures). C'est la
+Un seul jeu, `dev`, sous `Symfony/DataFixtures/dev/<Module>/` (livre d'or : 70 signatures). C'est la
 seule source de données du service : rien n'est repris de la base de l'ancienne API.
 
 - `make fixtures` **purge la base dev**, puis vide le cache des queries (`cache.tag`) : une fixture
@@ -446,7 +446,7 @@ seule source de données du service : rien n'est repris de la base de l'ancienne
   et doit donc respecter elle-même les bornes du Domain (en citant leurs constantes, ex.
   `SignatureAuthor::MAX_LENGTH`).
 - **Il n'existe pas de fixtures `test`**, comme dans le shop : chaque test API pose son propre jeu par
-  un seeder (`tests/Presentation/Api/<Contexte>/<Ressource>TestDataSeeder.php`) qui passe par les
+  un seeder (`tests/Presentation/Api/<Module>/<Ressource>TestDataSeeder.php`) qui passe par les
   repositories, et DAMA l'annule à la fin du test. Pas de `doctrine:fixtures:load -e test` à jouer.
 - Ajouter des fixtures `dev` uniquement si elles servent un parcours métier réaliste ou l'UX de développement ; ne pas préremplir un état qui doit naturellement démarrer vide (ex. panier utilisateur).
 - Les fixtures d'une feature déclarent leurs dépendances via `DependentFixtureInterface` et réutilisent les références des fixtures amont (`CustomerFixtures`, `ProductFixtures`, etc.) au lieu de requêter une donnée arbitraire.

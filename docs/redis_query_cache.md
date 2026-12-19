@@ -1,8 +1,8 @@
 # Cache Redis des Queries
 
 > **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le contexte User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier contexte migré
+> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
+> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
 > (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
 
 Ce document décrit le cache applicatif (Redis, tag-aware) posé sur certaines Queries CQRS : ici on
@@ -39,7 +39,7 @@ jukebox.
 **Un clic sur un partenaire ou sur un site est un fait métier** (`PartnerClickedEvent`,
 `SiteClickedEvent`) : l'agrégat l'enregistre, le handler le publie dans la transaction de
 l'incrément, et `DomainEventCacheTags` purge le tag `partners` ou `portfolio-sites` comme pour tout
-fait du contexte. Le nouveau `nbClic` se voit donc dès la relecture, sur la fiche et dans les
+fait du module. Le nouveau `nbClic` se voit donc dès la relecture, sur la fiche et dans les
 listes. Le compteur reste écrit par un `UPDATE … + 1`
 atomique, jamais par `save()`.
 
@@ -115,7 +115,7 @@ Seules 2 Queries implémentent `CacheableQueryInterface` — **ce n'est pas limi
 Toutes les autres Queries implémentent seulement `QueryInterface` : elles passent le middleware sans
 jamais toucher Redis.
 
-`DisplayListProductQuery` et `DisplayListCategoryQuery` figuraient ici jusqu'au retrait du contexte
+`DisplayListProductQuery` et `DisplayListCategoryQuery` figuraient ici jusqu'au retrait du module
 `Shop` ; elles vivent désormais dans `service_shop`.
 
 Pour la Query de liste, la clé est un hash SHA-256 du payload normalisé (`page`, `itemsPerPage`,
@@ -143,7 +143,7 @@ propre modification.
 passe erronées…), ce qui purge à la fois la liste utilisateurs et l'item concerné.
 
 C'est aujourd'hui le seul domaine caché, donc le seul à invalider : le trou qui existait ici — des
-listes catalogue cachées 1h que **rien** ne purgeait — est parti avec le contexte `Shop`. Il y a été
+listes catalogue cachées 1h que **rien** ne purgeait — est parti avec le module `Shop`. Il y a été
 refermé, `service_shop` invalidant par tags depuis ses Domain Events.
 
 La règle à retenir pour la suite : **une Query ne devient `CacheableQueryInterface` qu'avec son

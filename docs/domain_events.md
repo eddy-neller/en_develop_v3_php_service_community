@@ -1,8 +1,8 @@
 # Domain Events
 
 > **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le contexte User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier contexte migré
+> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
+> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
 > (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
 
 Cette API publie ses Domain Events dans un **outbox transactionnel** porté par Doctrine, et
@@ -110,7 +110,7 @@ final readonly class UserRegisteredEvent implements UserDomainEventInterface
 }
 ```
 
-Les 13 événements du contexte User implémentent `UserDomainEventInterface`, qui étend
+Les 13 événements du module User implémentent `UserDomainEventInterface`, qui étend
 `DomainEventInterface` en rendant contractuel l'accès au `UserId`. Un consommateur qui doit
 réagir à *tout* fait touchant un compte — l'invalidation de cache, par exemple — se type dessus
 au lieu d'énumérer les classes une par une.
@@ -140,7 +140,7 @@ portfolio (`SiteClickedEvent`, `community.portfolio.site.clicked`), comme une vu
 galerie (`ImageViewedEvent`, `community.gallery.image.viewed`) ou une écoute d'un morceau du
 jukebox (`SongListenedEvent`, `community.jukebox.song.listened`), est enregistré par son agrégat
 comme tout autre fait : publié dans la transaction de l'incrément, il est journalisé par le worker
-et purge le cache de queries de son contexte. Le compteur lui-même reste écrit par un
+et purge le cache de queries de son module. Le compteur lui-même reste écrit par un
 `UPDATE … + 1` atomique, pour que deux clics simultanés en comptent bien deux. L'événement ne porte
 rien sur le visiteur. Une ligne d'outbox par clic, vue ou écoute est le prix accepté ; le quota Kong
 par IP de chaque route en borne le nombre.
@@ -404,7 +404,7 @@ Trois régimes, selon la nature de l'effet :
 | **Journalisation** | `LogDomainEventHandler` | aucun ledger | idempotent par nature |
 
 **Le premier régime n'a plus d'usager, et c'est récent.** Les deux handlers de provisionnement
-l'occupaient tant que le contexte `Shop` vivait ici : leur effet était une écriture locale, donc
+l'occupaient tant que le module `Shop` vivait ici : leur effet était une écriture locale, donc
 `markProcessed()` partageait sa transaction. Depuis le jalon 3, `Shop` vit dans `service_shop`, et ce
 service ne fait plus que **publier un fait** — un appel réseau, qu'aucune transaction ne couvre. La
 garantie tombe à l'au-moins-une-fois, et **la déduplication devient l'affaire du consommateur**, qui
@@ -653,7 +653,7 @@ C'est **exhaustif sans être redondant** : les 13 publieurs sont tous des comman
 tous traversent ce middleware. Un handler d'invalidation branché en plus sur l'outbox n'attraperait
 rien de mieux, et laisserait croire que cette purge tolère un délai — ce qui est précisément le bug.
 
-Corollaire pour un contexte ajouté ici : ses queries cachées ne seront invalidées que s'il
+Corollaire pour un module ajouté ici : ses queries cachées ne seront invalidées que s'il
 déclare ses tags dans `DomainEventCacheTags`. Sans quoi elles dépendront de leur seul TTL, sans que
 rien ne le signale.
 
@@ -704,7 +704,7 @@ transaction avant le commit, elle disparaît au rollback, et le message stocké 
 
 1. Créer la classe dans `src/Domain/<Context>/Event/<Catégorie>/`, `final readonly`, avec
    `DomainEventIdentityTrait` et `$this->eventId = self::generateEventId();` au constructeur.
-   Implémenter `aggregateId()`, `occurredOn()` et `eventName()`. Pour le contexte User,
+   Implémenter `aggregateId()`, `occurredOn()` et `eventName()`. Pour le module User,
    implémenter `UserDomainEventInterface` plutôt que `DomainEventInterface` — sinon l'invalidation
    de cache ne se déclenchera pas.
 2. L'enregistrer depuis l'agrégat via `recordEvent()`, dans la méthode métier concernée.
@@ -760,5 +760,5 @@ Un outbox qui grossit sans se vider signifie que le worker est arrêté — c'es
   n'en dépend, mais un futur enchaînement causal devrait l'expliciter plutôt que de compter sur
   l'ordre d'insertion.
 - **Doublon d'e-mail possible** en cas de crash entre l'envoi et le marquage (§5).
-- **`DomainEventCacheTags` ne connaît que les événements `user.*`.** Un contexte ajouté ici
+- **`DomainEventCacheTags` ne connaît que les événements `user.*`.** Un module ajouté ici
   devrait y déclarer ses tags, sans quoi ses queries cachées ne dépendraient que de leur TTL (§6).

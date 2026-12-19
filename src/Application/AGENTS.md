@@ -29,11 +29,11 @@ Un Port représente une dépendance externe ou technique que l'Application doit 
 **Shared Ports** (`Application/Shared/Port/`) :
 - `ClockInterface` (temps `now()`), `TransactionalInterface` (exécution atomique),
   `DomainEventBusInterface` (publication des Domain Events).
-- À reprendre de service_identity quand un contexte en aura besoin, pas avant : `ConfigInterface`
+- À reprendre de service_identity quand un module en aura besoin, pas avant : `ConfigInterface`
   (configuration), `FileInterface` (fichier — pas d'`UploadedFile` Symfony).
 
-**Ports métier** (`Application/<Contexte>/Port/`) :
-- `<Contexte>RepositoryInterface` (ex. `SignatureRepositoryInterface`), et tout ce que le contexte doit abstraire.
+**Ports métier** (`Application/<Module>/Port/`) :
+- `<Module>RepositoryInterface` (ex. `SignatureRepositoryInterface`), et tout ce que le module doit abstraire.
 
 > **Règle** : toute dépendance externe (DB, HTTP client, FS, queue…) → un Port dans `src/Application/.../Port`, implémenté dans `src/Infrastructure/...` (cf. `src/Infrastructure/AGENTS.md`). Les services applicatifs purs internes restent des classes concrètes injectées directement.
 
@@ -75,7 +75,7 @@ Un Port représente une dépendance externe ou technique que l'Application doit 
 ## Command Handlers
 
 - Orchestrent l'écriture : charger des agrégats via repos, appeler les méthodes métier Domain, persister / publier les events via les Ports.
-- Utilisent **uniquement** : Domain + Ports (`<Contexte>RepositoryInterface`, `ClockInterface`, `TransactionalInterface`, …) + services applicatifs purs internes injectés directement.
+- Utilisent **uniquement** : Domain + Ports (`<Module>RepositoryInterface`, `ClockInterface`, `TransactionalInterface`, …) + services applicatifs purs internes injectés directement.
 - Renvoient : DTOs d'output / read models, ou `void` — **jamais** d'entités Doctrine ni d'objets framework.
 
 ### Transactions — performance et cohérence
@@ -88,7 +88,7 @@ Les commandes d'écriture utilisent `TransactionalInterface`, avec des transacti
   transaction ne pose aucun verrou. Deux requêtes qui décident sur le même état (un compteur, un
   statut) l'écrivent chacune depuis le même point de départ, et l'une des deux mises à jour se perd.
   Quand des requêtes concurrentes modifient réellement l'agrégat, le relire par
-  `<Contexte>RepositoryInterface::findByIdForUpdate()`, qui verrouille la ligne et rafraîchit l'entité
+  `<Module>RepositoryInterface::findByIdForUpdate()`, qui verrouille la ligne et rafraîchit l'entité
   déjà chargée. Modèle : `LoginCommandHandler` de service_identity, qui garde le hachage du mot de
   passe hors verrou.
 - **Hors transaction** : les lectures réellement indépendantes de l'écriture (par exemple un use case de lecture) et tout I/O externe ou potentiellement long (HTTP, stockage de fichier, queue). Ces effets doivent être coordonnés par un mécanisme adapté, pas maintenus sous verrou DB.
@@ -146,15 +146,15 @@ Calculs de montants/totaux, conversions d'unités monétaires (euros↔cents), a
 
 ## Testabilité Application
 
-- Chaque handler dépend d'interfaces (Ports) → testable avec des mocks (`<Contexte>RepositoryInterface`, `ClockInterface`, …), sans kernel.
+- Chaque handler dépend d'interfaces (Ports) → testable avec des mocks (`<Module>RepositoryInterface`, `ClockInterface`, …), sans kernel.
 - **Aucun** attribut/annotation framework dans Application (`#[AsMessageHandler]`, `#[AutowireIterator]`, …) → wiring uniquement dans Infrastructure.
-- **Test obligatoire par use case** : chaque `*Command`/`*Query` doit avoir sa classe `*Test` (ex. `AddToCartCommand` → `AddToCartTest`), dans `tests/Application/Unit/<Contexte>/UseCase/Command|Query[/<sous-domaine>]/`. Vérifié **automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler livré sans test fait échouer GrumPHP (pre-commit) et la CI — ce n'est pas qu'une recommandation.
-- Suites : `appli.shared`, puis une `appli.<contexte>` par module (cf. `AGENTS.md` racine).
+- **Test obligatoire par use case** : chaque `*Command`/`*Query` doit avoir sa classe `*Test` (ex. `AddToCartCommand` → `AddToCartTest`), dans `tests/Application/Unit/<Module>/UseCase/Command|Query[/<sous-domaine>]/`. Vérifié **automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler livré sans test fait échouer GrumPHP (pre-commit) et la CI — ce n'est pas qu'une recommandation.
+- Suites : `appli.shared`, puis une `appli.<module>` par module (cf. `AGENTS.md` racine).
 
 ### Conventions de tests unitaires
 
 - Les tests Application sont des tests unitaires PHPUnit purs : pas de kernel Symfony, pas de conteneur, pas de DB, pas d'implémentation Infrastructure.
-- Namespace attendu : `App\Tests\Application\Unit\<Contexte>\...`, miroir du namespace `App\Application\<Contexte>\...`.
+- Namespace attendu : `App\Tests\Application\Unit\<Module>\...`, miroir du namespace `App\Application\<Module>\...`.
 - Nom de classe : retirer le dossier de use case et remplacer le suffixe `Command` / `Query` par `Test`.
   - `App\Application\Guestbook\UseCase\Command\PostSignature\PostSignatureCommand`
   - → `App\Tests\Application\Unit\Guestbook\UseCase\Command\PostSignatureTest`
@@ -196,5 +196,5 @@ $this->transactional->expects($this->once())
 - [ ] **Aucune logique métier** : calculs de montants/totaux, conversions d'unités, arithmétique prix/quantités et décisions métier délégués au Domain (VOs/agrégats).
 - [ ] Aucun attribut framework dans Application.
 - [ ] Les tests mockent les Ports et tournent sans kernel.
-- [ ] Chaque use case a une classe `*Test` (ex. `AddToCartCommand` → `AddToCartTest`), dans `tests/Application/Unit/<Contexte>/UseCase/Command|Query[/<sous-domaine>]/`. **Vérifié automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler sans test fait échouer GrumPHP et la CI.
+- [ ] Chaque use case a une classe `*Test` (ex. `AddToCartCommand` → `AddToCartTest`), dans `tests/Application/Unit/<Module>/UseCase/Command|Query[/<sous-domaine>]/`. **Vérifié automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler sans test fait échouer GrumPHP et la CI.
 - [ ] Les tests couvrent le chemin nominal, les erreurs attendues, les interactions positives/négatives avec les Ports et les métadonnées de cache des queries concernées.

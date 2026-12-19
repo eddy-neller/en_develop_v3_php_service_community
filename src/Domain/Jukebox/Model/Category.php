@@ -30,7 +30,7 @@ use LogicException;
  * persistance le tient à jour à chaque écriture de morceau, par incrément SQL, et ne le relit pas
  * dans une sauvegarde de la catégorie. Une correction de la catégorie ne peut donc jamais l'écraser.
  *
- * Même modèle que la catégorie de la galerie, recopié et non partagé : les deux contextes évoluent
+ * Même modèle que la catégorie de la galerie, recopié et non partagé : les deux modules évoluent
  * chacun de son côté. Seul l'algorithme d'arbre (`SharedKernel\Tree`) leur est commun.
  */
 final class Category

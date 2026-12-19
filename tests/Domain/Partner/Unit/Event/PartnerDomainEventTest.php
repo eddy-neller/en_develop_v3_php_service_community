@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Le contrat commun des événements du contexte Partner : chacun désigne le partenaire qui l'a émis, porte
+ * Le contrat commun des événements du module Partner : chacun désigne le partenaire qui l'a émis, porte
  * l'instant du fait et garde son nom — l'outbox et les tags de cache s'appuient dessus.
  *
  * Les événements sont construits dans le test, pas dans le fournisseur : PHPUnit ne mesure pas

@@ -39,7 +39,7 @@ final class DependencyRule
     private const string INTEGRATION_HANDLERS = 'App\Infrastructure\Symfony\Messenger\Event\Integration\Identity\Handler';
 
     /**
-     * Le Domain ne connaît que lui-même : PHP natif, son contexte et le SharedKernel.
+     * Le Domain ne connaît que lui-même : PHP natif, son module et le SharedKernel.
      */
     public function testDomainDependsOnNothingButItself(): Rule
     {

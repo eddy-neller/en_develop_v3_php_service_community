@@ -50,7 +50,7 @@ HTTP Request → Provider → Query → QueryBus → Handler → Read model → 
 
 ```text
 src/Presentation/
-├── <Contexte>/        # ex. Guestbook, premier contexte migré
+├── <Module>/        # ex. Guestbook, premier module migré
 │   ├── ApiResource/   # Ressources API Platform : opérations et propriétés de la réponse
 │   ├── Dto/           # Entrées par sous-domaine : *Input (+ validation)
 │   ├── State/         # Processors / Providers (CQRS côté API)

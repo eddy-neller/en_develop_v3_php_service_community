@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Le contrat commun des événements du contexte Survey : chacun désigne la question qui l'a émis,
+ * Le contrat commun des événements du module Survey : chacun désigne la question qui l'a émis,
  * porte l'instant du fait et garde son nom — l'outbox s'appuie dessus.
  *
  * Les événements sont construits dans le test, pas dans le fournisseur : PHPUnit ne mesure pas

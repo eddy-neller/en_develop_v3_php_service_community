@@ -7,7 +7,7 @@ namespace App\Application\Survey\UseCase\Query\DisplayQuestion;
 use App\Application\Shared\CQRS\Query\QueryInterface;
 
 /**
- * **Pas de cache**, à la différence des autres contextes : la question porte les votes de ses
+ * **Pas de cache**, à la différence des autres modules : la question porte les votes de ses
  * réponses, qui sont ce qu'un sondage affiche. En cache, un votant ne verrait pas son vote pendant
  * le TTL ; et purger à chaque vote anonyme laisserait n'importe qui vider le cache. Le volume est
  * petit, la requête suffit.
