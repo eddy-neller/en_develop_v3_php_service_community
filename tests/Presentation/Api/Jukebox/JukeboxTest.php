@@ -84,8 +84,10 @@ final class JukeboxTest extends BaseTest
         self::assertSame([0, 1, 3], [$rock['level'], $rock['nbSong'], $rock['nbSongTotal']]);
         self::assertSame(['Metal'], array_column($rock['children'], 'title'));
         self::assertTrue($rock['hasChildren']);
+        self::assertSame(1, $rock['nbChildren']);
         self::assertSame([2, 2, 2], [$heavy['level'], $heavy['nbSong'], $heavy['nbSongTotal']]);
         self::assertFalse($heavy['hasChildren']);
+        self::assertSame(0, $heavy['nbChildren']);
         self::assertSame(['Rock', 'Metal'], array_column($heavy['ancestors'], 'title'));
         self::assertSame(JukeboxTestDataSeeder::METAL, $heavy['parentId']);
         self::assertArrayHasKey('updatedAt', $heavy);
@@ -113,6 +115,7 @@ final class JukeboxTest extends BaseTest
 
         self::assertSame($titles, array_column($list, 'title'));
         self::assertArrayHasKey('hasChildren', $list[0]);
+        self::assertArrayHasKey('nbChildren', $list[0]);
         self::assertArrayNotHasKey('ancestors', $list[0]);
         self::assertArrayNotHasKey('description', $list[0]);
     }
