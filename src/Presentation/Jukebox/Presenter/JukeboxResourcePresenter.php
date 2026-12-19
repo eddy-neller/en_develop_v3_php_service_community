@@ -37,6 +37,7 @@ final readonly class JukeboxResourcePresenter
         $resource->level = $category->level;
         $resource->nbSong = $category->songCount;
         $resource->nbSongTotal = $category->totalSongCount;
+        $resource->hasChildren = [] !== $category->children;
         $resource->ancestors = array_map($this->ref(...), $category->ancestors);
         $resource->children = array_map($this->ref(...), $category->children);
         $resource->createdAt = $category->createdAt;

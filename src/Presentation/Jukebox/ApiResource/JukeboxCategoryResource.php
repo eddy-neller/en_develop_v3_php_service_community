@@ -30,7 +30,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - le parent est un identifiant (`parentId`), plus une IRI ; `null` dans un PATCH la remonte à la
  *   racine ;
  * - `level` est calculé à la lecture (plus de nested set) ; `nbSongTotal` (morceaux de toute
- *   la branche), `ancestors` (le fil d'Ariane, de la racine au parent) et `children` sont nouveaux ;
+ *   la branche), `hasChildren` (de quoi déplier un menu sans lire la catégorie), `ancestors` (le fil
+ *   d'Ariane, de la racine au parent) et `children` sont nouveaux ;
  * - une catégorie qui contient encore des sous-catégories ou des morceaux ne se supprime pas (409),
  *   l'ancienne API supprimait toute la branche ; déplacer une catégorie sous l'une de ses
  *   descendantes est refusé (422) ;
@@ -156,6 +157,10 @@ final class JukeboxCategoryResource
     /** Morceaux de toute la branche, la catégorie comprise. */
     #[Groups(['jukebox_category:read'])]
     public int $nbSongTotal;
+
+    /** A au moins une sous-catégorie : un menu sait la déplier, la liste ne portant pas `children`. */
+    #[Groups(['jukebox_category:read'])]
+    public bool $hasChildren = false;
 
     /**
      * Le fil d'Ariane, de la racine au parent.
