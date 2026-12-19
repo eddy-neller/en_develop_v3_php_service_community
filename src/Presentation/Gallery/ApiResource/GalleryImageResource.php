@@ -219,7 +219,7 @@ final class GalleryImageResource
     public int $height;
 
     /** Poids du fichier, en octets. */
-    #[Groups(['gallery_image:item:read'])]
+    #[Groups(['gallery_image:read'])]
     public int $weight;
 
     #[Groups(['gallery_image:read'])]

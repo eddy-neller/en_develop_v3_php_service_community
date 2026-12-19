@@ -85,7 +85,9 @@ final class GalleryTest extends BaseTest
 
         self::assertSame([0, 1, 3], [$art['level'], $art['nbImage'], $art['nbImageTotal']]);
         self::assertSame(['Painting'], array_column($art['children'], 'title'));
+        self::assertTrue($art['hasChildren']);
         self::assertSame([2, 2, 2], [$oil['level'], $oil['nbImage'], $oil['nbImageTotal']]);
+        self::assertFalse($oil['hasChildren']);
         self::assertSame(['Art', 'Painting'], array_column($oil['ancestors'], 'title'));
         self::assertSame(GalleryTestDataSeeder::PAINTING, $oil['parentId']);
         self::assertArrayHasKey('updatedAt', $oil);
@@ -112,6 +114,7 @@ final class GalleryTest extends BaseTest
         $list = $this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => $query]);
 
         self::assertSame($titles, array_column($list, 'title'));
+        self::assertArrayHasKey('hasChildren', $list[0]);
         self::assertArrayNotHasKey('ancestors', $list[0]);
         self::assertArrayNotHasKey('description', $list[0]);
     }
@@ -233,7 +236,7 @@ final class GalleryTest extends BaseTest
         $list = $this->ok(Request::METHOD_GET, self::IMAGES, ['query' => ['order' => ['category.title' => 'asc']]]);
 
         self::assertSame([GalleryTestDataSeeder::ART, GalleryTestDataSeeder::OIL, GalleryTestDataSeeder::OIL], array_column($list, 'categoryId'));
-        self::assertArrayNotHasKey('weight', $list[0]);
+        self::assertSame(204800, $list[0]['weight'], 'a gallery card shows the file size');
     }
 
     public function testAnImageShowsItsAuthorToTheAdministratorOnly(): void

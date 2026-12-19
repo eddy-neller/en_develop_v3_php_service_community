@@ -36,6 +36,7 @@ final readonly class GalleryResourcePresenter
         $resource->level = $category->level;
         $resource->nbImage = $category->imageCount;
         $resource->nbImageTotal = $category->totalImageCount;
+        $resource->hasChildren = [] !== $category->children;
         $resource->ancestors = array_map($this->ref(...), $category->ancestors);
         $resource->children = array_map($this->ref(...), $category->children);
         $resource->createdAt = $category->createdAt;
