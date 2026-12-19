@@ -336,6 +336,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
 | `domain.jukebox` | `tests/Domain/Jukebox/Unit` | non |
 | `domain.member` | `tests/Domain/Member/Unit` | non |
+| `domain.news` | `tests/Domain/News/Unit` | non |
 | `domain.partner` | `tests/Domain/Partner/Unit` | non |
 | `domain.portfolio` | `tests/Domain/Portfolio/Unit` | non |
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |

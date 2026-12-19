@@ -55,6 +55,9 @@
         <testsuite name="domain.member">
             <directory>tests/Domain/Member/Unit</directory>
         </testsuite>
+        <testsuite name="domain.news">
+            <directory>tests/Domain/News/Unit</directory>
+        </testsuite>
         <testsuite name="domain.partner">
             <directory>tests/Domain/Partner/Unit</directory>
         </testsuite>
