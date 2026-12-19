@@ -45,4 +45,14 @@ final class InMemoryArticleImageStorage implements ArticleImageStorageInterface
     {
         return isset(self::$stored[$imageName]);
     }
+
+    /**
+     * Pour vérifier qu'un dépôt refusé après coup n'a rien laissé derrière lui.
+     *
+     * @return list<string>
+     */
+    public static function stored(): array
+    {
+        return array_keys(self::$stored);
+    }
 }

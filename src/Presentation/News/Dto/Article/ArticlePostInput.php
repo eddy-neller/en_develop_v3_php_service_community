@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Presentation\News\Dto\Article;
+
+use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ.
+ * Une traduction s'écrit `{"en": "…", "fr": "…"}` : l'anglais est obligatoire, le français non.
+ * L'auteur est celui qui écrit : rien à désigner.
+ */
+final class ArticlePostInput
+{
+    /** @var array<string, string> */
+    #[Groups(['news_article:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Collection(
+        fields: [
+            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 100)],
+            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 100)]),
+        ],
+        allowExtraFields: false,
+    )]
+    public array $title;
+
+    /** @var array<string, string> */
+    #[Groups(['news_article:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Collection(
+        fields: [
+            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 5000)],
+            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 5000)]),
+        ],
+        allowExtraFields: false,
+    )]
+    public array $content;
+}

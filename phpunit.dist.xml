@@ -126,6 +126,9 @@
 
         </testsuite>
 
+        <testsuite name="pres.state.news">
+            <directory>tests/Presentation/Unit/State/News</directory>
+        </testsuite>
         <testsuite name="pres.state.partner">
             <directory>tests/Presentation/Unit/State/Partner</directory>
         </testsuite>
@@ -150,6 +153,9 @@
         </testsuite>
         <testsuite name="api.member">
             <directory>tests/Presentation/Api/Member</directory>
+        </testsuite>
+        <testsuite name="api.news">
+            <directory>tests/Presentation/Api/News</directory>
         </testsuite>
         <testsuite name="api.partner">
             <directory>tests/Presentation/Api/Partner</directory>
