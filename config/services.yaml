@@ -25,7 +25,7 @@ services:
   # makes classes in src/ available to be used as services
   # this creates a service per class whose id is the fully-qualified class name
   #
-  # Chaque bounded context ajoute ici ses exclusions : read models, messages CQRS, ressources et
+  # Chaque module ajoute ici ses exclusions : read models, messages CQRS, ressources et
   # entrees API ne sont pas des services.
   App\:
     resource: "../src/"

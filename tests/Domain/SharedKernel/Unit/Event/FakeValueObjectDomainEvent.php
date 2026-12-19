@@ -12,7 +12,7 @@ use DateTimeImmutable;
 
 /**
  * Événement de test porteur de Value Objects : exerce leur passage par la sérialisation du
- * transport sans dépendre d'un bounded context.
+ * transport sans dépendre d'un module.
  */
 final readonly class FakeValueObjectDomainEvent implements DomainEventInterface
 {

@@ -23,7 +23,7 @@ use App\Domain\Survey\Event\SurveyDomainEventInterface;
  *
  * Le typage porte sur le marqueur de contexte (`<Contexte>DomainEventInterface`), jamais sur les
  * événements un à un : sans lui, l'oubli d'un événement ne se verrait qu'à la lecture périmée.
- * Chaque bounded context ajoute son bras au `match`.
+ * Chaque module ajoute son bras au `match`.
  */
 final readonly class DomainEventCacheTags
 {

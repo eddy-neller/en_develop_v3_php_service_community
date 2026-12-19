@@ -38,7 +38,7 @@ AWS, joint par l'egress normal.
 
 | Service | Rôle | Démarrage |
 |---|---|---|
-| `database` | PostgreSQL des bounded contexts communautaires | singleton avec volume `database_data` |
+| `database` | PostgreSQL du bounded context Community, tous modules confondus | singleton avec volume `database_data` |
 | `redis` | cache de queries et verrous, dédiés à ce service | singleton avec volume `redis_data` |
 | `app` | PHP-FPM, trafic HTTP | attend les deux dépendances saines |
 | `worker` | consommateurs de l'outbox `domain_events` et de la file SQS `user_events` | même image que `app`, attend les mêmes dépendances |

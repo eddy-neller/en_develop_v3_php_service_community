@@ -7,7 +7,7 @@
 
 ## Périmètre
 
-La couche Domain contient, par bounded context :
+La couche Domain contient, par module :
 
 - Entités / Agrégats (`Model/`),
 - Value Objects (`ValueObject/`),
@@ -75,7 +75,7 @@ src/Domain/
 
 - Représentent des faits métier **accomplis**, donc nommés au passé : `SignaturePosted`,
   `SignatureModerated`, `TopicLocked`, `MessageDeleted`, …
-- Vivent dans `src/Domain/<Context>/Event/` et implémentent `DomainEventInterface` du SharedKernel :
+- Vivent dans `src/Domain/<Module>/Event/` et implémentent `DomainEventInterface` du SharedKernel :
   `eventId()`, `aggregateId()`, `occurredOn()`, `eventName()`.
 - **Obligatoire** : utiliser `DomainEventIdentityTrait` et assigner `$this->eventId = self::generateEventId();`
   dans le constructeur. Cet identifiant est la clé de déduplication côté consommateur — sans lui, une
@@ -100,13 +100,13 @@ src/Domain/
 
 **Deux axes orthogonaux, à respecter tous les deux :**
 
-- **Axe bounded context** (héritage de classe) : chaque exception hérite de la base de son BC —
+- **Axe module** (héritage de classe) : chaque exception hérite de la base de son module —
   chaque contexte apporte la sienne (`GuestbookDomainException`, …), sous
   `SharedKernel\Exception\DomainException`. Sert au regroupement par
   contexte (throws génériques,
-  `expectException(<BC>DomainException::class)` des tests) et constitue le **fallback 400**.
+  `expectException(<Module>DomainException::class)` des tests) et constitue le **fallback 400**.
 - **Axe sémantique** (interface marqueur de `SharedKernel\Exception`, matchée par `is_a()`) : la feuille `implements`
-  la catégorie qui décrit *ce qui s'est passé*, indépendamment du BC :
+  la catégorie qui décrit *ce qui s'est passé*, indépendamment du module :
   - `InvalidArgumentInterface` → **422** (invariant violé, valeur refusée par un VO/agrégat),
   - `EntityNotFoundInterface` → **404** (agrégat/entité introuvable),
   - `ConflictInterface` → **409** (unicité violée, limite atteinte, ressource déjà existante).
@@ -158,10 +158,10 @@ private function touch(\DateTimeImmutable $now): void
 
 - Tests unitaires purs : pas de kernel Symfony, pas de DB, pas de services framework.
 - Pattern : créer VOs/Agrégats → appeler méthodes métier → vérifier état, events, exceptions.
-- Suites : `domain.shared`, puis une `domain.<contexte>` par bounded context (cf. `AGENTS.md` racine).
+- Suites : `domain.shared`, puis une `domain.<contexte>` par module (cf. `AGENTS.md` racine).
 - Arborescence des tests : on **inverse** catégorie et contexte par rapport à `src/`
-  (`src/<Context>/ValueObject/<Vo>.php` → `tests/Unit/ValueObject/<Context>/<Vo>Test.php`).
-- Namespace des tests : `App\Domain\<Context>\Tests\Unit\...`, classe `final`, héritage direct de
+  (`src/<Module>/ValueObject/<Vo>.php` → `tests/Unit/ValueObject/<Module>/<Vo>Test.php`).
+- Namespace des tests : `App\Domain\<Module>\Tests\Unit\...`, classe `final`, héritage direct de
   `PHPUnit\Framework\TestCase`.
 - Les tests Domain sont des tests de comportement métier : aucune vérification de mapping Doctrine,
   sérialisation API, container Symfony, bus, repository ou adapter.

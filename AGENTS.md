@@ -278,7 +278,7 @@ Ne jamais faire taire une violation par un `ignoreErrors` sans l'écrire comme �
 ### Structure des dossiers
 
 ```text
-src/Domain/         Cœur métier pur, par bounded context (Model/, ValueObject/, Event/, Exception/)
+src/Domain/         Cœur métier pur, par module (Model/, ValueObject/, Event/, Exception/)
 src/Application/    Cas d'usage & orchestration (UseCase/Command|Query, Port/, Shared/CQRS)
 src/Infrastructure/ Adapters & implémentations (Adapter/, Persistence/Doctrine/, ApiPlatform/, Symfony/)
 src/Presentation/   Interface HTTP/API (ApiResource/, Dto/, State/, Presenter/, Security/, Validator/)
@@ -319,7 +319,7 @@ correspondances suivantes ne s'en déduisent pas :
 - schéma de la base (migrations) → `infra.persist`, qui couvre l'inbox `processed_event`, **et**
   `infra.symfony.messenger.event`, qui écrit dans l'outbox.
 
-Chaque bounded context ajoute ses suites (`domain.<contexte>`, `appli.<contexte>`,
+Chaque module ajoute ses suites (`domain.<contexte>`, `appli.<contexte>`,
 `pres.state.<contexte>`, `api.<contexte>`) dans `phpunit.dist.xml` **et** dans ce tableau.
 
 | Suite | Répertoire | Touche Postgres |

@@ -63,7 +63,7 @@
 `Shared\Port\FileInterface` n'a pas d'implémentation ici : c'est la forme du fichier téléversé, que
 la Presentation fournit (`Shared\Adapter\SymfonyFileAdapter`).
 
-Chaque bounded context ajoute ici les siens (`<Contexte>RepositoryInterface` → `Doctrine<Contexte>Repository`, …).
+Chaque module ajoute ici les siens (`<Contexte>RepositoryInterface` → `Doctrine<Contexte>Repository`, …).
 
 > **Règle** : interface dans `src/Application/…/Port`, implémentation + dépendances framework dans `src/Infrastructure/...`, **binding dans `config/services.yaml`**.
 
