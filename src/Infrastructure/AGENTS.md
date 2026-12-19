@@ -50,6 +50,8 @@
 | `Jukebox\Port\SongAudioUrlResolverInterface` | `Adapter\Storage\Jukebox\SongAudioUrlResolver` |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
+| `News\Port\ArticleRepositoryInterface` | `Persistence\Doctrine\News\DoctrineArticleRepository` |
+| `News\Port\CommentRepositoryInterface` | `Persistence\Doctrine\News\DoctrineCommentRepository` |
 | `Partner\Port\PartnerRepositoryInterface` | `Persistence\Doctrine\Partner\DoctrinePartnerRepository` |
 | `Partner\Port\PartnerImageStorageInterface` | `Adapter\Storage\Partner\S3PartnerImageStorage` (en test : `InMemoryPartnerImageStorage`) |
 | `Partner\Port\PartnerImageValidatorInterface` | `Adapter\Storage\Partner\NativePartnerImageValidator` |
