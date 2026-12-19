@@ -68,13 +68,16 @@ UserIntegrationEventSerializer      contrat JSON ──▶ message + BusNameStam
       │
       ▼  command.bus
 Provision / Rename / DeleteMember   transactional : membre + Domain Events (outbox)
-ForgetPartnerOwner                  transactional : partenaires + Domain Events (outbox)
+Forget…Owner / Forget…Author        transactional : contenus du compte + Domain Events (outbox)
 ```
 
-`identity.user.deleted` a **deux handlers** : `DeleteMemberOnUserDeletedHandler` et
-`ForgetPartnerOwnerOnUserDeletedHandler`. L'inbox retient le couple (événement, handler) : si l'un
-échoue, Messenger rejoue le message, et celui qui avait réussi s'abstient. Un module qui garde un
-`userAccountId` ajoute le sien, sans toucher aux autres.
+`identity.user.deleted` a **un handler par module qui garde un `userAccountId`** :
+`DeleteMemberOnUserDeletedHandler`, `ForgetPartnerOwnerOnUserDeletedHandler`,
+`ForgetGalleryImageOwnerOnUserDeletedHandler`, `ForgetJukeboxSongOwnerOnUserDeletedHandler`,
+`ForgetNewsArticleAuthorOnUserDeletedHandler` et `ForgetNewsCommentAuthorOnUserDeletedHandler`.
+L'inbox retient le couple (événement, handler) : si l'un échoue, Messenger rejoue le message, et ceux
+qui avaient réussi s'abstiennent. Un module qui garde un `userAccountId` ajoute le sien, sans toucher
+aux autres.
 
 Le handler **traduit, il ne décide pas** : pas de lecture, pas de transaction. Le cas d'usage ouvre
 la sienne ; l'inbox est marquée **après**, hors d'elle. Une panne entre les deux fait rejouer la

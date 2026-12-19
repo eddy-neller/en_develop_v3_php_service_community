@@ -41,8 +41,8 @@ Les deux bus sont la porte d'entrée de l'Application :
 
 - la Presentation (processors et providers API Platform) y dépose une Command ou une Query ;
 - les handlers d'intégration (`ProvisionMemberOnUserCreatedHandler`,
-  `RenameMemberOnUserRenamedHandler`, `DeleteMemberOnUserDeletedHandler`,
-  `ForgetPartnerOwnerOnUserDeletedHandler`) y déposent la Command
+  `RenameMemberOnUserRenamedHandler`, `DeleteMemberOnUserDeletedHandler`, puis un
+  `Forget…OnUserDeletedHandler` par module qui garde un `userAccountId`) y déposent la Command
   qui traduit un fait de `service_identity`.
 
 Le contrat « voici ce que l'Application accepte » lui appartient donc. Messenger n'est qu'une

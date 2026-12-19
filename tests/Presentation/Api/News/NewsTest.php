@@ -6,6 +6,9 @@ namespace App\Tests\Presentation\Api\News;
 
 use App\Application\News\Port\ArticleRepositoryInterface;
 use App\Application\News\Port\CommentRepositoryInterface;
+use App\Application\News\UseCase\Command\ForgetArticleAuthor\ForgetArticleAuthorCommand;
+use App\Application\News\UseCase\Command\ForgetCommentAuthor\ForgetCommentAuthorCommand;
+use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Tests\Infrastructure\Double\Storage\InMemoryArticleImageStorage;
 use App\Tests\Presentation\Api\BaseTest;
@@ -448,6 +451,32 @@ final class NewsTest extends BaseTest
     public function testCommentFailures(string $method, string $url, array $options, ?string $username, int $code, ?string $message): void
     {
         $this->fails($method, $url, $code, $options, $username, $message);
+    }
+
+    // ------------------------------------------------------------------ compte supprimé
+
+    /**
+     * Ce que font les handlers de `identity.user.deleted` : les contenus restent, sans auteur, et
+     * l'ancien auteur n'a plus de droit dessus.
+     */
+    public function testADeletedAccountLeavesItsArticlesAndCommentsWithoutAuthor(): void
+    {
+        $commandBus = self::getContainer()->get(CommandBusInterface::class);
+        self::assertInstanceOf(CommandBusInterface::class, $commandBus);
+        $commandBus->dispatch(new ForgetArticleAuthorCommand($this->userIdOf('user_moder')));
+        $commandBus->dispatch(new ForgetCommentAuthorCommand($this->userIdOf('user_member')));
+
+        $article = $this->ok(Request::METHOD_GET, self::ANCHOR);
+        self::assertArrayNotHasKey('member', $article);
+        self::assertSame(2, $article['nbComment']);
+
+        $comments = $this->ok(Request::METHOD_GET, self::COMMENTS, ['query' => ['article' => NewsTestDataSeeder::ANCHOR_ID]]);
+        self::assertSame(['Great article!', 'Nice reading.'], array_column($comments, 'content'));
+        self::assertArrayNotHasKey('member', $comments[0]);
+        self::assertSame($this->userIdOf('user_member_1'), $comments[1]['member']['userAccountId'] ?? null);
+
+        $this->fails(Request::METHOD_GET, self::PENDING, Response::HTTP_NOT_FOUND, [], 'user_moder');
+        $this->fails(Request::METHOD_DELETE, self::MEMBER_COMMENT, Response::HTTP_FORBIDDEN, [], 'user_member');
     }
 
     // ------------------------------------------------------------------ outils
