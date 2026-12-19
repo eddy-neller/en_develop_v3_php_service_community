@@ -3,7 +3,7 @@
 > **En bref.** Une image téléversée part dans le **bucket S3 de ce service**, jamais sur le disque
 > d'un conteneur. Un seul bucket pour tous les modules, un préfixe de clé par module (`site/` pour
 > le portfolio, `userbar/` pour les membres, `partner/` pour les partenaires, `gallery/` pour la
-> galerie). Les morceaux du jukebox ont **leur propre bucket**, sous `jukebox/`. L'API rend une URL
+> galerie, `news/` pour les actualités). Les morceaux du jukebox ont **leur propre bucket**, sous `jukebox/`. L'API rend une URL
 > publique construite à partir d'une base configurable : en développement, un chemin que nginx
 > relaie vers un émulateur S3 ; en production, un CDN placé devant chaque bucket.
 
@@ -37,6 +37,12 @@ L'image d'un partenaire suit exactement le trajet du portfolio, avec les mêmes 
 (`POST /api/community/partners/{id}/image`, ROLE_ADMIN), sous `partner/`. L'ancienne API laissait tout
 membre remplacer l'image de n'importe quel partenaire : ce n'est pas repris.
 
+L'image d'un article d'actualité suit le même trajet, avec les mêmes bornes
+(`POST /api/community/news/articles/{id}/image`, ROLE_MODERATEUR), sous `news/`. Le droit se décide
+après le dépôt, dans la transaction : l'administrateur illustre tous les articles, un modérateur
+les siens seulement, et un refus (403) retire l'objet déposé pour rien. La suppression de l'article
+retire son image après le commit.
+
 Une image de la galerie est, elle, **son propre fichier** : `POST /api/community/gallery/images`
 (multipart, `imageFile` et `categoryId`, ROLE_MODERATEUR) dépose l'objet sous `gallery/` avant la
 transaction qui crée l'image, et le retire si elle échoue. PNG ou JPEG, 5 Mio, 2560x1920 au plus ;
@@ -52,9 +58,11 @@ déposé l'image.
 - **Un objet n'est jamais réécrit** : il porte `Cache-Control: public, max-age=31536000, immutable`.
 - **URL publique construite à l'affichage** : le read model ne porte que le nom de l'objet ; les
   presenters (`SiteResourcePresenter`, `MemberResourcePresenter`, `PartnerResourcePresenter`,
-  `GalleryResourcePresenter`) en tirent l'URL par `SiteImageUrlResolverInterface`,
-  `MemberUserbarUrlResolverInterface`, `PartnerImageUrlResolverInterface` ou
-  `GalleryImageUrlResolverInterface`. Une query mise en cache ne
+  `GalleryResourcePresenter`, `NewsResourcePresenter`) en tirent l'URL par
+  `SiteImageUrlResolverInterface`, `MemberUserbarUrlResolverInterface`,
+  `PartnerImageUrlResolverInterface`, `GalleryImageUrlResolverInterface` ou
+  `ArticleImageUrlResolverInterface`. La userbar de l'auteur d'un commentaire passe par le même
+  résolveur que celle du membre. Une query mise en cache ne
   garde ainsi aucune URL absolue, qui survivrait à un changement de `IMAGE_PUBLIC_URL`.
 - **Suppression après le commit** : un échec n'annule pas la commande déjà validée. Il laisse un
   objet orphelin, journalisé (`Unable to delete site image object.`). La suppression d'un site

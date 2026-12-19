@@ -43,6 +43,17 @@ fait du module. Le nouveau `nbClic` se voit donc dès la relecture, sur la fiche
 listes. Le compteur reste écrit par un `UPDATE … + 1`
 atomique, jamais par `save()`.
 
+**Les queries de News sont cacheables sous un seul tag `news`** (`DisplayArticleQuery`,
+`DisplayListArticleQuery`, `DisplayListCommentQuery`) : un commentaire écrit change le `nbComment` de
+son article dans toutes les listes. C'est aussi **le premier module purgé par les faits d'un autre** :
+il affiche sous chaque article et chaque commentaire le pseudo et le profil public de l'auteur, lus
+dans le module Member au moment de la query. Tout fait de Member purge donc, en plus de la fiche du
+membre, le tag `news` (`DomainEventCacheTags`) ; sans quoi un membre renommé garderait son ancien
+pseudo sous ses commentaires jusqu'à l'expiration du TTL. Le lecteur fait partie de la clé : un
+article en attente n'est visible que de son auteur et de l'administrateur. Un commentaire seul, ouvert
+pour être corrigé (`DisplayCommentQuery`), n'est pas mis en cache : la réponse dépend de qui la
+demande.
+
 **Les queries de Survey ne sont pas cacheables, exprès** (`DisplayQuestionQuery`,
 `DisplayListQuestionQuery`). Elles portent les votes, qui doivent se voir aussitôt. Or un vote est un
 `UPDATE … SET vote_count = vote_count + 1` direct, sans agrégat chargé ni événement de domaine, donc

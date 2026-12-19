@@ -20,8 +20,9 @@ Modules faits, sous `/api/community` (images et morceaux : [`docs/image_storage.
 | Survey (sondages) | `/survey/questions`, `/survey/answers` |
 | Gallery (galerie) | `/gallery/categories`, `/gallery/images` |
 | Jukebox | `/jukebox/categories`, `/jukebox/songs` |
+| News (actualités) | `/news/articles`, `/news/comments` |
 
-Prochains modules : News, Forum, Mailbox, puis Contact. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
+Prochains modules : Forum, Mailbox, puis Contact. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

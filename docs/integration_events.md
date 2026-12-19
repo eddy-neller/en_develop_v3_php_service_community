@@ -40,6 +40,29 @@ Il est **facultatif sur les créations** : c'est ce qui a permis à ce service d
 l'émetteur. Une création sans pseudo provisionne un membre sans pseudo, qu'un renommage ou une
 création plus récente complétera.
 
+### À traiter plus tard : l'avatar et les rôles de l'auteur d'un commentaire
+
+**Décidé le 2026-12-19, pas encore fait.** Sous un commentaire d'actualité, l'API en_develop_v2
+montrait l'avatar et les rôles de son auteur. `/api/community/news/comments` ne montre que ce que ce
+service sait : pseudo, citation, signature, userbar (`CommentResource`). L'avatar vit chez
+`service_identity` (`/uploads/images/user`), et les rôles ne voyagent que dans le jeton de celui qui
+appelle, jamais sur le bus.
+
+**La cible** : les faire voyager comme le pseudo. Un ajout au contrat, donc sans changer `version`,
+le consommateur livré d'abord (`back_php/AGENTS.md`, règle 1) :
+
+| Rive | Travail |
+|---|---|
+| ce service | `avatarName` et `roles` facultatifs dans `data`, copiés dans `Member` au fait le plus récent, comme le pseudo ; `NewsAuthor` les rend, le presenter construit l'URL de l'avatar sur la base publique d'identity |
+| identity | publier les deux sur les créations et les renommages, et un fait de plus quand l'avatar ou les rôles changent |
+
+**Par où commencer** : la rive consommatrice, tolérante à leur absence, puis l'émetteur. **Quand ça
+devient nécessaire** : à la bascule du front sur ce service, si l'affichage des commentaires doit
+rester celui d'avant ; le Forum en aura le même besoin.
+
+**Piège à éviter** : lire l'avatar chez identity à l'affichage. Ce serait un appel synchrone entre
+services, que la consigne d'autonomie exclut (`back_php/AGENTS.md`, règle 4).
+
 ## Ce que ce service garantit à l'émetteur
 
 | L'émetteur fait… | Ce service… | Testé par |
