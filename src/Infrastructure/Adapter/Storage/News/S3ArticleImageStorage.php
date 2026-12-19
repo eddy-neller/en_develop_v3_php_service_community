@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Adapter\Storage\News;
+
+use App\Application\News\Port\ArticleImageStorageInterface;
+use App\Application\Shared\Port\FileInterface;
+use AsyncAws\Core\Exception\Exception as AwsException;
+use AsyncAws\S3\S3Client;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
+
+/**
+ * Les images des articles, dans le bucket du service sous `news/` : même bucket et même
+ * relais que les captures du portfolio (`S3SiteImageStorage`), seul le préfixe change.
+ *
+ * Le nom est aléatoire et l'extension est dérivée du MIME contrôlé par le validateur : aucun nom
+ * fourni par le client n'atteint le bucket. Un nom n'appartient qu'à une image, jamais réécrite :
+ * elle peut donc être mise en cache sans limite par un CDN ou un navigateur.
+ */
+final readonly class S3ArticleImageStorage implements ArticleImageStorageInterface
+{
+    public const string KEY_PREFIX = 'news/';
+
+    private const string FILE_NAME_PATTERN = '/^[a-z0-9]{32}\.(?:jpg|png)$/D';
+
+    private const string CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+    public function __construct(
+        private S3Client $s3Client,
+        private string $bucket,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function store(FileInterface $file): string
+    {
+        [$extension, $contentType] = match ($file->getMimeType()) {
+            'image/jpeg', 'image/pjpeg' => ['jpg', 'image/jpeg'],
+            'image/png' => ['png', 'image/png'],
+            default => throw new RuntimeException(sprintf('Unsupported article image MIME type "%s".', $file->getMimeType())),
+        };
+
+        $body = is_readable($file->getPathname()) ? fopen($file->getPathname(), 'r') : false;
+        if (false === $body) {
+            throw new RuntimeException('Unable to read article image before storing it.');
+        }
+
+        $imageName = bin2hex(random_bytes(16)) . '.' . $extension;
+
+        try {
+            $this->s3Client->putObject([
+                'Bucket' => $this->bucket,
+                'Key' => self::KEY_PREFIX . $imageName,
+                'Body' => $body,
+                'ContentType' => $contentType,
+                'CacheControl' => self::CACHE_CONTROL,
+            ])->resolve();
+        } catch (AwsException $exception) {
+            throw new RuntimeException('Unable to store article image.', previous: $exception);
+        } finally {
+            fclose($body);
+        }
+
+        return $imageName;
+    }
+
+    /**
+     * Appelée après le commit : un échec ne doit pas faire échouer la commande déjà validée. Il
+     * laisse un objet orphelin dans le bucket, journalisé, que rien ne référence plus.
+     */
+    public function remove(string $imageName): void
+    {
+        if (1 !== preg_match(self::FILE_NAME_PATTERN, $imageName)) {
+            $this->logger->warning('Unable to delete article image with an invalid file name.', [
+                'image' => $imageName,
+            ]);
+
+            return;
+        }
+
+        try {
+            $this->s3Client->deleteObject([
+                'Bucket' => $this->bucket,
+                'Key' => self::KEY_PREFIX . $imageName,
+            ])->resolve();
+        } catch (AwsException $exception) {
+            $this->logger->warning('Unable to delete article image object.', [
+                'image' => $imageName,
+                'exception' => $exception,
+            ]);
+        }
+    }
+}

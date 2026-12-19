@@ -15,6 +15,11 @@ parameters:
     app.partner_image.max_width: 1280
     app.partner_image.max_height: 960
 
+    # Image d'un article d'actualite : bornes de l'API en_develop_v2.
+    app.article_image.max_size: 2097152
+    app.article_image.max_width: 1280
+    app.article_image.max_height: 960
+
     # Image de la galerie : bornes de l'API en_develop_v2. 5 Mio : nginx et PHP doivent accepter un
     # corps de requête un peu plus grand (multipart), voir `docker/`.
     app.gallery_image.max_size: 5242880

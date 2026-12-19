@@ -54,6 +54,12 @@ services:
       - '../src/Presentation/Jukebox/Dto/'
       # Member
       - '../src/Application/Member/UseCase/*/*/*Command.php'
+      # News
+      - '../src/Application/News/ReadModel/'
+      - '../src/Application/News/UseCase/*/*/*Command.php'
+      - '../src/Application/News/UseCase/*/*/*Query.php'
+      - '../src/Presentation/News/ApiResource/'
+      - '../src/Presentation/News/Dto/'
       # Partner
       - '../src/Application/Partner/ReadModel/'
       - '../src/Application/Partner/UseCase/*/*/*Command.php'
@@ -105,6 +111,10 @@ services:
     arguments:
       $bucket: '%app.image.bucket%'
 
+  App\Infrastructure\Adapter\Storage\News\S3ArticleImageStorage:
+    arguments:
+      $bucket: '%app.image.bucket%'
+
   App\Infrastructure\Adapter\Storage\Gallery\S3GalleryImageStorage:
     arguments:
       $bucket: '%app.image.bucket%'
@@ -149,6 +159,11 @@ when@test:
 
     App\Application\Partner\Port\PartnerImageStorageInterface:
       alias: App\Tests\Infrastructure\Double\Storage\InMemoryPartnerImageStorage
+
+    App\Tests\Infrastructure\Double\Storage\InMemoryArticleImageStorage: ~
+
+    App\Application\News\Port\ArticleImageStorageInterface:
+      alias: App\Tests\Infrastructure\Double\Storage\InMemoryArticleImageStorage
 
     App\Tests\Infrastructure\Double\Storage\InMemoryGalleryImageStorage: ~
 

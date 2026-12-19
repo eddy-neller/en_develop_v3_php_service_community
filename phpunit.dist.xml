@@ -30,6 +30,9 @@
         <testsuite name="appli.member">
             <directory>tests/Application/Unit/Member</directory>
         </testsuite>
+        <testsuite name="appli.news">
+            <directory>tests/Application/Unit/News</directory>
+        </testsuite>
         <testsuite name="appli.partner">
             <directory>tests/Application/Unit/Partner</directory>
         </testsuite>

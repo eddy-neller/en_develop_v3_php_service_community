@@ -7,6 +7,7 @@ namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
 use App\Application\Jukebox\UseCase\Query\DisplayCategory\DisplayCategoryQuery as JukeboxDisplayCategoryQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
+use App\Application\News\UseCase\Query\DisplayArticle\DisplayArticleQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
 use App\Domain\Gallery\Event\CategoryCreatedEvent;
 use App\Domain\Gallery\Event\CategoryDeletedEvent;
@@ -44,6 +45,19 @@ use App\Domain\Member\Event\MemberProvisionedEvent;
 use App\Domain\Member\Event\MemberRenamedEvent;
 use App\Domain\Member\Event\MemberUserbarReplacedEvent;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Domain\News\Event\ArticleAuthorForgottenEvent;
+use App\Domain\News\Event\ArticleCreatedEvent;
+use App\Domain\News\Event\ArticleDeletedEvent;
+use App\Domain\News\Event\ArticleImageReplacedEvent;
+use App\Domain\News\Event\ArticlePublishedEvent;
+use App\Domain\News\Event\ArticleRevisedEvent;
+use App\Domain\News\Event\ArticleUnpublishedEvent;
+use App\Domain\News\Event\CommentAuthorForgottenEvent;
+use App\Domain\News\Event\CommentDeletedEvent;
+use App\Domain\News\Event\CommentEditedEvent;
+use App\Domain\News\Event\CommentPostedEvent;
+use App\Domain\News\ValueObject\ArticleId;
+use App\Domain\News\ValueObject\CommentId;
 use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
@@ -204,6 +218,36 @@ final class DomainEventCacheTagsTest extends TestCase
         $this->assertSame([DisplayPartnerQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
     }
 
+    public static function provideNewsEvents(): iterable
+    {
+        $article = ArticleId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $comment = CommentId::fromString('550e8400-e29b-41d4-a716-446655440001');
+        $now = new DateTimeImmutable('2026-12-19 12:00:00');
+
+        yield 'article created' => [new ArticleCreatedEvent($article, $now)];
+        yield 'article revised' => [new ArticleRevisedEvent($article, $now)];
+        yield 'article published' => [new ArticlePublishedEvent($article, $now)];
+        yield 'article unpublished' => [new ArticleUnpublishedEvent($article, $now)];
+        yield 'article image replaced' => [new ArticleImageReplacedEvent($article, $now)];
+        yield 'article author forgotten' => [new ArticleAuthorForgottenEvent($article, $now)];
+        yield 'article deleted' => [new ArticleDeletedEvent($article, $now)];
+        yield 'comment posted' => [new CommentPostedEvent($comment, $now)];
+        yield 'comment edited' => [new CommentEditedEvent($comment, $now)];
+        yield 'comment author forgotten' => [new CommentAuthorForgottenEvent($comment, $now)];
+        yield 'comment deleted' => [new CommentDeletedEvent($comment, $now)];
+    }
+
+    /**
+     * Le tag doit rester celui que posent les trois queries cachées des actualités
+     * (`DisplayArticleQuery::CACHE_TAG`) : un commentaire change le compteur de son article dans
+     * toutes les listes.
+     */
+    #[DataProvider('provideNewsEvents')]
+    public function testEveryNewsEventPurgesAllTheNews(DomainEventInterface $event): void
+    {
+        $this->assertSame([DisplayArticleQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
+    }
+
     public static function provideMemberEvents(): iterable
     {
         $id = UserAccountId::fromString('550e8400-e29b-41d4-a716-446655440000');
@@ -217,15 +261,16 @@ final class DomainEventCacheTagsTest extends TestCase
     }
 
     /**
-     * Le tag doit rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), recopié
-     * dans `DomainEventCacheTags` faute de pouvoir l'importer : ce test est ce qui les tient
+     * Les tags doivent rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), et
+     * celui des actualités, qui affichent son pseudo et son profil sous ce qu'il a écrit. Recopiés
+     * dans `DomainEventCacheTags` faute de pouvoir les importer : ce test est ce qui les tient
      * ensemble.
      */
     #[DataProvider('provideMemberEvents')]
-    public function testEveryMemberEventPurgesOnlyThatMembersQuery(MemberDomainEventInterface $event): void
+    public function testEveryMemberEventPurgesThatMembersQueryAndTheNews(MemberDomainEventInterface $event): void
     {
         $this->assertSame(
-            [DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000')],
+            [DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000'), DisplayArticleQuery::CACHE_TAG],
             new DomainEventCacheTags()->forEvent($event),
         );
     }

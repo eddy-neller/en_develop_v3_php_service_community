@@ -8,6 +8,7 @@ use App\Domain\Gallery\Event\GalleryDomainEventInterface;
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
 use App\Domain\Jukebox\Event\JukeboxDomainEventInterface;
 use App\Domain\Member\Event\MemberDomainEventInterface;
+use App\Domain\News\Event\NewsDomainEventInterface;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
 use App\Domain\Portfolio\Event\PortfolioDomainEventInterface;
 use App\Domain\SharedKernel\Event\DomainEventInterface;
@@ -51,9 +52,13 @@ final readonly class DomainEventCacheTags
             // (`DisplayPartnerQuery::CACHE_TAG`). Un clic compris (`PartnerClickedEvent`) : le
             // nouveau compte se voit dès la relecture, et la liste est triée par clics.
             $event instanceof PartnerDomainEventInterface => ['partners'],
-            // Un fait sur un membre ne purge que sa fiche (`DisplayMemberQuery::cacheTagFor()`),
-            // pas celle des autres.
-            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString()],
+            // Les actualités sous un seul tag (`DisplayArticleQuery::CACHE_TAG`) : un commentaire
+            // change le compteur de son article dans toutes les listes.
+            $event instanceof NewsDomainEventInterface => ['news'],
+            // Un fait sur un membre purge sa fiche (`DisplayMemberQuery::cacheTagFor()`), pas celle
+            // des autres. Et les actualités, qui affichent son pseudo et son profil sous ce qu'il a
+            // écrit (`NewsAuthorDirectoryInterface`) : un membre renommé l'est partout aussitôt.
+            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'news'],
             // Les sondages ne sont pas en cache : leurs lectures portent les votes, qu'un votant doit
             // voir aussitôt (`DisplayQuestionQuery`). Rien à purger, et c'est voulu.
             $event instanceof SurveyDomainEventInterface => [],
