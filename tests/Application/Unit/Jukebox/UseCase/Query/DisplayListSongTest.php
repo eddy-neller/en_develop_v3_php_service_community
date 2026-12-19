@@ -55,7 +55,7 @@ final class DisplayListSongTest extends TestCase
         );
         $this->assertStringStartsWith('jukebox-song-list-', $first->cacheKey());
         $this->assertSame(3600, $first->cacheTtl());
-        $this->assertSame(['jukebox'], $first->cacheTags());
+        $this->assertSame(['jukebox-songs'], $first->cacheTags());
     }
 
     private function handler(): DisplayListSongQueryHandler

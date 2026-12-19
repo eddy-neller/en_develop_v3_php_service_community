@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 
 use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
+use App\Application\Gallery\UseCase\Query\DisplayImage\DisplayImageQuery;
 use App\Application\Jukebox\UseCase\Query\DisplayCategory\DisplayCategoryQuery as JukeboxDisplayCategoryQuery;
+use App\Application\Jukebox\UseCase\Query\DisplaySong\DisplaySongQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\News\UseCase\Query\DisplayArticle\DisplayArticleQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
@@ -127,17 +129,27 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'image moved' => [new ImageMovedEvent($image, $category, $other, $now)];
         yield 'image owner forgotten' => [new ImageOwnerForgottenEvent($image, $now)];
         yield 'image deleted' => [new ImageDeletedEvent($image, $now)];
-        yield 'image viewed' => [new ImageViewedEvent($image, $now)];
     }
 
     /**
-     * Le tag doit rester celui que posent les quatre queries de la galerie
-     * (`DisplayCategoryQuery::CACHE_TAG`) : une image déposée change le total de toute sa branche.
+     * Les tags doivent rester ceux que posent les queries de la galerie
+     * (`DisplayCategoryQuery::CACHE_TAG`, `DisplayImageQuery::CACHE_TAG`) : une image déposée change
+     * le total de toute sa branche.
      */
     #[DataProvider('provideGalleryEvents')]
     public function testEveryGalleryEventPurgesTheWholeGallery(DomainEventInterface $event): void
     {
-        $this->assertSame([DisplayCategoryQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
+        $this->assertSame(
+            [DisplayCategoryQuery::CACHE_TAG, DisplayImageQuery::CACHE_TAG],
+            new DomainEventCacheTags()->forEvent($event),
+        );
+    }
+
+    public function testAnImageViewOnlyPurgesTheImages(): void
+    {
+        $event = new ImageViewedEvent(ImageId::fromString('550e8400-e29b-41d4-a716-446655440002'), new DateTimeImmutable('2026-12-18 12:00:00'));
+
+        $this->assertSame([DisplayImageQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event), 'a view leaves the category menu in cache');
     }
 
     public static function provideJukeboxEvents(): iterable
@@ -157,17 +169,26 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'song moved' => [new SongMovedEvent($song, $category, $other, $now)];
         yield 'song owner forgotten' => [new SongOwnerForgottenEvent($song, $now)];
         yield 'song deleted' => [new SongDeletedEvent($song, $now)];
-        yield 'song listened' => [new SongListenedEvent($song, $now)];
     }
 
     /**
-     * Même règle que la galerie, sous son propre tag : un fait du jukebox ne vide pas le cache de la
-     * galerie, ni l'inverse.
+     * Même règle que la galerie, sous ses propres tags : un fait du jukebox ne vide pas le cache de
+     * la galerie, ni l'inverse.
      */
     #[DataProvider('provideJukeboxEvents')]
     public function testEveryJukeboxEventPurgesTheWholeJukebox(DomainEventInterface $event): void
     {
-        $this->assertSame([JukeboxDisplayCategoryQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event));
+        $this->assertSame(
+            [JukeboxDisplayCategoryQuery::CACHE_TAG, DisplaySongQuery::CACHE_TAG],
+            new DomainEventCacheTags()->forEvent($event),
+        );
+    }
+
+    public function testASongListenOnlyPurgesTheSongs(): void
+    {
+        $event = new SongListenedEvent(SongId::fromString('550e8400-e29b-41d4-a716-446655440002'), new DateTimeImmutable('2026-12-18 12:00:00'));
+
+        $this->assertSame([DisplaySongQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event), 'a listen leaves the category menu in cache');
     }
 
     public static function providePortfolioEvents(): iterable

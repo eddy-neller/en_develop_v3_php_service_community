@@ -20,21 +20,21 @@ intercepte chaque Query sur `query.bus`. Si la Query n'implémente pas `Cacheabl
 middleware est un no-op et délègue directement à la suite de la chaîne. Voir
 [`CQRS_messenger.md`](CQRS_messenger.md) pour la place de ce middleware dans le pipeline complet.
 
-**Les queries de Gallery sont cacheables, sous un seul tag `gallery`** (`DisplayCategoryQuery`,
-`DisplayListCategoryQuery`, `DisplayImageQuery`, `DisplayListImageQuery`). Un seul tag, et non un
-par catégorie : déplacer une catégorie ou une image change les totaux de branche et le fil d'Ariane
-de catégories qu'on n'a pas chargées. Tout événement Gallery le purge (`DomainEventCacheTags`), une
-vue d'image comprise (`ImageViewedEvent`) : le compteur reste écrit par un `UPDATE … + 1` atomique,
-mais la vue est un fait de l'agrégat, publié dans la même transaction. Le `nbView` se voit donc dès la
-relecture. Revers de ce tag unique : chaque vue vide le cache de toute la galerie, qui sert d'autant
-moins que les images sont regardées.
+**Les queries de Gallery sont cacheables, sous deux tags** : `gallery` pour les catégories
+(`DisplayCategoryQuery`, `DisplayListCategoryQuery`), `gallery-images` pour les images
+(`DisplayImageQuery`, `DisplayListImageQuery`). Pas un tag par catégorie : déplacer une catégorie ou
+une image change les totaux de branche et le fil d'Ariane de catégories qu'on n'a pas chargées. Tout
+événement Gallery purge les deux tags (`DomainEventCacheTags`), sauf une vue d'image
+(`ImageViewedEvent`), qui ne purge que `gallery-images` : elle ne change que le `nbView` d'une image,
+et le menu des catégories reste en cache. Le compteur reste écrit par un `UPDATE … + 1` atomique,
+mais la vue est un fait de l'agrégat, publié dans la même transaction : le `nbView` se voit dès la
+relecture.
 
-**Les queries de Jukebox suivent la même règle, sous leur propre tag `jukebox`**
-(`Jukebox\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`, `DisplaySongQuery`,
-`DisplayListSongQuery`) : un fait du jukebox ne vide pas le cache de la galerie, ni l'inverse. Une
-écoute est, elle aussi, un fait de l'agrégat (`SongListenedEvent`), publié dans la transaction de
-l'incrément atomique : `nbListen` se voit dès la relecture, et chaque écoute vide tout le cache du
-jukebox.
+**Les queries de Jukebox suivent la même règle, sous leurs propres tags** : `jukebox` pour les
+catégories (`Jukebox\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`), `jukebox-songs` pour les
+morceaux (`DisplaySongQuery`, `DisplayListSongQuery`). Un fait du jukebox ne vide pas le cache de la
+galerie, ni l'inverse. Une écoute (`SongListenedEvent`), publiée dans la transaction de l'incrément
+atomique, ne purge que `jukebox-songs` : `nbListen` se voit dès la relecture, sans vider le menu.
 
 **Un clic sur un partenaire ou sur un site est un fait métier** (`PartnerClickedEvent`,
 `SiteClickedEvent`) : l'agrégat l'enregistre, le handler le publie dans la transaction de

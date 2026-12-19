@@ -140,7 +140,8 @@ portfolio (`SiteClickedEvent`, `community.portfolio.site.clicked`), comme une vu
 galerie (`ImageViewedEvent`, `community.gallery.image.viewed`) ou une écoute d'un morceau du
 jukebox (`SongListenedEvent`, `community.jukebox.song.listened`), est enregistré par son agrégat
 comme tout autre fait : publié dans la transaction de l'incrément, il est journalisé par le worker
-et purge le cache de queries de son module. Le compteur lui-même reste écrit par un
+et purge le cache de queries de son module (pour une vue ou une écoute, seulement celui des images ou
+des morceaux : les catégories n'en dépendent pas). Le compteur lui-même reste écrit par un
 `UPDATE … + 1` atomique, pour que deux clics simultanés en comptent bien deux. L'événement ne porte
 rien sur le visiteur. Une ligne d'outbox par clic, vue ou écoute est le prix accepté ; le quota Kong
 par IP de chaque route en borne le nombre.

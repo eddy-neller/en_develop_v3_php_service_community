@@ -9,9 +9,10 @@ use App\Application\Shared\CQRS\Query\CacheableQueryInterface;
 final readonly class DisplayCategoryQuery implements CacheableQueryInterface
 {
     /**
-     * Un seul tag pour tout le jukebox, catégories et morceaux : un morceau déposé change le total
-     * de toute sa branche, et chaque fiche de catégorie porte ses ancêtres et ses enfants. Purger
-     * plus finement demanderait de connaître la forme de l'arbre au moment de purger.
+     * Les catégories du jukebox, fiches et listes. Un morceau déposé, déplacé ou supprimé
+     * purge aussi ce tag : il change le total de toute sa branche, et chaque fiche de catégorie porte
+     * ses ancêtres et ses enfants. Les morceaux ont le leur (`DisplaySongQuery::CACHE_TAG`), seul purgé par
+     * un compteur d'écoutes.
      */
     public const string CACHE_TAG = 'jukebox';
 

@@ -45,6 +45,6 @@ final class DisplaySongTest extends TestCase
 
         $this->assertSame('jukebox-song-item-' . JukeboxIds::SONG, $query->cacheKey());
         $this->assertSame(3600, $query->cacheTtl());
-        $this->assertSame(['jukebox'], $query->cacheTags());
+        $this->assertSame(['jukebox-songs'], $query->cacheTags());
     }
 }

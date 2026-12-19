@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Gallery\UseCase\Query\DisplayListImage;
 
-use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
+use App\Application\Gallery\UseCase\Query\DisplayImage\DisplayImageQuery;
 use App\Application\Shared\CQRS\Query\CacheableQueryInterface;
 
 final readonly class DisplayListImageQuery implements CacheableQueryInterface
@@ -48,6 +48,6 @@ final readonly class DisplayListImageQuery implements CacheableQueryInterface
 
     public function cacheTags(): array
     {
-        return [DisplayCategoryQuery::CACHE_TAG];
+        return [DisplayImageQuery::CACHE_TAG];
     }
 }

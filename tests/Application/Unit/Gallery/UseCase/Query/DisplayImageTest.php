@@ -44,6 +44,6 @@ final class DisplayImageTest extends TestCase
 
         $this->assertSame('gallery-image-item-' . GalleryIds::IMAGE, $query->cacheKey());
         $this->assertSame(3600, $query->cacheTtl());
-        $this->assertSame(['gallery'], $query->cacheTags());
+        $this->assertSame(['gallery-images'], $query->cacheTags());
     }
 }

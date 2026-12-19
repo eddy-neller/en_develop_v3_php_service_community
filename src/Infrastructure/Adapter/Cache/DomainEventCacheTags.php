@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Infrastructure\Adapter\Cache;
 
 use App\Domain\Gallery\Event\GalleryDomainEventInterface;
+use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
 use App\Domain\Jukebox\Event\JukeboxDomainEventInterface;
+use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\News\Event\NewsDomainEventInterface;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
@@ -37,13 +39,18 @@ final readonly class DomainEventCacheTags
             // Une signature figure dans sa vue et dans toutes les pages de la liste : tout fait du
             // livre d'or purge le tag que portent les deux (`DisplaySignatureQuery::CACHE_TAG`).
             $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],
-            // Toute la galerie sous un seul tag (`DisplayCategoryQuery::CACHE_TAG`) : une image déposée
-            // change le total de toute sa branche, un déplacement le niveau de tous les descendants.
-            // Une vue d'image comprise (`ImageViewedEvent`) : chaque vue vide donc tout ce cache.
-            $event instanceof GalleryDomainEventInterface => ['gallery'],
-            // Le jukebox, pour la même raison (`Jukebox\…\DisplayCategoryQuery::CACHE_TAG`). Une écoute
-            // comprise (`SongListenedEvent`) : chaque écoute vide donc tout ce cache.
-            $event instanceof JukeboxDomainEventInterface => ['jukebox'],
+            // Une vue d'image ne change que son compteur : elle purge les images
+            // (`DisplayImageQuery::CACHE_TAG`), pas les catégories, que chaque vue viderait sinon.
+            // Seule exception au typage par module, et elle ne fait que restreindre la purge.
+            $event instanceof ImageViewedEvent => ['gallery-images'],
+            // Tout autre fait de la galerie purge catégories et images
+            // (`DisplayCategoryQuery::CACHE_TAG`) : une image déposée change le total de toute sa
+            // branche, un déplacement le niveau de tous les descendants.
+            $event instanceof GalleryDomainEventInterface => ['gallery', 'gallery-images'],
+            // Le jukebox, pour les mêmes raisons : une écoute (`SongListenedEvent`) ne purge que les
+            // morceaux (`DisplaySongQuery::CACHE_TAG`).
+            $event instanceof SongListenedEvent => ['jukebox-songs'],
+            $event instanceof JukeboxDomainEventInterface => ['jukebox', 'jukebox-songs'],
             // Même raisonnement pour un site : sa fiche et toutes les pages de la liste
             // (`DisplaySiteQuery::CACHE_TAG`). Un clic compris (`SiteClickedEvent`) : le nouveau
             // compte se voit dès la relecture.

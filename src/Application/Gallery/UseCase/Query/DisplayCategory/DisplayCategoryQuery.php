@@ -9,9 +9,10 @@ use App\Application\Shared\CQRS\Query\CacheableQueryInterface;
 final readonly class DisplayCategoryQuery implements CacheableQueryInterface
 {
     /**
-     * Un seul tag pour toute la galerie, catégories et images : une image déposée change le total
-     * de toute sa branche, et chaque fiche de catégorie porte ses ancêtres et ses enfants. Purger
-     * plus finement demanderait de connaître la forme de l'arbre au moment de purger.
+     * Les catégories de la galerie, fiches et listes. Un image déposé, déplacé ou supprimé
+     * purge aussi ce tag : il change le total de toute sa branche, et chaque fiche de catégorie porte
+     * ses ancêtres et ses enfants. Les images ont le leur (`DisplayImageQuery::CACHE_TAG`), seul purgé par
+     * un compteur de vues.
      */
     public const string CACHE_TAG = 'gallery';
 

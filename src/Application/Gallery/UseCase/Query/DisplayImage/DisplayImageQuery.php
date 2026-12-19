@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Application\Gallery\UseCase\Query\DisplayImage;
 
-use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
 use App\Application\Shared\CQRS\Query\CacheableQueryInterface;
 
 final readonly class DisplayImageQuery implements CacheableQueryInterface
 {
+    /**
+     * Les images, fiches et listes. Une vue (`ImageViewedEvent`) ne purge que ce tag : elle ne
+     * change que le compteur d'une image, et laisse les catégories en cache.
+     */
+    public const string CACHE_TAG = 'gallery-images';
+
     private const int CACHE_TTL_SECONDS = 3600;
 
     public function __construct(
@@ -28,6 +33,6 @@ final readonly class DisplayImageQuery implements CacheableQueryInterface
 
     public function cacheTags(): array
     {
-        return [DisplayCategoryQuery::CACHE_TAG];
+        return [self::CACHE_TAG];
     }
 }

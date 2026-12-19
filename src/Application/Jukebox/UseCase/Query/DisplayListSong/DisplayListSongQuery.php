@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Jukebox\UseCase\Query\DisplayListSong;
 
-use App\Application\Jukebox\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
+use App\Application\Jukebox\UseCase\Query\DisplaySong\DisplaySongQuery;
 use App\Application\Shared\CQRS\Query\CacheableQueryInterface;
 
 final readonly class DisplayListSongQuery implements CacheableQueryInterface
@@ -48,6 +48,6 @@ final readonly class DisplayListSongQuery implements CacheableQueryInterface
 
     public function cacheTags(): array
     {
-        return [DisplayCategoryQuery::CACHE_TAG];
+        return [DisplaySongQuery::CACHE_TAG];
     }
 }

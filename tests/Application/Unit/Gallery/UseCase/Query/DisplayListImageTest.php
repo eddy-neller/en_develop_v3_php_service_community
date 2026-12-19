@@ -55,7 +55,7 @@ final class DisplayListImageTest extends TestCase
         );
         $this->assertStringStartsWith('gallery-image-list-', $first->cacheKey());
         $this->assertSame(3600, $first->cacheTtl());
-        $this->assertSame(['gallery'], $first->cacheTags());
+        $this->assertSame(['gallery-images'], $first->cacheTags());
     }
 
     private function handler(): DisplayListImageQueryHandler
