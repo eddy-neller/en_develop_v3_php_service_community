@@ -97,7 +97,9 @@ Forget…Owner / Forget…Author        transactional : contenus du compte + Dom
 `identity.user.deleted` a **un handler par module qui garde un `userAccountId`** :
 `DeleteMemberOnUserDeletedHandler`, `ForgetPartnerOwnerOnUserDeletedHandler`,
 `ForgetGalleryImageOwnerOnUserDeletedHandler`, `ForgetJukeboxSongOwnerOnUserDeletedHandler`,
-`ForgetNewsArticleAuthorOnUserDeletedHandler` et `ForgetNewsCommentAuthorOnUserDeletedHandler`.
+`ForgetNewsArticleAuthorOnUserDeletedHandler`, `ForgetNewsCommentAuthorOnUserDeletedHandler` et
+`ForgetForumAuthorOnUserDeletedHandler` (sujets, messages et nombre de messages du membre, en une
+seule commande : ils vivent dans les mêmes tables du forum).
 L'inbox retient le couple (événement, handler) : si l'un échoue, Messenger rejoue le message, et ceux
 qui avaient réussi s'abstiennent. Un module qui garde un `userAccountId` ajoute le sien, sans toucher
 aux autres.
