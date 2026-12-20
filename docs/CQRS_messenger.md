@@ -90,46 +90,25 @@ tests verte.
 
 ## Bus et synchronisme
 
-Quatre bus sont configurés :
+Trois bus sont configurés :
 
 - `command.bus`, bus par défaut, pour les Commands ;
 - `query.bus` pour les Queries.
-- `async.bus` pour les messages techniques non sensibles, notamment `SendEmailMessage` du formulaire de contact, routé vers le transport `async`.
 - `event.bus` pour les Domain Events, routés vers l'outbox Doctrine `domain_events`.
 
 Les Commands et Queries ne sont routées vers aucun transport. Messenger appelle donc immédiatement leur handler dans le processus courant. Les adapters exigent exactement un `HandledStamp` et retournent son résultat ; une commande `void` produit un résultat `null` valide.
 
 Un message CQRS routé accidentellement vers un transport ne produit aucun résultat immédiat et est rejeté par l'adapter. L'asynchronisme doit utiliser un message technique ou un événement dédié, pas modifier silencieusement le contrat CQRS.
 
-### Mailer
-
-`config/packages/mailer.yaml` déclare `message_bus: false` : l'asynchronisme est porté explicitement
-par les messages techniques routés vers `async`, jamais implicitement par le Mailer Symfony. Les
-e-mails d'activation et de réinitialisation sont déjà exécutés par le worker `domain_events` ; ils
-sont donc remis au SMTP directement afin que leur lien à token ne soit jamais sérialisé dans
-RabbitMQ ou `failed_domain_events`.
-
-Les pannes externes ont des fenêtres de retry distinctes : `async` (formulaire de contact) retente
-6 fois avec un backoff de 30 s à 15 min, soit environ 31 minutes au total ; `domain_events` retente
-6 fois de 10 s à 5 min, soit environ 10 minutes, afin de conserver une marge avant l'expiration d'un
-token de réinitialisation. Un jitter de 10 % évite que plusieurs workers réessaient simultanément.
-
-Les erreurs définitives sont séparées : `async` alimente `failed_async` et `domain_events` alimente
-`failed_domain_events`. Les deux sont des files Doctrine distinctes, ce qui permet des alertes, une
-rétention et des reprises adaptées. L'ancienne file commune `failed` a été retirée : elle ne recevait
-plus rien et la table ne contenait aucune ligne. Le `failure_transport` global vise désormais
-`failed_domain_events`, c'est-à-dire la cible de `messenger:failed:show` et `messenger:failed:retry`
-sans `--transport` ; pour l'autre file, passer `--transport=failed_async`.
-
 ### Intégrité des messages asynchrones
 
-Tous les handlers de Domain Events et `SendEmailMessageHandler` portent `sign: true`. Messenger signe
+Tous les handlers de Domain Events portent `sign: true`. Messenger signe
 alors le corps sérialisé par HMAC SHA-256, avec `kernel.secret` (donc `APP_SECRET`), et stocke les
 en-têtes `Body-Sign` et `Sign-Algo`. Un corps sans signature ou altéré est rejeté avant d'atteindre
 le handler. Cela protège l'intégrité, **pas** la confidentialité : aucun secret ne doit être ajouté
 aux messages pour autant.
 
-La mise en service requiert de drainer `async`, `domain_events` et leurs failure transports avant le
+La mise en service requiert de drainer `domain_events` et son failure transport avant le
 déploiement : les messages créés avant cette évolution n'ont pas de signature et seront refusés. Tous
 les producteurs et workers doivent conserver le même `APP_SECRET` pendant ce drainage ; une rotation
 de cette clé impose le même drainage préalable.
@@ -193,11 +172,9 @@ Contrairement aux buses CQRS, `event.bus` porte `allow_no_handlers: true` et **a
 ```bash
 php bin/console debug:messenger command.bus
 php bin/console debug:messenger query.bus
-php bin/console debug:messenger async.bus
 php bin/console debug:messenger event.bus
 php bin/console messenger:stats
-php bin/console messenger:failed:show --transport=failed_async
 php bin/console messenger:failed:show --transport=failed_domain_events
 ```
 
-Chaque Command et Query applicative doit apparaître exactement une fois sur son bus, avec `method=handle`. `SendEmailMessage` doit rester uniquement sur `async.bus`. Sur `event.bus`, `LogDomainEventHandler` apparaît sur `DomainEventInterface` — il couvre donc tout événement, présent ou futur.
+Chaque Command et Query applicative doit apparaître exactement une fois sur son bus, avec `method=handle`. Sur `event.bus`, `LogDomainEventHandler` apparaît sur `DomainEventInterface` — il couvre donc tout événement, présent ou futur.

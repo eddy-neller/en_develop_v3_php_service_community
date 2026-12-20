@@ -47,8 +47,8 @@ AWS, joint par l'egress normal.
 
 Les healthchecks de PostgreSQL et Redis forment une vraie barrière pour `app` et `worker`.
 
-Pas de RabbitMQ : aucun transport `async` pour l'instance. Il arrivera avec le premier besoin réel
-(e-mails du module Contact), sur le modèle de service_identity.
+Pas de RabbitMQ : aucun transport `async`. Les e-mails, seul besoin qu'on lui prêtait, iront à un
+futur service Notification ; un autre besoin réel l'amènerait, sur le modèle de service_identity.
 
 ## Une image, deux rôles
 

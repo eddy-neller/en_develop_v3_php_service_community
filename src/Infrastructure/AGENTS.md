@@ -172,8 +172,8 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
   minutes de panne, et plus rien ne publiait au retour de la base. Seules les pertes de connexion
   comptent : toute autre erreur doit continuer de tuer le processus. Câblage gardé par
   `DatabaseOutageTolerantTransportWiringTest` (`infra.symfony.messenger.transport`).
-- Ce service n'a pas encore de transport `async` (RabbitMQ). Le jour où il en aura un (e-mails du
-  module Contact), reprendre `BrokerOutageTolerantTransport` de service_identity avec son test de câblage.
+- Ce service n'a pas de transport `async` (RabbitMQ) : les e-mails iront à un futur service
+  Notification, pas ici. Le jour où un autre besoin en exigerait un, reprendre `BrokerOutageTolerantTransport` de service_identity avec son test de câblage.
 
 > Référence complète (outbox, worker, régimes d'idempotence, diagnostic, recettes) :
 > [`docs/domain_events.md`](../../docs/domain_events.md).
@@ -193,7 +193,7 @@ Adapter/Storage/
 ├── Jukebox/  Member/  Partner/  Portfolio/
 ```
 
-Une nouvelle fonction (l'envoi de mails de Contact, par exemple) ouvre son dossier au premier niveau
+Une nouvelle fonction (un nouveau type de stockage, par exemple) ouvre son dossier au premier niveau
 d'`Adapter/`, sur le même modèle.
 
 `tests/` le reproduit.

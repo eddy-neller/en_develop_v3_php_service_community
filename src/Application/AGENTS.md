@@ -139,7 +139,7 @@ Calculs de montants/totaux, conversions d'unités monétaires (euros↔cents), a
 ## Messenger
 
 - Commands et Queries utilisent Messenger synchroniquement derrière les interfaces CQRS ; elles ne sont routées vers aucun transport.
-- Aucun message technique asynchrone encore (pas de transport `async`). Le jour où il en faudra (e-mails de Contact), ce seront des DTO immuables dans `src/Application/Shared/Messenger/Message`, comme dans service_identity.
+- Aucun message technique asynchrone (pas de transport `async`). Les e-mails ne partiront pas d'ici : un futur service Notification s'en chargera, à partir des faits publiés. Le jour où un autre besoin en exigerait un, ce seront des DTO immuables dans `src/Application/Shared/Messenger/Message`, comme dans service_identity.
 - Leurs handlers sont côté Infrastructure (`#[AsMessageHandler]`, routage `config/packages/messenger.yaml`) : pas de logique métier dedans, l'orchestration reste dans les use cases Application.
 
 ---

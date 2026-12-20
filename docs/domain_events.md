@@ -308,7 +308,7 @@ routing:
 
 | Table | Rôle |
 |---|---|
-| `messenger_messages` | outbox (`queue_name = 'domain_events'`) et files d'échec (`failed_async`, `failed_domain_events`) |
+| `messenger_messages` | outbox (`queue_name = 'domain_events'`) et files d'échec (`failed_domain_events`, `failed_user_events`) |
 | `processed_event` | inbox : couples (`event_id`, `handler`) déjà traités, clé primaire composite |
 
 `processed_event` n'est pas une entité ORM. `config/packages/doctrine.yaml` l'exclut de
@@ -745,8 +745,8 @@ SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'domain_events';
 -- Messages en échec des Domain Events
 SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_domain_events' ORDER BY id DESC;
 
--- Messages en échec du formulaire de contact
-SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_async' ORDER BY id DESC;
+-- Faits d'identity refusés (contrat non respecté, ou relances épuisées)
+SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_user_events' ORDER BY id DESC;
 
 -- Réactions déjà exécutées pour un événement
 SELECT handler, processed_at FROM processed_event WHERE event_id = '…';
