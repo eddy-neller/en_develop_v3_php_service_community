@@ -122,6 +122,9 @@
             <directory>tests/Infrastructure/Unit/Symfony/Security</directory>
         </testsuite>
 
+        <testsuite name="pres.state.contact">
+            <directory>tests/Presentation/Unit/State/Contact</directory>
+        </testsuite>
         <testsuite name="pres.state.forum">
             <directory>tests/Presentation/Unit/State/Forum</directory>
         </testsuite>
@@ -157,6 +160,9 @@
             <directory>tests/Presentation/Unit/State/Survey</directory>
         </testsuite>
 
+        <testsuite name="api.contact">
+            <directory>tests/Presentation/Api/Contact</directory>
+        </testsuite>
         <testsuite name="api.forum">
             <directory>tests/Presentation/Api/Forum</directory>
         </testsuite>

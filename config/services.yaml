@@ -38,6 +38,8 @@ services:
       - '../src/Application/Contact/ReadModel/'
       - '../src/Application/Contact/UseCase/*/*/*Command.php'
       - '../src/Application/Contact/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Contact/ApiResource/'
+      - '../src/Presentation/Contact/Dto/'
       # Forum
       - '../src/Application/Forum/ReadModel/'
       - '../src/Application/Forum/UseCase/*/*/*Command.php'
