@@ -34,6 +34,8 @@ services:
       - '../src/Infrastructure/Persistence/Doctrine/**/*Entity.php'
       - '../src/Domain/'
       - '../src/Infrastructure/Symfony/DataFixtures/'
+      # Contact
+      - '../src/Application/Contact/ReadModel/'
       # Forum
       - '../src/Application/Forum/ReadModel/'
       - '../src/Application/Forum/UseCase/*/*/*Command.php'

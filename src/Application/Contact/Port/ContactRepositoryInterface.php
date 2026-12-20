@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Contact\Port;
+
+use App\Domain\Contact\Exception\ContactAlreadyExistsException;
+use App\Domain\Contact\Model\Contact;
+use App\Domain\Contact\ValueObject\ContactId;
+use App\Domain\Contact\ValueObject\ContactStatus;
+use App\Domain\Contact\ValueObject\MemberId;
+
+/**
+ * Les listes vont de la plus récente demande à la plus ancienne, comme dans l'API en_develop_v2.
+ */
+interface ContactRepositoryInterface
+{
+    public function nextIdentity(): ContactId;
+
+    /**
+     * Sérialise, jusqu'à la fin de la transaction en cours, toute écriture qui concerne l'un de ces
+     * deux membres : deux demandes croisées ne se créent pas toutes les deux, et deux demandes
+     * simultanées d'un même membre ne dépassent pas sa limite. À appeler en tête de transaction,
+     * avant toute lecture qui décide.
+     */
+    public function lockMembers(MemberId $first, MemberId $second): void;
+
+    public function findById(ContactId $id): ?Contact;
+
+    /**
+     * La demande entre ces deux membres, dans un sens ou dans l'autre.
+     */
+    public function findBetween(MemberId $first, MemberId $second): ?Contact;
+
+    /**
+     * Ce qui compte dans la limite de `Contact::MAX_ACTIVE_CONTACTS` : demandes en attente, envoyées
+     * ou reçues, et contacts acceptés.
+     */
+    public function countActiveOf(MemberId $member): int;
+
+    /**
+     * Les demandes reçues qui attendent encore une réponse.
+     */
+    public function countPendingReceivedBy(MemberId $member): int;
+
+    /**
+     * Les contacts acceptés du membre, qu'il ait envoyé la demande ou l'ait reçue.
+     *
+     * @return array{items: list<Contact>, totalItems: int, totalPages: int}
+     */
+    public function listAcceptedOf(MemberId $member, int $page, int $itemsPerPage): array;
+
+    /**
+     * @param ContactStatus|null $status `null` pour tous les états
+     *
+     * @return array{items: list<Contact>, totalItems: int, totalPages: int}
+     */
+    public function listReceivedBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array;
+
+    /**
+     * @param ContactStatus|null $status `null` pour tous les états
+     *
+     * @return array{items: list<Contact>, totalItems: int, totalPages: int}
+     */
+    public function listSentBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array;
+
+    /**
+     * Toutes les demandes du membre, envoyées ou reçues, quel qu'en soit l'état.
+     *
+     * @return list<Contact>
+     */
+    public function findInvolving(MemberId $member): array;
+
+    /**
+     * @throws ContactAlreadyExistsException si une demande lie déjà ces deux membres
+     */
+    public function add(Contact $contact): void;
+
+    public function save(Contact $contact): void;
+
+    /**
+     * Sans effet sur une demande déjà supprimée.
+     */
+    public function delete(Contact $contact): void;
+}

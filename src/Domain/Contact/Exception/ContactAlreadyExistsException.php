@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Contact\Exception;
 
 use App\Domain\SharedKernel\Exception\ConflictInterface;
+use Throwable;
 
 /**
  * Deux membres n'ont qu'une demande entre eux, dans un sens ou dans l'autre. Les trois messages sont
@@ -25,5 +26,14 @@ final class ContactAlreadyExistsException extends ContactDomainException impleme
     public static function requestPending(): self
     {
         return new self('This member has already sent you a request.');
+    }
+
+    /**
+     * La contrainte d'unicité a refusé la demande : une autre est arrivée entre la lecture et le
+     * commit.
+     */
+    public static function concurrent(Throwable $previous): self
+    {
+        return new self('A request between you and this member already exists.', 0, $previous);
     }
 }

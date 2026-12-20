@@ -38,6 +38,8 @@
 | `TransactionalInterface` | `DoctrineTransactional` |
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
+| `Contact\Port\ContactRepositoryInterface` | `Persistence\Doctrine\Contact\DoctrineContactRepository` (verrou consultatif par membre, index unique de la paire) |
+| `Contact\Port\ContactMemberDirectoryInterface` | `Persistence\Doctrine\Contact\DoctrineContactMemberDirectory` (lit la table `member`) |
 | `Forum\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineCategoryRepository` |
 | `Forum\Port\TopicRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineTopicRepository` (compteurs : `ForumCounters`, contrat interne) |
 | `Forum\Port\PostRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrinePostRepository` (compteurs : `ForumCounters`, contrat interne) |
