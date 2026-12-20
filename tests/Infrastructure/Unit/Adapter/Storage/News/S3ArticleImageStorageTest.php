@@ -101,6 +101,24 @@ final class S3ArticleImageStorageTest extends TestCase
         $this->storage([])->store($this->file('image/png'));
     }
 
+    public function testUploadKeepsTheGivenName(): void
+    {
+        $fileName = str_repeat('a', 32) . '.jpg';
+
+        $this->storage([new MockResponse('')])->upload($fileName, $this->source);
+
+        self::assertSame('http://s3:9090/' . self::BUCKET . '/news/' . $fileName, $this->requests[0]['url']);
+        self::assertContains('content-type: image/jpeg', $this->requests[0]['headers']);
+    }
+
+    public function testUploadRefusesANameItDidNotGenerate(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Invalid article image file name.');
+
+        $this->storage([])->upload('../article.jpg', $this->source);
+    }
+
     public function testRemoveDeletesTheObject(): void
     {
         $fileName = str_repeat('b', 32) . '.png';

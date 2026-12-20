@@ -27,6 +27,11 @@ final readonly class S3ArticleImageStorage implements ArticleImageStorageInterfa
 
     private const string CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
+    private const array CONTENT_TYPES = [
+        'jpg' => 'image/jpeg',
+        'png' => 'image/png',
+    ];
+
     public function __construct(
         private S3Client $s3Client,
         private string $bucket,
@@ -36,18 +41,25 @@ final readonly class S3ArticleImageStorage implements ArticleImageStorageInterfa
 
     public function store(FileInterface $file): string
     {
-        [$extension, $contentType] = match ($file->getMimeType()) {
-            'image/jpeg', 'image/pjpeg' => ['jpg', 'image/jpeg'],
-            'image/png' => ['png', 'image/png'],
-            default => throw new RuntimeException(sprintf('Unsupported article image MIME type "%s".', $file->getMimeType())),
-        };
+        $imageName = $this->generateImageName($file);
+        $this->upload($imageName, $file->getPathname());
 
-        $body = is_readable($file->getPathname()) ? fopen($file->getPathname(), 'r') : false;
+        return $imageName;
+    }
+
+    /**
+     * Dépose un fichier local sous un nom déjà choisi. Public pour les fixtures de dev, qui
+     * donnent à chaque image téléchargée un nom stable, pour ne pas accumuler d'objets à chaque
+     * rechargement.
+     */
+    public function upload(string $imageName, string $pathname): void
+    {
+        $contentType = $this->contentTypeFor($imageName);
+
+        $body = is_readable($pathname) ? fopen($pathname, 'r') : false;
         if (false === $body) {
             throw new RuntimeException('Unable to read article image before storing it.');
         }
-
-        $imageName = bin2hex(random_bytes(16)) . '.' . $extension;
 
         try {
             $this->s3Client->putObject([
@@ -62,8 +74,6 @@ final readonly class S3ArticleImageStorage implements ArticleImageStorageInterfa
         } finally {
             fclose($body);
         }
-
-        return $imageName;
     }
 
     /**
@@ -91,5 +101,25 @@ final readonly class S3ArticleImageStorage implements ArticleImageStorageInterfa
                 'exception' => $exception,
             ]);
         }
+    }
+
+    private function generateImageName(FileInterface $file): string
+    {
+        $extension = match ($file->getMimeType()) {
+            'image/jpeg', 'image/pjpeg' => 'jpg',
+            'image/png' => 'png',
+            default => throw new RuntimeException(sprintf('Unsupported article image MIME type "%s".', $file->getMimeType())),
+        };
+
+        return bin2hex(random_bytes(16)) . '.' . $extension;
+    }
+
+    private function contentTypeFor(string $imageName): string
+    {
+        if (1 !== preg_match(self::FILE_NAME_PATTERN, $imageName)) {
+            throw new RuntimeException('Invalid article image file name.');
+        }
+
+        return self::CONTENT_TYPES[pathinfo($imageName, PATHINFO_EXTENSION)];
     }
 }
