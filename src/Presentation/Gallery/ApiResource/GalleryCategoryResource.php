@@ -30,8 +30,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - le parent est un identifiant (`parentId`), plus une IRI ; `null` dans un PATCH la remonte à la
  *   racine ;
  * - `level` est calculé à la lecture (plus de nested set) ; `nbImageTotal` (images de toute la
- *   branche), `hasChildren` (de quoi déplier un menu sans lire la catégorie), `ancestors` (le fil
- *   d'Ariane, de la racine au parent) et `children` sont nouveaux ;
+ *   branche), `hasChildren` et `nbChildren` (de quoi déplier un menu et compter ses
+ *   sous-catégories sans lire la catégorie), `ancestors` (le fil d'Ariane, de la racine au parent)
+ *   et `children` sont nouveaux ;
  * - une catégorie qui contient encore des sous-catégories ou des images ne se supprime pas (409),
  *   l'ancienne API supprimait toute la branche ; déplacer une catégorie sous l'une de ses
  *   descendantes est refusé (422) ;
@@ -161,6 +162,10 @@ final class GalleryCategoryResource
     /** A au moins une sous-catégorie : un menu sait la déplier, la liste ne portant pas `children`. */
     #[Groups(['gallery_category:read'])]
     public bool $hasChildren = false;
+
+    /** Sous-catégories directes : un menu les compte sans déplier la catégorie. */
+    #[Groups(['gallery_category:read'])]
+    public int $nbChildren = 0;
 
     /**
      * Le fil d'Ariane, de la racine au parent.

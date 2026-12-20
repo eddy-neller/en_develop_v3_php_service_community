@@ -86,8 +86,10 @@ final class GalleryTest extends BaseTest
         self::assertSame([0, 1, 3], [$art['level'], $art['nbImage'], $art['nbImageTotal']]);
         self::assertSame(['Painting'], array_column($art['children'], 'title'));
         self::assertTrue($art['hasChildren']);
+        self::assertSame(1, $art['nbChildren']);
         self::assertSame([2, 2, 2], [$oil['level'], $oil['nbImage'], $oil['nbImageTotal']]);
         self::assertFalse($oil['hasChildren']);
+        self::assertSame(0, $oil['nbChildren']);
         self::assertSame(['Art', 'Painting'], array_column($oil['ancestors'], 'title'));
         self::assertSame(GalleryTestDataSeeder::PAINTING, $oil['parentId']);
         self::assertArrayHasKey('updatedAt', $oil);
@@ -115,6 +117,7 @@ final class GalleryTest extends BaseTest
 
         self::assertSame($titles, array_column($list, 'title'));
         self::assertArrayHasKey('hasChildren', $list[0]);
+        self::assertArrayHasKey('nbChildren', $list[0]);
         self::assertArrayNotHasKey('ancestors', $list[0]);
         self::assertArrayNotHasKey('description', $list[0]);
     }

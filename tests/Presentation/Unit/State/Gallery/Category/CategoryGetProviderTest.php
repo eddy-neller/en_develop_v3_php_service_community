@@ -28,6 +28,7 @@ final class CategoryGetProviderTest extends TestCase
         $this->assertSame([['id' => self::PARENT_ID, 'title' => 'Painting', 'slug' => 'painting']], $resource->ancestors);
         $this->assertSame([], $resource->children);
         $this->assertFalse($resource->hasChildren);
+        $this->assertSame(0, $resource->nbChildren);
         $this->assertSame('Paintings made with oil.', $resource->description);
     }
 
