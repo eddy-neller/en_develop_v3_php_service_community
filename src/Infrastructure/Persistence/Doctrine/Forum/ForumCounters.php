@@ -123,4 +123,22 @@ final readonly class ForumCounters
             ['id' => $categoryId],
         );
     }
+
+    /**
+     * Les compteurs viennent d'être écrits en SQL, sous l'ORM : un sujet ou une catégorie déjà
+     * chargés dans cette requête en garderaient l'ancienne valeur, et la réponse de la commande la
+     * montrerait. Ils sont relus ; ceux que l'ORM n'a pas chargés n'ont rien à relire.
+     *
+     * @param class-string $class
+     */
+    public function reloadManaged(string $class, string ...$ids): void
+    {
+        foreach ($ids as $id) {
+            $entity = $this->em->getUnitOfWork()->tryGetById($id, $class);
+
+            if (is_object($entity)) {
+                $this->em->refresh($entity);
+            }
+        }
+    }
 }

@@ -157,5 +157,8 @@ final readonly class DoctrinePostRepository implements PostRepositoryInterface
         if ($authorId instanceof AuthorId) {
             $this->counters->adjustMember($authorId->toString(), $delta);
         }
+
+        $this->counters->reloadManaged(TopicEntity::class, $topicId);
+        $this->counters->reloadManaged(CategoryEntity::class, $categoryId);
     }
 }

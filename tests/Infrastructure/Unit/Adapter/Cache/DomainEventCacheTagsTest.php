@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure\Unit\Adapter\Cache;
 
+use App\Application\Forum\UseCase\Query\DisplayCategory\DisplayCategoryQuery as ForumDisplayCategoryQuery;
+use App\Application\Forum\UseCase\Query\DisplayTopic\DisplayTopicQuery;
 use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
 use App\Application\Gallery\UseCase\Query\DisplayImage\DisplayImageQuery;
 use App\Application\Jukebox\UseCase\Query\DisplayCategory\DisplayCategoryQuery as JukeboxDisplayCategoryQuery;
@@ -11,6 +13,26 @@ use App\Application\Jukebox\UseCase\Query\DisplaySong\DisplaySongQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\News\UseCase\Query\DisplayArticle\DisplayArticleQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
+use App\Domain\Forum\Event\CategoryCreatedEvent as ForumCategoryCreatedEvent;
+use App\Domain\Forum\Event\CategoryDeletedEvent as ForumCategoryDeletedEvent;
+use App\Domain\Forum\Event\CategoryMovedEvent as ForumCategoryMovedEvent;
+use App\Domain\Forum\Event\CategoryRepositionedEvent;
+use App\Domain\Forum\Event\CategoryRevisedEvent as ForumCategoryRevisedEvent;
+use App\Domain\Forum\Event\PostAuthorForgottenEvent;
+use App\Domain\Forum\Event\PostDeletedEvent;
+use App\Domain\Forum\Event\PostEditedEvent;
+use App\Domain\Forum\Event\PostWrittenEvent;
+use App\Domain\Forum\Event\TopicAuthorForgottenEvent;
+use App\Domain\Forum\Event\TopicDeletedEvent;
+use App\Domain\Forum\Event\TopicModeratedEvent;
+use App\Domain\Forum\Event\TopicMovedEvent;
+use App\Domain\Forum\Event\TopicOpenedEvent;
+use App\Domain\Forum\Event\TopicRetitledEvent;
+use App\Domain\Forum\Event\TopicViewedEvent;
+use App\Domain\Forum\ValueObject\CategoryId as ForumCategoryId;
+use App\Domain\Forum\ValueObject\PostId;
+use App\Domain\Forum\ValueObject\TopicId;
+use App\Domain\Forum\ValueObject\TopicModeration;
 use App\Domain\Gallery\Event\CategoryCreatedEvent;
 use App\Domain\Gallery\Event\CategoryDeletedEvent;
 use App\Domain\Gallery\Event\CategoryMovedEvent;
@@ -152,6 +174,52 @@ final class DomainEventCacheTagsTest extends TestCase
         $this->assertSame([DisplayImageQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event), 'a view leaves the category menu in cache');
     }
 
+    public static function provideForumEvents(): iterable
+    {
+        $category = ForumCategoryId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $other = ForumCategoryId::fromString('550e8400-e29b-41d4-a716-446655440001');
+        $topic = TopicId::fromString('550e8400-e29b-41d4-a716-446655440002');
+        $post = PostId::fromString('550e8400-e29b-41d4-a716-446655440003');
+        $now = new DateTimeImmutable('2026-12-20 12:00:00');
+
+        yield 'category created' => [new ForumCategoryCreatedEvent($category, $now)];
+        yield 'category revised' => [new ForumCategoryRevisedEvent($category, $now)];
+        yield 'category moved' => [new ForumCategoryMovedEvent($category, null, $other, $now)];
+        yield 'category repositioned' => [new CategoryRepositionedEvent($category, $now)];
+        yield 'category deleted' => [new ForumCategoryDeletedEvent($category, $now)];
+        yield 'topic opened' => [new TopicOpenedEvent($topic, $now)];
+        yield 'topic retitled' => [new TopicRetitledEvent($topic, $now)];
+        yield 'topic moved' => [new TopicMovedEvent($topic, $category, $other, $now)];
+        yield 'topic moderated' => [new TopicModeratedEvent($topic, TopicModeration::Close, $now)];
+        yield 'topic author forgotten' => [new TopicAuthorForgottenEvent($topic, $now)];
+        yield 'topic deleted' => [new TopicDeletedEvent($topic, $now)];
+        yield 'post written' => [new PostWrittenEvent($post, $now)];
+        yield 'post edited' => [new PostEditedEvent($post, $now)];
+        yield 'post author forgotten' => [new PostAuthorForgottenEvent($post, $now)];
+        yield 'post deleted' => [new PostDeletedEvent($post, $now)];
+    }
+
+    /**
+     * Les tags doivent rester ceux que posent les queries du forum
+     * (`DisplayCategoryQuery::CACHE_TAG`, `DisplayTopicQuery::CACHE_TAG`) : un message change les
+     * totaux et le dernier message de sa catégorie et de sa racine.
+     */
+    #[DataProvider('provideForumEvents')]
+    public function testEveryForumEventPurgesTheWholeForum(DomainEventInterface $event): void
+    {
+        $this->assertSame(
+            [ForumDisplayCategoryQuery::CACHE_TAG, DisplayTopicQuery::CACHE_TAG],
+            new DomainEventCacheTags()->forEvent($event),
+        );
+    }
+
+    public function testATopicViewOnlyPurgesTheTopics(): void
+    {
+        $event = new TopicViewedEvent(TopicId::fromString('550e8400-e29b-41d4-a716-446655440002'), new DateTimeImmutable('2026-12-20 12:00:00'));
+
+        $this->assertSame([DisplayTopicQuery::CACHE_TAG], new DomainEventCacheTags()->forEvent($event), 'a view leaves the category menu in cache');
+    }
+
     public static function provideJukeboxEvents(): iterable
     {
         $category = JukeboxCategoryId::fromString('550e8400-e29b-41d4-a716-446655440000');
@@ -283,15 +351,20 @@ final class DomainEventCacheTagsTest extends TestCase
 
     /**
      * Les tags doivent rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), et
-     * celui des actualités, qui affichent son pseudo et son profil sous ce qu'il a écrit. Recopiés
+     * ceux des actualités et du forum, qui affichent son pseudo et son profil sous ce qu'il a écrit. Recopiés
      * dans `DomainEventCacheTags` faute de pouvoir les importer : ce test est ce qui les tient
      * ensemble.
      */
     #[DataProvider('provideMemberEvents')]
-    public function testEveryMemberEventPurgesThatMembersQueryAndTheNews(MemberDomainEventInterface $event): void
+    public function testEveryMemberEventPurgesThatMembersQueryAndWhatTheyWrote(MemberDomainEventInterface $event): void
     {
         $this->assertSame(
-            [DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000'), DisplayArticleQuery::CACHE_TAG],
+            [
+                DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000'),
+                DisplayArticleQuery::CACHE_TAG,
+                ForumDisplayCategoryQuery::CACHE_TAG,
+                DisplayTopicQuery::CACHE_TAG,
+            ],
             new DomainEventCacheTags()->forEvent($event),
         );
     }

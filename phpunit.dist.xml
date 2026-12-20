@@ -18,6 +18,9 @@
     </php>
 
     <testsuites>
+        <testsuite name="appli.forum">
+            <directory>tests/Application/Unit/Forum</directory>
+        </testsuite>
         <testsuite name="appli.gallery">
             <directory>tests/Application/Unit/Gallery</directory>
         </testsuite>

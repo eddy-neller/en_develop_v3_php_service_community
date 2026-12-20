@@ -8,6 +8,7 @@ use App\Domain\Forum\Exception\CategoryNotFoundException;
 use App\Domain\Forum\Model\Post;
 use App\Domain\Forum\Model\Topic;
 use App\Domain\Forum\ValueObject\AuthorId;
+use App\Domain\Forum\ValueObject\CategoryId;
 use App\Domain\Forum\ValueObject\TopicId;
 
 /**
@@ -60,6 +61,17 @@ interface TopicRepositoryInterface
      * @return list<Topic>
      */
     public function findByIds(array $ids): array;
+
+    /**
+     * Une page de sujets : épinglés d'abord, puis du dernier message le plus récent au plus ancien.
+     *
+     * @param list<CategoryId>|null $categoryIds `null` : tout le forum ; sinon, les sujets rangés dans l'une d'elles
+     * @param bool|null             $pinned      `null` : épinglés ou non
+     * @param bool|null             $closed      `null` : fermés ou non
+     *
+     * @return array{items: list<Topic>, totalItems: int, totalPages: int}
+     */
+    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, int $page, int $itemsPerPage): array;
 
     /**
      * @return list<Topic>

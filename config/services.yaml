@@ -34,6 +34,12 @@ services:
       - '../src/Infrastructure/Persistence/Doctrine/**/*Entity.php'
       - '../src/Domain/'
       - '../src/Infrastructure/Symfony/DataFixtures/'
+      # Forum
+      - '../src/Application/Forum/ReadModel/'
+      - '../src/Application/Forum/UseCase/*/*/*Command.php'
+      - '../src/Application/Forum/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Forum/ApiResource/'
+      - '../src/Presentation/Forum/Dto/'
       # Gallery
       - '../src/Application/Gallery/ReadModel/'
       - '../src/Application/Gallery/UseCase/*/*/*Command.php'

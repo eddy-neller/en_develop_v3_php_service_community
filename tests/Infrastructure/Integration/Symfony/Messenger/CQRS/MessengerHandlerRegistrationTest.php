@@ -77,8 +77,8 @@ final class MessengerHandlerRegistrationTest extends KernelTestCase
     {
         // Compteurs volontairement en dur : ils cassent des qu'un handler apparait ou disparait,
         // ce qui force a constater le changement au lieu de le subir. A mettre a jour a la main.
-        yield 'commands' => ['command.bus', 'CommandHandler.php', 50];
-        yield 'queries' => ['query.bus', 'QueryHandler.php', 21];
+        yield 'commands' => ['command.bus', 'CommandHandler.php', 63];
+        yield 'queries' => ['query.bus', 'QueryHandler.php', 27];
     }
 
     public static function signedHandlerProvider(): iterable

@@ -41,6 +41,8 @@
 | `Forum\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineCategoryRepository` |
 | `Forum\Port\TopicRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineTopicRepository` (compteurs : `ForumCounters`, contrat interne) |
 | `Forum\Port\PostRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrinePostRepository` (compteurs : `ForumCounters`, contrat interne) |
+| `Forum\Port\ForumAuthorDirectoryInterface` | `Persistence\Doctrine\Forum\DoctrineForumAuthorDirectory` (lit la table `member` et `forum_member_stats`) |
+| `Forum\Port\ForumActivityReaderInterface` | `Persistence\Doctrine\Forum\DoctrineForumActivityReader` |
 | `Gallery\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineCategoryRepository` |
 | `Gallery\Port\ImageRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineImageRepository` |
 | `Gallery\Port\GalleryImageStorageInterface` | `Adapter\Storage\Gallery\S3GalleryImageStorage` (en test : `InMemoryGalleryImageStorage`) |

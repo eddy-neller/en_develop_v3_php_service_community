@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Adapter\Cache;
 
+use App\Domain\Forum\Event\ForumDomainEventInterface;
+use App\Domain\Forum\Event\TopicViewedEvent;
 use App\Domain\Gallery\Event\GalleryDomainEventInterface;
 use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
@@ -36,6 +38,12 @@ final readonly class DomainEventCacheTags
     public function forEvent(DomainEventInterface $event): array
     {
         return match (true) {
+            // Une vue de sujet ne change que son compteur : elle purge les sujets
+            // (`DisplayTopicQuery::CACHE_TAG`), pas les catégories, qui n'affichent aucune vue.
+            $event instanceof TopicViewedEvent => ['forum-topics'],
+            // Tout autre fait du forum purge catégories et sujets (`DisplayCategoryQuery::CACHE_TAG`) :
+            // un message change les totaux et le dernier message de sa catégorie et de sa racine.
+            $event instanceof ForumDomainEventInterface => ['forum', 'forum-topics'],
             // Une signature figure dans sa vue et dans toutes les pages de la liste : tout fait du
             // livre d'or purge le tag que portent les deux (`DisplaySignatureQuery::CACHE_TAG`).
             $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],
@@ -64,8 +72,9 @@ final readonly class DomainEventCacheTags
             $event instanceof NewsDomainEventInterface => ['news'],
             // Un fait sur un membre purge sa fiche (`DisplayMemberQuery::cacheTagFor()`), pas celle
             // des autres. Et les actualités, qui affichent son pseudo et son profil sous ce qu'il a
-            // écrit (`NewsAuthorDirectoryInterface`) : un membre renommé l'est partout aussitôt.
-            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'news'],
+            // écrit (`NewsAuthorDirectoryInterface`), et le forum, pour la même raison
+            // (`ForumAuthorDirectoryInterface`) : un membre renommé l'est partout aussitôt.
+            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'news', 'forum', 'forum-topics'],
             // Les sondages ne sont pas en cache : leurs lectures portent les votes, qu'un votant doit
             // voir aussitôt (`DisplayQuestionQuery`). Rien à purger, et c'est voulu.
             $event instanceof SurveyDomainEventInterface => [],

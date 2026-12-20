@@ -202,6 +202,55 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         $this->assertSame([$alices], array_map(static fn (Topic $topic): string => $topic->getId()->toString(), $topics));
     }
 
+    public function testListPutsPinnedTopicsFirstThenTheMostRecentActivity(): void
+    {
+        $old = $this->openTopic(self::PC, at: '2026-12-20 08:00:00');
+        $recent = $this->openTopic(self::CONSOLES, at: '2026-12-20 09:00:00');
+        $revived = $this->openTopic(self::PC, at: '2026-12-20 07:00:00');
+        $this->reply($revived, at: '2026-12-20 10:00:00');
+        $pinned = $this->openTopic(self::MISC, at: '2026-12-20 06:00:00');
+        $this->pin($pinned);
+
+        $all = $this->topics->list(null, null, null, 1, 10);
+        $page2 = $this->topics->list(null, null, null, 2, 3);
+
+        $this->assertSame([$pinned, $revived, $recent, $old], $this->ids($all['items']));
+        $this->assertSame(4, $all['totalItems']);
+        $this->assertSame(1, $all['totalPages']);
+        $this->assertSame([$old], $this->ids($page2['items']));
+        $this->assertSame(2, $page2['totalPages']);
+    }
+
+    public function testListFiltersByCategoriesAndFlags(): void
+    {
+        $pc = $this->openTopic(self::PC);
+        $consoles = $this->openTopic(self::CONSOLES);
+        $pinned = $this->openTopic(self::MISC);
+        $this->pin($pinned);
+
+        $games = $this->topics->list([CategoryId::fromString(self::PC), CategoryId::fromString(self::CONSOLES)], null, null, 1, 10);
+
+        $this->assertEqualsCanonicalizing([$pc, $consoles], $this->ids($games['items']));
+        $this->assertSame([$pinned], $this->ids($this->topics->list(null, true, null, 1, 10)['items']));
+        $this->assertSame([], $this->topics->list(null, null, true, 1, 10)['items']);
+        $this->assertSame(3, $this->topics->list(null, null, false, 1, 10)['totalItems']);
+    }
+
+    /**
+     * Les compteurs sont écrits en SQL : sans relecture, le sujet déjà chargé dans la requête
+     * garderait ses anciens chiffres, et la réponse de la commande les montrerait.
+     */
+    public function testATopicLoadedBeforeAWriteShowsTheNewCounters(): void
+    {
+        $topicId = $this->openTopic(self::PC);
+        $this->assertSame(1, $this->loadTopic($topicId)->getPostCount());
+        $this->assertSame(1, $this->loadCategory(self::PC)->getTopicCount());
+
+        $this->reply($topicId);
+
+        $this->assertSame(2, $this->loadTopic($topicId)->getPostCount());
+    }
+
     public function testIncrementViewCountAddsOneView(): void
     {
         $topicId = $this->openTopic(self::PC);
@@ -211,6 +260,24 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
 
         $this->assertSame(2, $this->row('forum_topic', $topicId)['view_count']);
         $this->assertFalse($this->topics->incrementViewCount(TopicId::fromString(self::UNKNOWN)));
+    }
+
+    private function pin(string $topicId): void
+    {
+        $topic = $this->loadTopic($topicId);
+        $topic->moderate(TopicModeration::Pin, new DateTimeImmutable());
+
+        $this->topics->save($topic);
+    }
+
+    /**
+     * @param list<Topic> $topics
+     *
+     * @return list<string>
+     */
+    private function ids(array $topics): array
+    {
+        return array_map(static fn (Topic $topic): string => $topic->getId()->toString(), $topics);
     }
 
     private function unsavedTopic(): Topic

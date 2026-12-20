@@ -10,6 +10,7 @@ use App\Domain\Forum\Exception\TopicNotFoundException;
 use App\Domain\Forum\Model\Post;
 use App\Domain\Forum\Model\Topic;
 use App\Domain\Forum\ValueObject\AuthorId;
+use App\Domain\Forum\ValueObject\CategoryId;
 use App\Domain\Forum\ValueObject\TopicId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
@@ -59,6 +60,9 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
             if ($authorId instanceof AuthorId) {
                 $this->counters->adjustMember($authorId->toString(), 1);
             }
+
+            $this->counters->reloadManaged(TopicEntity::class, $topicId);
+            $this->counters->reloadManaged(CategoryEntity::class, $categoryId);
         });
     }
 
@@ -95,6 +99,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
             $this->counters->adjustCategory($categoryId, 1, $postCount);
             $this->counters->refreshCategoryLastPost($previousCategoryId);
             $this->counters->refreshCategoryLastPost($categoryId);
+            $this->counters->reloadManaged(CategoryEntity::class, $previousCategoryId, $categoryId);
         });
     }
 
@@ -131,6 +136,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
 
             $this->counters->adjustCategory($categoryId, -1, -$postCount);
             $this->counters->refreshCategoryLastPost($categoryId);
+            $this->counters->reloadManaged(CategoryEntity::class, $categoryId);
         });
     }
 
@@ -179,6 +185,46 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
         }
 
         return $topics;
+    }
+
+    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, int $page, int $itemsPerPage): array
+    {
+        $qb = $this->em->createQueryBuilder()
+            ->select('t')
+            ->from(TopicEntity::class, 't');
+
+        if (null !== $categoryIds) {
+            $qb->andWhere('IDENTITY(t.category) IN (:categories)')
+                ->setParameter('categories', array_map(static fn (CategoryId $id): string => $id->toString(), $categoryIds));
+        }
+
+        if (null !== $pinned) {
+            $qb->andWhere('t.pinned = :pinned')->setParameter('pinned', $pinned);
+        }
+
+        if (null !== $closed) {
+            $qb->andWhere('t.closed = :closed')->setParameter('closed', $closed);
+        }
+
+        $totalItems = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
+
+        /** @var list<TopicEntity> $entities */
+        $entities = $qb
+            // L'index (pinned, last_post_at) sert ce tri ; l'identifiant le rend total, sans quoi
+            // deux sujets de la même seconde pourraient changer de page d'une lecture à l'autre.
+            ->orderBy('t.pinned', 'DESC')
+            ->addOrderBy('t.lastPostAt', 'DESC')
+            ->addOrderBy('t.id', 'DESC')
+            ->setFirstResult(max(0, ($page - 1) * $itemsPerPage))
+            ->setMaxResults($itemsPerPage)
+            ->getQuery()
+            ->getResult();
+
+        return [
+            'items' => array_map($this->topicMapper->toDomain(...), $entities),
+            'totalItems' => $totalItems,
+            'totalPages' => $itemsPerPage > 0 ? (int) ceil($totalItems / $itemsPerPage) : 1,
+        ];
     }
 
     public function findByAuthor(AuthorId $authorId): array
