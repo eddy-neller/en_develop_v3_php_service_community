@@ -54,6 +54,17 @@ article en attente n'est visible que de son auteur et de l'administrateur. Un co
 pour être corrigé (`DisplayCommentQuery`), n'est pas mis en cache : la réponse dépend de qui la
 demande.
 
+**Les queries de Forum sont cacheables sous deux tags, comme Gallery** : `forum` pour les
+catégories (`Forum\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`), `forum-topics` pour les
+sujets et les messages (`DisplayTopicQuery`, `DisplayListTopicQuery`, `DisplayPostQuery`,
+`DisplayListPostQuery`). Une réponse change les compteurs et le dernier message de son sujet **et**
+de sa catégorie : tout fait du forum purge donc les deux tags, sauf une vue de sujet
+(`TopicViewedEvent`), qui ne change que le `nbView` du sujet et ne purge que `forum-topics`. Comme
+News, le forum affiche le pseudo et le profil public de ses auteurs, lus dans Member : tout fait de
+Member purge aussi `forum` et `forum-topics` (`DomainEventCacheTags`). Le lecteur ne fait pas partie
+de la clé : tout le forum est public, et les droits d'un membre sur un message ne se décident qu'à
+l'écriture.
+
 **Les queries de Survey ne sont pas cacheables, exprès** (`DisplayQuestionQuery`,
 `DisplayListQuestionQuery`). Elles portent les votes, qui doivent se voir aussitôt. Or un vote est un
 `UPDATE … SET vote_count = vote_count + 1` direct, sans agrégat chargé ni événement de domaine, donc
