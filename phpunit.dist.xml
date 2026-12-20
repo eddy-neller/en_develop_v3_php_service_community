@@ -49,6 +49,9 @@
             <directory>tests/Application/Unit/Survey</directory>
         </testsuite>
 
+        <testsuite name="domain.contact">
+            <directory>tests/Domain/Contact/Unit</directory>
+        </testsuite>
         <testsuite name="domain.forum">
             <directory>tests/Domain/Forum/Unit</directory>
         </testsuite>

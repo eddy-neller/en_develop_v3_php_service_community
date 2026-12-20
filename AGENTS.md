@@ -334,6 +334,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `appli.portfolio` | `tests/Application/Unit/Portfolio` | non |
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
 | `appli.survey` | `tests/Application/Unit/Survey` | non |
+| `domain.contact` | `tests/Domain/Contact/Unit` | non |
 | `domain.forum` | `tests/Domain/Forum/Unit` | non |
 | `domain.gallery` | `tests/Domain/Gallery/Unit` | non |
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
