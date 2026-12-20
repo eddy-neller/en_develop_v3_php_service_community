@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Infrastructure\Symfony\DataFixtures\dev\News;
 
 use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
+use App\Infrastructure\Adapter\Storage\News\S3ArticleImageStorage;
 use App\Infrastructure\Persistence\Doctrine\News\ArticleEntity;
 use App\Infrastructure\Persistence\Doctrine\News\CommentEntity;
 use App\Infrastructure\Symfony\DataFixtures\dev\Member\MemberFixtures;
+use App\Infrastructure\Symfony\DataFixtures\dev\Shared\PicsumImages;
 use DateTimeImmutable;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
@@ -26,8 +28,8 @@ use Ramsey\Uuid\Uuid;
  * jeton) : rien ne vérifie ici qu'un auteur d'article est modérateur.
  *
  * Les fixtures écrivent sans passer par le repository : le compteur de chaque article est donc
- * posé ici, égal au nombre de ses commentaires. Aucun n'a d'image : les images de démonstration
- * viendront de picsum, avec celles des partenaires.
+ * posé ici, égal au nombre de ses commentaires. Les images sont des photos de picsum.photos
+ * (`PicsumImages`), sauf pour le dernier article, qui montre un article sans image.
  */
 final class NewsFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
@@ -37,6 +39,8 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
 
     public function __construct(
         private readonly SymfonySlugGenerator $slugGenerator,
+        private readonly PicsumImages $picsumImages,
+        private readonly S3ArticleImageStorage $imageStorage,
     ) {
     }
 
@@ -45,12 +49,15 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
         $faker = Factory::create();
         $fakerFr = Factory::create('fr_FR');
         $authors = MemberFixtures::userAccountIds();
+        $imageNames = $this->imageNames($faker);
 
         /** @var list<ArticleEntity> $articles */
         $articles = [];
 
         for ($index = 1; $index <= self::ARTICLE_COUNT; ++$index) {
-            $articles[] = $this->article($faker, $fakerFr, self::ARTICLE_COUNT === $index ? null : $authors[$index % count($authors)], 1 === $index % 2);
+            $article = $this->article($faker, $fakerFr, self::ARTICLE_COUNT === $index ? null : $authors[$index % count($authors)], 1 === $index % 2);
+            $article->setImageName($imageNames['article-' . $index] ?? null);
+            $articles[] = $article;
         }
 
         // Au moins un commentaire par article, puis le reste au hasard.
@@ -81,6 +88,19 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
         return ['dev'];
     }
 
+    /**
+     * @return array<string, string> graine => nom de l'image déposée
+     */
+    private function imageNames(Generator $faker): array
+    {
+        $sizes = [];
+        for ($index = 1; $index < self::ARTICLE_COUNT; ++$index) {
+            $sizes['article-' . $index] = [$faker->numberBetween(640, 1080), $faker->numberBetween(480, 960)];
+        }
+
+        return $this->picsumImages->upload($sizes, $this->imageStorage->upload(...));
+    }
+
     private function article(Generator $faker, Generator $fakerFr, ?string $authorId, bool $published): ArticleEntity
     {
         $title = rtrim($faker->unique()->sentence(5), '.');
@@ -93,7 +113,6 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
         $article->setSlug($this->slugGenerator->generate($title)->toString());
         $article->setContent(['en' => $faker->realText(1500), 'fr' => $fakerFr->realText(1500)]);
         $article->setPublished($published);
-        $article->setImageName(null);
         $article->setCreatedAt($createdAt);
         $article->setUpdatedAt($createdAt);
 

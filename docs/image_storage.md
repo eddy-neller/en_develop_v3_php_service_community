@@ -126,7 +126,7 @@ Changer une borne métier peut donc imposer de changer les deux fichiers.
 | `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket des images |
 | `docker/nginx/dev.d/community-audio.conf` | relaie les **GET** de `/uploads/audio/community/` vers le bucket audio, en-tête `Range` compris |
 | `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
-| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) ; enfin les deux MP3 de `assets/songs/`, ceux de l'ancienne API, dans le bucket audio |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) ; ensuite une photo de picsum.photos pour chaque partenaire et chaque article, sauf le dernier de chaque (voir ci-dessous) ; enfin les deux MP3 de `assets/songs/`, ceux de l'ancienne API, dans le bucket audio |
 
 L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
 peut joindre le bucket, et la stack démarre sans la brique `aws_local`.
@@ -139,6 +139,14 @@ Le style de chemin est obligatoire avec l'émulateur : en style d'hôte virtuel,
 `community-images.s3`, qu'aucun DNS Docker ne résout. `S3ClientWiringTest` le vérifie.
 
 Inspecter un bucket depuis l'hôte : `curl localhost:20924/community-images` (ou `community-audio`).
+
+Partenaires et articles n'ont pas de visuel versionné : `PicsumImages` (dans les fixtures de dev)
+télécharge pour eux une photo de `https://picsum.photos/seed/<graine>/<l>/<h>.jpg`, en parallèle.
+Une graine rend toujours la même photo, et le nom de l'objet en est dérivé (`md5` de la graine) :
+un rechargement réécrit les mêmes objets au lieu d'en accumuler. `make fixtures` a donc besoin
+d'Internet pour ces images seulement : picsum injoignable, les contenus restent sans image et un
+avertissement le dit, sans faire échouer le chargement. Le dernier partenaire et le dernier article
+n'en ont jamais, pour que le cas « sans image » existe aussi en dev.
 
 Certaines captures des fixtures dépassent les bornes d'un téléversement (jusqu'à 3,3 Mio,
 1920x1080) : elles datent d'avant ces bornes, et une fixture ne passe pas par le validateur.
