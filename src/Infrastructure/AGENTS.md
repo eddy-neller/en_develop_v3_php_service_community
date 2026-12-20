@@ -38,6 +38,9 @@
 | `TransactionalInterface` | `DoctrineTransactional` |
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
+| `Forum\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineCategoryRepository` |
+| `Forum\Port\TopicRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineTopicRepository` (compteurs : `ForumCounters`, contrat interne) |
+| `Forum\Port\PostRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrinePostRepository` (compteurs : `ForumCounters`, contrat interne) |
 | `Gallery\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineCategoryRepository` |
 | `Gallery\Port\ImageRepositoryInterface` | `Persistence\Doctrine\Gallery\DoctrineImageRepository` |
 | `Gallery\Port\GalleryImageStorageInterface` | `Adapter\Storage\Gallery\S3GalleryImageStorage` (en test : `InMemoryGalleryImageStorage`) |
