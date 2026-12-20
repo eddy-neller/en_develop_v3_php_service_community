@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Presentation\Api\Contact;
 
 use App\Application\Contact\Port\ContactRepositoryInterface;
+use App\Application\Contact\UseCase\Command\DeleteMemberContacts\DeleteMemberContactsCommand;
+use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Tests\Presentation\Api\BaseTest;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -240,6 +242,23 @@ final class ContactTest extends BaseTest
     public function testDeleteByAStrangerDoesNotRevealTheRequest(): void
     {
         $this->fails(Request::METHOD_DELETE, self::ACCEPTED, Response::HTTP_NOT_FOUND, [], 'user_member_1');
+    }
+
+    // ------------------------------------------------------------------ compte supprimé
+
+    /**
+     * Ce que fera le handler de `identity.user.deleted` : toutes les demandes du compte, envoyées
+     * comme reçues, disparaissent, et les carnets des autres membres en perdent la ligne.
+     */
+    public function testADeletedAccountTakesAllItsRequestsAlong(): void
+    {
+        $commandBus = self::getContainer()->get(CommandBusInterface::class);
+        self::assertInstanceOf(CommandBusInterface::class, $commandBus);
+        $commandBus->dispatch(new DeleteMemberContactsCommand($this->userIdOf('user_member')));
+
+        self::assertSame([], $this->ok(Request::METHOD_GET, self::CONTACTS, [], 'user_moder'));
+        self::assertSame([], $this->ok(Request::METHOD_GET, self::CONTACTS . '/sent', [], 'user_member_1'));
+        self::assertSame([ContactTestDataSeeder::STRANGERS_ID], array_column($this->ok(Request::METHOD_GET, self::CONTACTS . '/received', [], 'user_moder'), 'id'));
     }
 
     // ------------------------------------------------------------------ outils
