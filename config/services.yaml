@@ -36,6 +36,8 @@ services:
       - '../src/Infrastructure/Symfony/DataFixtures/'
       # Contact
       - '../src/Application/Contact/ReadModel/'
+      - '../src/Application/Contact/UseCase/*/*/*Command.php'
+      - '../src/Application/Contact/UseCase/*/*/*Query.php'
       # Forum
       - '../src/Application/Forum/ReadModel/'
       - '../src/Application/Forum/UseCase/*/*/*Command.php'

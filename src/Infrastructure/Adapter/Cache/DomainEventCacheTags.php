@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Adapter\Cache;
 
+use App\Domain\Contact\Event\ContactDomainEventInterface;
 use App\Domain\Forum\Event\ForumDomainEventInterface;
 use App\Domain\Forum\Event\TopicViewedEvent;
 use App\Domain\Gallery\Event\GalleryDomainEventInterface;
@@ -78,6 +79,9 @@ final readonly class DomainEventCacheTags
             // Les sondages ne sont pas en cache : leurs lectures portent les votes, qu'un votant doit
             // voir aussitôt (`DisplayQuestionQuery`). Rien à purger, et c'est voulu.
             $event instanceof SurveyDomainEventInterface => [],
+            // Le carnet de contacts n'est pas en cache : chaque lecture n'est faite que pour un membre,
+            // qui doit voir aussitôt la réponse donnée ou reçue (`DisplayContactQuery`). Rien à purger.
+            $event instanceof ContactDomainEventInterface => [],
             default => [],
         };
     }

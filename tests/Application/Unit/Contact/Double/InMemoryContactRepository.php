@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application\Unit\Contact\Double;
+
+use App\Application\Contact\Port\ContactRepositoryInterface;
+use App\Domain\Contact\Model\Contact;
+use App\Domain\Contact\ValueObject\ContactId;
+use App\Domain\Contact\ValueObject\ContactStatus;
+use App\Domain\Contact\ValueObject\MemberId;
+use App\Tests\Application\Unit\Contact\ContactIds;
+
+/**
+ * Repository en mémoire, rangé par identifiant. Il note les verrous demandés et les relectures sous
+ * verrou, pour vérifier qu'un cas d'usage les prend.
+ */
+final class InMemoryContactRepository implements ContactRepositoryInterface
+{
+    /** @var array<string, Contact> */
+    public array $contacts = [];
+
+    /** @var list<list<string>> */
+    public array $lockedMembers = [];
+
+    /** @var list<string> */
+    public array $readForUpdate = [];
+
+    /** @var array{member: string, status: ContactStatus|null, page: int, itemsPerPage: int}|null */
+    public ?array $lastListing = null;
+
+    public function nextIdentity(): ContactId
+    {
+        return ContactId::fromString(ContactIds::NEXT);
+    }
+
+    public function lockMembers(MemberId $first, MemberId $second): void
+    {
+        $this->lockedMembers[] = [$first->toString(), $second->toString()];
+    }
+
+    public function findById(ContactId $id): ?Contact
+    {
+        return $this->contacts[$id->toString()] ?? null;
+    }
+
+    public function findByIdForUpdate(ContactId $id): ?Contact
+    {
+        $this->readForUpdate[] = $id->toString();
+
+        return $this->findById($id);
+    }
+
+    public function findBetween(MemberId $first, MemberId $second): ?Contact
+    {
+        foreach ($this->contacts as $contact) {
+            if ($contact->involves($first) && $contact->involves($second)) {
+                return $contact;
+            }
+        }
+
+        return null;
+    }
+
+    public function countActiveOf(MemberId $member): int
+    {
+        return count(array_filter(
+            $this->contacts,
+            static fn (Contact $contact): bool => $contact->involves($member) && ContactStatus::Ignored !== $contact->getStatus(),
+        ));
+    }
+
+    public function countPendingReceivedBy(MemberId $member): int
+    {
+        return count(array_filter(
+            $this->contacts,
+            static fn (Contact $contact): bool => $contact->getRecipientId()->equals($member) && ContactStatus::Asked === $contact->getStatus(),
+        ));
+    }
+
+    public function listAcceptedOf(MemberId $member, int $page, int $itemsPerPage): array
+    {
+        return $this->page(
+            static fn (Contact $contact): bool => $contact->involves($member) && ContactStatus::Accepted === $contact->getStatus(),
+            $member,
+            null,
+            $page,
+            $itemsPerPage,
+        );
+    }
+
+    public function listReceivedBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    {
+        return $this->page(
+            static fn (Contact $contact): bool => $contact->getRecipientId()->equals($member) && (!$status instanceof ContactStatus || $status === $contact->getStatus()),
+            $member,
+            $status,
+            $page,
+            $itemsPerPage,
+        );
+    }
+
+    public function listSentBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    {
+        return $this->page(
+            static fn (Contact $contact): bool => $contact->getRequesterId()->equals($member) && (!$status instanceof ContactStatus || $status === $contact->getStatus()),
+            $member,
+            $status,
+            $page,
+            $itemsPerPage,
+        );
+    }
+
+    public function findInvolving(MemberId $member): array
+    {
+        return array_values(array_filter($this->contacts, static fn (Contact $contact): bool => $contact->involves($member)));
+    }
+
+    public function add(Contact $contact): void
+    {
+        $this->contacts[$contact->getId()->toString()] = $contact;
+    }
+
+    public function save(Contact $contact): void
+    {
+        $this->contacts[$contact->getId()->toString()] = $contact;
+    }
+
+    public function delete(Contact $contact): void
+    {
+        unset($this->contacts[$contact->getId()->toString()]);
+    }
+
+    /**
+     * Toutes les lignes retenues tiennent sur la page : les tests n'éprouvent pas ici la pagination,
+     * que le repository Doctrine fait, mais ce que le cas d'usage lui demande.
+     *
+     * @param callable(Contact): bool $filter
+     *
+     * @return array{items: list<Contact>, totalItems: int, totalPages: int}
+     */
+    private function page(callable $filter, MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    {
+        $this->lastListing = ['member' => $member->toString(), 'status' => $status, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
+        $items = array_values(array_filter($this->contacts, $filter));
+
+        return ['items' => $items, 'totalItems' => count($items), 'totalPages' => 1];
+    }
+}

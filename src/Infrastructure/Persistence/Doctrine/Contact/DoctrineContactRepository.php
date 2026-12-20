@@ -13,6 +13,7 @@ use App\Domain\Contact\ValueObject\ContactStatus;
 use App\Domain\Contact\ValueObject\MemberId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -59,6 +60,13 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
         $entity = $this->em->find(ContactEntity::class, $id->toString());
 
         return null === $entity ? null : $this->mapper->toDomain($entity);
+    }
+
+    public function findByIdForUpdate(ContactId $id): ?Contact
+    {
+        $entity = $this->em->find(ContactEntity::class, $id->toString(), LockMode::PESSIMISTIC_WRITE);
+
+        return $entity instanceof ContactEntity ? $this->mapper->toDomain($entity) : null;
     }
 
     public function findBetween(MemberId $first, MemberId $second): ?Contact

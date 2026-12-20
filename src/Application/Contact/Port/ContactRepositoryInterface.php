@@ -28,6 +28,12 @@ interface ContactRepositoryInterface
     public function findById(ContactId $id): ?Contact;
 
     /**
+     * Relit la demande en verrouillant sa ligne jusqu'à la fin de la transaction : deux réponses, ou
+     * une réponse et un retrait, simultanés se suivent au lieu de s'écraser.
+     */
+    public function findByIdForUpdate(ContactId $id): ?Contact;
+
+    /**
      * La demande entre ces deux membres, dans un sens ou dans l'autre.
      */
     public function findBetween(MemberId $first, MemberId $second): ?Contact;

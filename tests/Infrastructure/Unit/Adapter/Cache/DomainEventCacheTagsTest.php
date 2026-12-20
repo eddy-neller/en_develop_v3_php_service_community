@@ -13,6 +13,11 @@ use App\Application\Jukebox\UseCase\Query\DisplaySong\DisplaySongQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\News\UseCase\Query\DisplayArticle\DisplayArticleQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
+use App\Domain\Contact\Event\ContactAcceptedEvent;
+use App\Domain\Contact\Event\ContactDeletedEvent;
+use App\Domain\Contact\Event\ContactIgnoredEvent;
+use App\Domain\Contact\Event\ContactRequestedEvent;
+use App\Domain\Contact\ValueObject\ContactId;
 use App\Domain\Forum\Event\CategoryCreatedEvent as ForumCategoryCreatedEvent;
 use App\Domain\Forum\Event\CategoryDeletedEvent as ForumCategoryDeletedEvent;
 use App\Domain\Forum\Event\CategoryMovedEvent as ForumCategoryMovedEvent;
@@ -387,6 +392,26 @@ final class DomainEventCacheTagsTest extends TestCase
      */
     #[DataProvider('provideSurveyEvents')]
     public function testSurveyEventsPurgeNothing(DomainEventInterface $event): void
+    {
+        $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function provideContactEvents(): iterable
+    {
+        $id = ContactId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $now = new DateTimeImmutable('2026-12-20 12:00:00');
+
+        yield 'requested' => [new ContactRequestedEvent($id, $now)];
+        yield 'accepted' => [new ContactAcceptedEvent($id, $now)];
+        yield 'ignored' => [new ContactIgnoredEvent($id, $now)];
+        yield 'deleted' => [new ContactDeletedEvent($id, $now)];
+    }
+
+    /**
+     * Aucune lecture du carnet de contacts n'est en cache (`DisplayContactQuery`).
+     */
+    #[DataProvider('provideContactEvents')]
+    public function testContactEventsPurgeNothing(DomainEventInterface $event): void
     {
         $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
     }

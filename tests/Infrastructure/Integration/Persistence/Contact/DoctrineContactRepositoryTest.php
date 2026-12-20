@@ -87,6 +87,17 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->assertNull($this->repository->findById(ContactId::fromString(self::FIRST_ID)));
     }
 
+    public function testFindByIdForUpdateReadsTheRequestOrNull(): void
+    {
+        $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB));
+        $this->em->clear();
+
+        $contact = $this->em->getConnection()->transactional(fn (): ?Contact => $this->repository->findByIdForUpdate(ContactId::fromString(self::FIRST_ID)));
+
+        $this->assertSame(self::BOB, $contact?->getRecipientId()->toString());
+        $this->assertNull($this->em->getConnection()->transactional(fn (): ?Contact => $this->repository->findByIdForUpdate(ContactId::fromString(self::SECOND_ID))));
+    }
+
     public function testFindBetweenFindsTheRequestInBothDirections(): void
     {
         $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB));

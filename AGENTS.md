@@ -324,6 +324,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|
+| `appli.contact` | `tests/Application/Unit/Contact` | non |
 | `appli.forum` | `tests/Application/Unit/Forum` | non |
 | `appli.gallery` | `tests/Application/Unit/Gallery` | non |
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
