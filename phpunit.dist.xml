@@ -67,6 +67,9 @@
         <testsuite name="domain.jukebox">
             <directory>tests/Domain/Jukebox/Unit</directory>
         </testsuite>
+        <testsuite name="domain.mailbox">
+            <directory>tests/Domain/Mailbox/Unit</directory>
+        </testsuite>
         <testsuite name="domain.member">
             <directory>tests/Domain/Member/Unit</directory>
         </testsuite>
