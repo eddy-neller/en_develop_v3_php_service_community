@@ -25,13 +25,13 @@ use Ramsey\Uuid\Uuid;
 /**
  * Quelques messages entre les trois membres de démonstration, chaque état représenté :
  *
- * - alice invite bob et charlie : bob l'a lu, charlie pas encore ;
- * - bob lui répond, et alice a lu la réponse ;
- * - charlie envoie des photos à alice, qui ne les a pas encore lues ;
- * - un vieux message de charlie, que bob a archivé ;
- * - une relance de bob, que charlie a mise à la corbeille.
+ * - venom invite marine et anna : marine l'a lu, anna pas encore ;
+ * - marine lui répond, et venom a lu la réponse ;
+ * - anna envoie des photos à venom, qui ne les a pas encore lues ;
+ * - un vieux message d'anna, que marine a archivé ;
+ * - une relance de marine, qu'anna a mise à la corbeille.
  *
- * Connecté en alice, on voit donc un message non lu sur deux ; en charlie, un non lu et un à la
+ * Connecté en venom, on voit donc un message non lu sur deux ; en anna, un non lu et un à la
  * corbeille.
  */
 final class MailboxFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
@@ -44,23 +44,23 @@ final class MailboxFixtures extends Fixture implements DependentFixtureInterface
 
     public function load(ObjectManager $manager): void
     {
-        [$alice, $bob, $charlie] = MemberFixtures::userAccountIds();
+        [$venom, $marine, $anna] = MemberFixtures::userAccountIds();
 
-        $this->send($alice, 'Game night on Saturday', 'Who is in for a game night on Saturday? Bring your controllers.', '-6 days', [
-            $bob => ReceivedMessageState::Read,
-            $charlie => ReceivedMessageState::Unread,
+        $this->send($venom, 'Game night on Saturday', 'Who is in for a game night on Saturday? Bring your controllers.', '-6 days', [
+            $marine => ReceivedMessageState::Read,
+            $anna => ReceivedMessageState::Unread,
         ]);
-        $this->send($bob, 'Re: Game night on Saturday', 'Count me in, I will bring snacks.', '-5 days', [
-            $alice => ReceivedMessageState::Read,
+        $this->send($marine, 'Re: Game night on Saturday', 'Count me in, I will bring snacks.', '-5 days', [
+            $venom => ReceivedMessageState::Read,
         ]);
-        $this->send($charlie, 'Photos from the trip', 'The photos from last weekend are in the gallery.', '-2 days', [
-            $alice => ReceivedMessageState::Unread,
+        $this->send($anna, 'Photos from the trip', 'The photos from last weekend are in the gallery.', '-2 days', [
+            $venom => ReceivedMessageState::Unread,
         ]);
-        $this->send($charlie, 'Old tournament results', 'Here are the results of the spring tournament.', '-30 days', [
-            $bob => ReceivedMessageState::Archived,
+        $this->send($anna, 'Old tournament results', 'Here are the results of the spring tournament.', '-30 days', [
+            $marine => ReceivedMessageState::Archived,
         ]);
-        $this->send($bob, 'Reminder', 'Did you see my last message?', '-1 day', [
-            $charlie => ReceivedMessageState::Deleted,
+        $this->send($marine, 'Reminder', 'Did you see my last message?', '-1 day', [
+            $anna => ReceivedMessageState::Deleted,
         ]);
     }
 
