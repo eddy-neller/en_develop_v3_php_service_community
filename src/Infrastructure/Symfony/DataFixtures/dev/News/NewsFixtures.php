@@ -23,9 +23,11 @@ use Ramsey\Uuid\Uuid;
  * Quinze articles et cent cinquante commentaires, comme dans l'API en_develop_v2 : un article sur
  * deux est publié, chacun a au moins un commentaire, et le reste se répartit au hasard.
  *
- * Les membres de démonstration écrivent à tour de rôle, articles et commentaires, sauf le dernier
- * article, dont le compte a été supprimé. Ce service ne connaît pas les rôles (ils sont dans le
- * jeton) : rien ne vérifie ici qu'un auteur d'article est modérateur.
+ * Les articles sont écrits à tour de rôle par `venom` et `marine`, administrateur et modératrice chez
+ * identity, sauf le dernier, dont le compte a été supprimé : connecté en `marine`, on retrouve donc
+ * des articles à soi. Les commentaires viennent de tous les membres de démonstration. Ce service ne
+ * connaît pas les rôles (ils sont dans le jeton) : rien ne vérifie ici qu'un auteur d'article est
+ * modérateur.
  *
  * Les fixtures écrivent sans passer par le repository : le compteur de chaque article est donc
  * posé ici, égal au nombre de ses commentaires. Les images sont des photos de picsum.photos
@@ -48,7 +50,8 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
     {
         $faker = Factory::create();
         $fakerFr = Factory::create('fr_FR');
-        $authors = MemberFixtures::userAccountIds();
+        $authors = MemberFixtures::staffUserAccountIds();
+        $commenters = MemberFixtures::userAccountIds();
         $imageNames = $this->imageNames($faker);
 
         /** @var list<ArticleEntity> $articles */
@@ -71,7 +74,7 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
             $manager->persist($article);
 
             for ($index = 0; $index < $commentCounts[$rank]; ++$index) {
-                $manager->persist($this->comment($faker, $article, $authors[($rank + $index) % count($authors)]));
+                $manager->persist($this->comment($faker, $article, $commenters[($rank + $index) % count($commenters)]));
             }
         }
 

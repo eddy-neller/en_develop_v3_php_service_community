@@ -126,7 +126,7 @@ Changer une borne métier peut donc imposer de changer les deux fichiers.
 | `docker/nginx/dev.d/community-images.conf` | relaie les **GET** de `/uploads/images/community/` vers le bucket des images |
 | `docker/nginx/dev.d/community-audio.conf` | relaie les **GET** de `/uploads/audio/community/` vers le bucket audio, en-tête `Range` compris |
 | `.env` | `S3_ENDPOINT=http://s3:9090`, `S3_PATH_STYLE_ENDPOINT=true`, clés factices `test` |
-| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `demo_alice` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) ; ensuite une photo de picsum.photos pour chaque partenaire et chaque article, sauf le dernier de chaque (voir ci-dessous) ; enfin les deux MP3 de `assets/songs/`, ceux de l'ancienne API, dans le bucket audio |
+| `make fixtures` | dépose les captures versionnées de `assets/images/portfolio/site/` et la userbar de `venom` (`assets/images/member/userbar/`), sous le nom qu'elles avaient dans l'API en_develop_v2 ; puis les images de la galerie, une par visuel de `assets/images/gallery/`, rangées dans la catégorie que nomme le fichier (`manga-akira-02.jpg` → Manga › Akira) ; ensuite une photo de picsum.photos pour chaque partenaire et chaque article, sauf le dernier de chaque (voir ci-dessous) ; enfin les deux MP3 de `assets/songs/`, ceux de l'ancienne API, dans le bucket audio |
 
 L'émulateur vit sur le réseau **par défaut** de la stack, comme la base : aucun autre service ne
 peut joindre le bucket, et la stack démarre sans la brique `aws_local`.

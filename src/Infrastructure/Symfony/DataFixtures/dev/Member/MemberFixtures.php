@@ -15,14 +15,20 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Trois membres de démonstration, pour voir des fiches remplies sans passer par identity.
+ * Les membres des comptes de démonstration d'identity, sous **les mêmes identifiants** :
+ * `venom` (administrateur), `marine` (modératrice), `anna`, puis `user_1` à `user_30`. On se connecte
+ * chez identity avec l'un d'eux, et le `sub` du token désigne ici un membre qui existe déjà.
  *
- * Leurs identifiants sont fixes et **n'existent pas chez identity** : ses fixtures tirent des UUID au
- * hasard, et les vrais comptes arrivent ici par le bus. C'est pourquoi `make fixtures` ne purge pas
- * la table `member` : seules ces trois lignes sont écrites, créées si elles manquent et remises à
- * leur état de démonstration sinon. Les membres venus du bus ne sont jamais touchés.
+ * Il faut les écrire ici parce que les fixtures d'identity ne passent pas par son outbox : le bus ne
+ * les provisionnera jamais. Les identifiants sont recopiés de `UserFixtures` (service_identity), qui
+ * explique leur schéma ; aucun code n'est partagé (`back_php/AGENTS.md`, règle 3), donc un identifiant
+ * changé là-bas doit l'être ici aussi.
  *
- * La userbar d'Alice garde le nom que lui donnait l'API en_develop_v2 : un rechargement réécrit le
+ * `make fixtures` ne purge pas la table `member` : seules ces lignes sont écrites, créées si elles
+ * manquent et remises à leur état de démonstration sinon. Les membres venus du bus ne sont jamais
+ * touchés.
+ *
+ * La userbar de `venom` garde le nom que lui donnait l'API en_develop_v2 : un rechargement réécrit le
  * même objet au lieu d'en accumuler.
  */
 final class MemberFixtures extends Fixture implements FixtureGroupInterface
@@ -30,33 +36,46 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
     private const string USERBAR_DIR = '/assets/images/member/userbar/';
 
     /** @var array<string, array{username: string, profile: array<string, string>, userbarName: string|null}> */
-    private const array MEMBERS = [
-        '00000000-0000-4000-8000-00000000c001' => [
-            'username' => 'demo_alice',
+    private const array NAMED_MEMBERS = [
+        '00000000-0000-4000-8000-000000000001' => [
+            'username' => 'venom',
             'profile' => [
                 'city' => 'Paris',
                 'hobbies' => 'Photographie, randonnée et jeux de société',
-                'job' => 'Développeuse',
+                'job' => 'Développeur',
                 'quote' => 'Le code est fait pour être lu.',
-                'signature' => 'Alice — membre depuis le début',
+                'signature' => 'venom — membre depuis le début',
                 'website' => 'https://www.example.com',
             ],
             'userbarName' => 'wofkaaigfgl397kb9m1fdejruqjmggdk.png',
         ],
-        '00000000-0000-4000-8000-00000000c002' => [
-            'username' => 'demo_bob',
+        '00000000-0000-4000-8000-000000000002' => [
+            'username' => 'marine',
             'profile' => [
                 'city' => 'Lyon',
-                'signature' => 'Bob, de passage',
+                'signature' => 'Marine, modératrice',
             ],
             'userbarName' => null,
         ],
-        '00000000-0000-4000-8000-00000000c003' => [
-            'username' => 'demo_charlie',
+        '00000000-0000-4000-8000-000000000003' => [
+            'username' => 'anna',
             'profile' => [],
             'userbarName' => null,
         ],
     ];
+
+    /** Les comptes d'identity qui peuvent écrire une actualité : `venom` et `marine`. */
+    private const array STAFF_IDS = [
+        '00000000-0000-4000-8000-000000000001',
+        '00000000-0000-4000-8000-000000000002',
+    ];
+
+    /** `user_1` à `user_30` : `UserFixtures::NB_USER` chez identity. */
+    private const int GENERATED_MEMBER_COUNT = 30;
+
+    private const string ID_PATTERN = '00000000-0000-4000-8000-%012d';
+
+    private const int GENERATED_MEMBER_ID_OFFSET = 1000;
 
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
@@ -71,7 +90,7 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
         // `username_as_of` est relue comme une heure UTC (`MemberMapper`), les autres dates non.
         $usernameAsOf = $now->setTimezone(new DateTimeZone('UTC'));
 
-        foreach (self::MEMBERS as $id => $data) {
+        foreach (self::members() as $id => $data) {
             $userAccountId = Uuid::fromString($id);
 
             $member = $manager->find(MemberEntity::class, $userAccountId);
@@ -99,16 +118,45 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
 
     /**
      * Les comptes des membres de démonstration, pour les fixtures qui leur attribuent un contenu.
+     * Les trois premiers sont toujours `venom`, `marine` et `anna`, dans cet ordre.
      *
      * @return list<string>
      */
     public static function userAccountIds(): array
     {
-        return array_keys(self::MEMBERS);
+        return array_keys(self::members());
+    }
+
+    /**
+     * Les membres dont le compte est administrateur ou modérateur chez identity : les seuls à
+     * pouvoir écrire une actualité.
+     *
+     * @return list<string>
+     */
+    public static function staffUserAccountIds(): array
+    {
+        return self::STAFF_IDS;
     }
 
     public static function getGroups(): array
     {
         return ['dev'];
+    }
+
+    /**
+     * @return array<string, array{username: string, profile: array<string, string>, userbarName: string|null}>
+     */
+    private static function members(): array
+    {
+        $members = self::NAMED_MEMBERS;
+        for ($index = 1; $index <= self::GENERATED_MEMBER_COUNT; ++$index) {
+            $members[sprintf(self::ID_PATTERN, self::GENERATED_MEMBER_ID_OFFSET + $index)] = [
+                'username' => 'user_' . $index,
+                'profile' => [],
+                'userbarName' => null,
+            ];
+        }
+
+        return $members;
     }
 }

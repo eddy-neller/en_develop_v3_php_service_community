@@ -18,13 +18,13 @@ use Doctrine\Persistence\ObjectManager;
 use Ramsey\Uuid\Uuid;
 
 /**
- * Un carnet de contacts entre les trois membres de démonstration, un état de chaque :
+ * Un carnet de contacts entre les trois comptes nommés d'identity, un état de chaque :
  *
- * - alice et bob sont en contact ;
- * - charlie a demandé alice, qui n'a pas encore répondu ;
- * - bob a demandé charlie, qui a ignoré la demande.
+ * - venom et marine sont en contact ;
+ * - anna a demandé venom, qui n'a pas encore répondu ;
+ * - marine a demandé anna, qui a ignoré la demande.
  *
- * Connecté en alice, on voit donc un contact et une demande reçue ; en charlie, une demande envoyée
+ * Connecté en venom, on voit donc un contact et une demande reçue ; en anna, une demande envoyée
  * en attente et une demande reçue ignorée.
  */
 final class ContactFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
@@ -36,11 +36,11 @@ final class ContactFixtures extends Fixture implements DependentFixtureInterface
 
     public function load(ObjectManager $manager): void
     {
-        [$alice, $bob, $charlie] = MemberFixtures::userAccountIds();
+        [$venom, $marine, $anna] = MemberFixtures::userAccountIds();
 
-        $this->contact($alice, $bob, ContactStatus::Accepted, '-20 days');
-        $this->contact($charlie, $alice, ContactStatus::Asked, '-3 days');
-        $this->contact($bob, $charlie, ContactStatus::Ignored, '-10 days');
+        $this->contact($venom, $marine, ContactStatus::Accepted, '-20 days');
+        $this->contact($anna, $venom, ContactStatus::Asked, '-3 days');
+        $this->contact($marine, $anna, ContactStatus::Ignored, '-10 days');
     }
 
     public function getDependencies(): array
