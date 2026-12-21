@@ -144,6 +144,9 @@
             <directory>tests/Presentation/Unit/State/Jukebox</directory>
         </testsuite>
 
+        <testsuite name="pres.state.mailbox">
+            <directory>tests/Presentation/Unit/State/Mailbox</directory>
+        </testsuite>
         <testsuite name="pres.state.member">
 
             <directory>tests/Presentation/Unit/State/Member</directory>
@@ -180,6 +183,9 @@
         </testsuite>
         <testsuite name="api.jukebox">
             <directory>tests/Presentation/Api/Jukebox</directory>
+        </testsuite>
+        <testsuite name="api.mailbox">
+            <directory>tests/Presentation/Api/Mailbox</directory>
         </testsuite>
         <testsuite name="api.member">
             <directory>tests/Presentation/Api/Member</directory>

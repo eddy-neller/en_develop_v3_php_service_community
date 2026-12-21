@@ -363,6 +363,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `pres.state.gallery` | `tests/Presentation/Unit/State/Gallery` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
 | `pres.state.jukebox` | `tests/Presentation/Unit/State/Jukebox` | non |
+| `pres.state.mailbox` | `tests/Presentation/Unit/State/Mailbox` | non |
 | `pres.state.member` | `tests/Presentation/Unit/State/Member` | non |
 | `pres.state.news` | `tests/Presentation/Unit/State/News` | non |
 | `pres.state.partner` | `tests/Presentation/Unit/State/Partner` | non |
@@ -374,6 +375,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `api.gallery` | `tests/Presentation/Api/Gallery` | **oui** |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |
 | `api.jukebox` | `tests/Presentation/Api/Jukebox` | **oui** |
+| `api.mailbox` | `tests/Presentation/Api/Mailbox` | **oui** |
 | `api.member` | `tests/Presentation/Api/Member` | **oui** |
 | `api.news` | `tests/Presentation/Api/News` | **oui** |
 | `api.partner` | `tests/Presentation/Api/Partner` | **oui** |

@@ -68,6 +68,8 @@ services:
       - '../src/Application/Mailbox/ReadModel/'
       - '../src/Application/Mailbox/UseCase/*/*/*Command.php'
       - '../src/Application/Mailbox/UseCase/*/*/*Query.php'
+      - '../src/Presentation/Mailbox/ApiResource/'
+      - '../src/Presentation/Mailbox/Dto/'
       # Member
       - '../src/Application/Member/UseCase/*/*/*Command.php'
       # News
