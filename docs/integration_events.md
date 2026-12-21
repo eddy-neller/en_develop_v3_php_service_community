@@ -24,7 +24,7 @@
 | `identity.user.registered` | facultatif | provisionner le membre |
 | `identity.user.created_by_admin` | facultatif | la même |
 | `identity.user.renamed` | **obligatoire** | changer le pseudo, si le fait est plus récent |
-| `identity.user.deleted` | — | pierre tombale, auteur effacé de ses contenus, demandes de contact supprimées |
+| `identity.user.deleted` | — | pierre tombale, auteur effacé de ses contenus, demandes de contact supprimées, messagerie vidée |
 
 `id` est frappé par l'émetteur et reste identique à chaque redélivrance : c'est la clé de
 déduplication de l'inbox (`processed_event`, `event_id` jusqu'à 64 caractères — le contrat
@@ -93,6 +93,7 @@ UserIntegrationEventSerializer      contrat JSON ──▶ message + BusNameStam
 Provision / Rename / DeleteMember   transactional : membre + Domain Events (outbox)
 Forget…Owner / Forget…Author        transactional : contenus du compte + Domain Events (outbox)
 DeleteMemberContacts                transactional : demandes du compte + Domain Events (outbox)
+ForgetMailboxMember                 transactional : boîte du compte, auteur effacé + Domain Events (outbox)
 ```
 
 `identity.user.deleted` a **un handler par module qui garde un `userAccountId`** :
@@ -100,9 +101,11 @@ DeleteMemberContacts                transactional : demandes du compte + Domain 
 `ForgetGalleryImageOwnerOnUserDeletedHandler`, `ForgetJukeboxSongOwnerOnUserDeletedHandler`,
 `ForgetNewsArticleAuthorOnUserDeletedHandler`, `ForgetNewsCommentAuthorOnUserDeletedHandler`,
 `ForgetForumAuthorOnUserDeletedHandler` (sujets, messages et nombre de messages du membre, en une
-seule commande : ils vivent dans les mêmes tables du forum) et
+seule commande : ils vivent dans les mêmes tables du forum),
 `DeleteContactsOnUserDeletedHandler` (ses demandes et ses contacts **disparaissent**, des deux côtés :
-un contact n'a pas de sens sans ses deux membres, quand un message reste lisible sans auteur).
+un contact n'a pas de sens sans ses deux membres, quand un message reste lisible sans auteur) et
+`ForgetMailboxMemberOnUserDeletedHandler` (sa boîte est vidée ; ses messages restent chez leurs
+destinataires, sans auteur, et un message que plus personne ne peut lire est supprimé).
 L'inbox retient le couple (événement, handler) : si l'un échoue, Messenger rejoue le message, et ceux
 qui avaient réussi s'abstiennent. Un module qui garde un `userAccountId` ajoute le sien, sans toucher
 aux autres.
