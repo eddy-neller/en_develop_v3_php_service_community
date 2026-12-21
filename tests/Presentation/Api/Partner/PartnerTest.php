@@ -340,8 +340,10 @@ final class PartnerTest extends BaseTest
         ]);
     }
 
-    public function testPatchPartnerPublishesThePendingOne(): void
+    public function testPatchPartnerPublishesThePendingOneOnceIllustrated(): void
     {
+        $this->uploadImage(self::PENDING_ITEM);
+
         $this->testSuccess(Request::METHOD_PATCH, self::PENDING_ITEM, [
             'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
             'headers' => ['Content-Type' => self::MERGE_PATCH],
@@ -363,6 +365,7 @@ final class PartnerTest extends BaseTest
     public static function providePatchPartnerException(): Generator
     {
         yield 'Title of another partner' => [['title' => 'Partner 1'], Response::HTTP_CONFLICT, 'A partner already has this title.'];
+        yield 'Without image' => [['published' => true], Response::HTTP_CONFLICT, 'A partner cannot be published without an image.', self::PENDING_ITEM];
         yield 'Title too long' => [
             ['title' => str_repeat('a', 101)],
             Response::HTTP_UNPROCESSABLE_ENTITY,
@@ -371,9 +374,9 @@ final class PartnerTest extends BaseTest
     }
 
     #[DataProvider('providePatchPartnerException')]
-    public function testPatchPartnerException(array $payload, int $code, string $message): void
+    public function testPatchPartnerException(array $payload, int $code, string $message, string $item = self::ITEM): void
     {
-        $this->testException(Request::METHOD_PATCH, self::ITEM, [
+        $this->testException(Request::METHOD_PATCH, $item, [
             'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
             'headers' => ['Content-Type' => self::MERGE_PATCH],
             'json' => $payload,
@@ -511,9 +514,9 @@ final class PartnerTest extends BaseTest
     /**
      * @return array<string, mixed>
      */
-    private function uploadImage(): array
+    private function uploadImage(string $item = self::ITEM): array
     {
-        return $this->testSuccess(Request::METHOD_POST, self::ITEM . '/image', [
+        return $this->testSuccess(Request::METHOD_POST, $item . '/image', [
             'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
         ] + $this->imageUpload(base64_decode(self::PNG, true)), Response::HTTP_OK) ?? [];
     }

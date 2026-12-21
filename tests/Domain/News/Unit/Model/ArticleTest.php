@@ -12,6 +12,7 @@ use App\Domain\News\Event\ArticlePublishedEvent;
 use App\Domain\News\Event\ArticleRevisedEvent;
 use App\Domain\News\Event\ArticleUnpublishedEvent;
 use App\Domain\News\Exception\ArticleEditDeniedException;
+use App\Domain\News\Exception\ArticleImageRequiredException;
 use App\Domain\News\Exception\ArticleNotFoundException;
 use App\Domain\News\Exception\ArticlePublicationDeniedException;
 use App\Domain\News\Model\Article;
@@ -146,6 +147,7 @@ final class ArticleTest extends TestCase
         $publishedAt = new DateTimeImmutable('2026-02-01 10:00:00');
         $unpublishedAt = new DateTimeImmutable('2026-03-01 10:00:00');
         $article = $this->createArticle(new DateTimeImmutable('2026-01-01 10:00:00'));
+        $article->replaceImage('0123456789abcdef0123456789abcdef.png', new DateTimeImmutable('2026-01-15 10:00:00'));
         $article->clearDomainEvents();
 
         $article->unpublish($publishedAt);
@@ -164,6 +166,24 @@ final class ArticleTest extends TestCase
         $this->assertCount(2, $events);
         $this->assertInstanceOf(ArticlePublishedEvent::class, $events[0]);
         $this->assertInstanceOf(ArticleUnpublishedEvent::class, $events[1]);
+    }
+
+    public function testPublishRefusesAArticleWithoutImage(): void
+    {
+        $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
+        $article = $this->createArticle($createdAt);
+        $article->clearDomainEvents();
+
+        try {
+            $article->publish(new DateTimeImmutable('2026-02-01 10:00:00'));
+            $this->fail('Un article sans image ne se publie pas.');
+        } catch (ArticleImageRequiredException $exception) {
+            $this->assertSame('An article cannot be published without an image.', $exception->getMessage());
+        }
+
+        $this->assertFalse($article->isPublished());
+        $this->assertSame($createdAt, $article->getUpdatedAt());
+        $this->assertSame([], $article->getDomainEvents());
     }
 
     public function testReplaceImageStoresTheNameAndRecordsAnEvent(): void

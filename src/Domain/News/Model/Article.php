@@ -12,6 +12,7 @@ use App\Domain\News\Event\ArticlePublishedEvent;
 use App\Domain\News\Event\ArticleRevisedEvent;
 use App\Domain\News\Event\ArticleUnpublishedEvent;
 use App\Domain\News\Exception\ArticleEditDeniedException;
+use App\Domain\News\Exception\ArticleImageRequiredException;
 use App\Domain\News\Exception\ArticleNotFoundException;
 use App\Domain\News\Exception\ArticlePublicationDeniedException;
 use App\Domain\News\ValueObject\ArticleContent;
@@ -26,8 +27,9 @@ use LogicException;
 /**
  * Article d'actualité, écrit par un modérateur ou par l'administrateur.
  *
- * Il naît **non publié** : son auteur le relit et le corrige, l'administrateur seul le publie. Non
- * publié, il n'existe que pour l'administrateur et pour son auteur. Si le compte de l'auteur
+ * Il naît **non publié** et sans image : son auteur le relit, le corrige et l'illustre,
+ * l'administrateur seul le publie, et seulement illustré. Non publié, il n'existe que pour
+ * l'administrateur et pour son auteur. Si le compte de l'auteur
  * disparaît, l'article reste, sans auteur (`forgetAuthor()`), et n'est plus qu'à l'administrateur.
  *
  * Le nombre de commentaires n'est jamais modifié ici : chaque commentaire ajouté ou retiré le
@@ -170,10 +172,20 @@ final class Article
         $this->recordEvent(new ArticleRevisedEvent($this->id, $now));
     }
 
+    /**
+     * Un article publié a toujours une image. L'image se remplace sans jamais se retirer : la
+     * vérifier ici suffit à ce qu'un article publié en garde une.
+     *
+     * @throws ArticleImageRequiredException
+     */
     public function publish(DateTimeImmutable $now): void
     {
         if ($this->published) {
             return;
+        }
+
+        if (null === $this->imageName) {
+            throw new ArticleImageRequiredException();
         }
 
         $this->published = true;

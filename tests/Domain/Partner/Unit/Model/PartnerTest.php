@@ -12,6 +12,7 @@ use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerImageRequiredException;
 use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\Model\Partner;
 use App\Domain\Partner\ValueObject\PartnerDescription;
@@ -146,6 +147,7 @@ final class PartnerTest extends TestCase
         $publishedAt = new DateTimeImmutable('2026-02-01 10:00:00');
         $unpublishedAt = new DateTimeImmutable('2026-03-01 10:00:00');
         $partner = $this->createPartner(new DateTimeImmutable('2026-01-01 10:00:00'));
+        $partner->replaceImage('0123456789abcdef0123456789abcdef.png', new DateTimeImmutable('2026-01-15 10:00:00'));
         $partner->clearDomainEvents();
 
         $partner->unpublish($publishedAt);
@@ -164,6 +166,24 @@ final class PartnerTest extends TestCase
         $this->assertCount(2, $events);
         $this->assertInstanceOf(PartnerPublishedEvent::class, $events[0]);
         $this->assertInstanceOf(PartnerUnpublishedEvent::class, $events[1]);
+    }
+
+    public function testPublishRefusesAPartnerWithoutImage(): void
+    {
+        $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
+        $partner = $this->createPartner($createdAt);
+        $partner->clearDomainEvents();
+
+        try {
+            $partner->publish(new DateTimeImmutable('2026-02-01 10:00:00'));
+            $this->fail('Un partenaire sans image ne se publie pas.');
+        } catch (PartnerImageRequiredException $exception) {
+            $this->assertSame('A partner cannot be published without an image.', $exception->getMessage());
+        }
+
+        $this->assertFalse($partner->isPublished());
+        $this->assertSame($createdAt, $partner->getUpdatedAt());
+        $this->assertSame([], $partner->getDomainEvents());
     }
 
     public function testReplaceImageStoresTheNameAndRecordsAnEvent(): void

@@ -43,6 +43,7 @@ final class PartnerPatchInput
     )]
     public ?array $description = null;
 
+    /** Un partenaire sans image ne se publie pas : 409. */
     #[Groups(['partner:write'])]
     public ?bool $published = null;
 }

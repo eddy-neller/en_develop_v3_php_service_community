@@ -54,6 +54,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/partners/{id}',
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
+                description: 'A partner without an image cannot be published (409).',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('ROLE_ADMIN')",

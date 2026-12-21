@@ -14,6 +14,7 @@ use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerImageRequiredException;
 use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\Exception\PartnerTitleAlreadyUsedException;
 use App\Domain\Partner\ValueObject\PartnerId;
@@ -103,7 +104,7 @@ final class UpdatePartnerTest extends TestCase
     {
         $this->repository = $this->createMock(PartnerRepositoryInterface::class);
         $repository = $this->repository;
-        $repository->method('findById')->willReturn($this->createPartner(published: false));
+        $repository->method('findById')->willReturn($this->createPartner(published: false, imageName: '0123456789abcdef0123456789abcdef.png'));
         $repository->expects($this->never())->method('isTitleOrSlugTaken');
         $repository->expects($this->once())->method('save');
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
@@ -115,6 +116,21 @@ final class UpdatePartnerTest extends TestCase
         $item = $this->handler()->handle(new UpdatePartnerCommand(partnerId: self::PARTNER_ID, published: true));
 
         $this->assertTrue($item->published);
+    }
+
+    public function testHandleRefusesToPublishAPartnerWithoutImage(): void
+    {
+        $this->repository = $this->createMock(PartnerRepositoryInterface::class);
+        $repository = $this->repository;
+        $repository->method('findById')->willReturn($this->createPartner(published: false));
+        $repository->expects($this->never())->method('save');
+        $this->eventBus = $this->createMock(DomainEventBusInterface::class);
+        $eventBus = $this->eventBus;
+        $eventBus->expects($this->never())->method('publishAll');
+
+        $this->expectException(PartnerImageRequiredException::class);
+
+        $this->handler()->handle(new UpdatePartnerCommand(partnerId: self::PARTNER_ID, published: true));
     }
 
     public function testHandleReplacesTheTranslations(): void

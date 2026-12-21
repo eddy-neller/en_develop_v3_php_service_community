@@ -12,6 +12,7 @@ use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerImageRequiredException;
 use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\ValueObject\PartnerDescription;
 use App\Domain\Partner\ValueObject\PartnerId;
@@ -26,10 +27,10 @@ use LogicException;
 /**
  * Site partenaire, proposé par un membre.
  *
- * Un partenaire naît **non publié** et avec un propriétaire : le membre qui l'a proposé. Ce
- * propriétaire le voit avant sa publication, et rien de plus : corriger, publier, illustrer et
- * supprimer reviennent à l'administrateur. Si son compte disparaît, le partenaire reste, sans
- * propriétaire (`forgetOwner()`).
+ * Un partenaire naît **non publié**, sans image et avec un propriétaire : le membre qui l'a
+ * proposé. Ce propriétaire le voit avant sa publication, et rien de plus : corriger, publier,
+ * illustrer et supprimer reviennent à l'administrateur, qui ne publie qu'un partenaire illustré. Si
+ * le compte du propriétaire disparaît, le partenaire reste, sans propriétaire (`forgetOwner()`).
  *
  * Le compteur de clics n'est jamais modifié ici : l'agrégat enregistre le clic (`recordClick()`), et
  * le repository incrémente le compteur par une requête atomique (`RecordPartnerClickCommandHandler`).
@@ -150,10 +151,20 @@ final class Partner
         $this->recordEvent(new PartnerRevisedEvent($this->id, $now));
     }
 
+    /**
+     * Un partenaire publié a toujours une image. L'image se remplace sans jamais se retirer : la
+     * vérifier ici suffit à ce qu'un partenaire publié en garde une.
+     *
+     * @throws PartnerImageRequiredException
+     */
     public function publish(DateTimeImmutable $now): void
     {
         if ($this->published) {
             return;
+        }
+
+        if (null === $this->imageName) {
+            throw new PartnerImageRequiredException();
         }
 
         $this->published = true;

@@ -35,7 +35,7 @@ final class ArticlePatchInput
     )]
     public ?array $content = null;
 
-    /** L'administrateur seul publie : de la part d'un modérateur, 403. */
+    /** L'administrateur seul publie : de la part d'un modérateur, 403. Un article sans image, 409. */
     #[Groups(['news_article:write'])]
     public ?bool $published = null;
 }

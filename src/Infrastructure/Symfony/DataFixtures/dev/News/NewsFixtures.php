@@ -21,7 +21,8 @@ use Ramsey\Uuid\Uuid;
 
 /**
  * Quinze articles et cent cinquante commentaires, comme dans l'API en_develop_v2 : un article sur
- * deux est publié, chacun a au moins un commentaire, et le reste se répartit au hasard.
+ * deux est publié, chacun a au moins un commentaire, et le reste se répartit au hasard. Un article
+ * publié a toujours une image (`Article::publish()`) : un article sans image reste en attente.
  *
  * Les articles sont écrits à tour de rôle par `venom` et `marine`, administrateur et modératrice chez
  * identity, sauf le dernier, dont le compte a été supprimé : connecté en `marine`, on retrouve donc
@@ -31,7 +32,8 @@ use Ramsey\Uuid\Uuid;
  *
  * Les fixtures écrivent sans passer par le repository : le compteur de chaque article est donc
  * posé ici, égal au nombre de ses commentaires. Les images sont des photos de picsum.photos
- * (`PicsumImages`), sauf pour le dernier article, qui montre un article sans image.
+ * (`PicsumImages`), sauf pour le dernier article, qui montre un article sans image, donc en attente.
+ * Picsum injoignable laisse aussi en attente les articles dont l'image n'est pas arrivée.
  */
 final class NewsFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
@@ -58,8 +60,9 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
         $articles = [];
 
         for ($index = 1; $index <= self::ARTICLE_COUNT; ++$index) {
-            $article = $this->article($faker, $fakerFr, self::ARTICLE_COUNT === $index ? null : $authors[$index % count($authors)], 1 === $index % 2);
-            $article->setImageName($imageNames['article-' . $index] ?? null);
+            $imageName = $imageNames['article-' . $index] ?? null;
+            $article = $this->article($faker, $fakerFr, self::ARTICLE_COUNT === $index ? null : $authors[$index % count($authors)], 1 === $index % 2 && null !== $imageName);
+            $article->setImageName($imageName);
             $articles[] = $article;
         }
 

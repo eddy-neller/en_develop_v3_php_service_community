@@ -16,9 +16,10 @@ use App\Domain\SharedKernel\ValueObject\Slug;
 use DateTimeImmutable;
 
 /**
- * Cinq partenaires, de plus en plus cliqués : les trois premiers publiés, les deux derniers en
- * attente. L'ancre est le partenaire publié le plus cliqué, qui ouvre la liste par défaut des
- * visiteurs. Tous ont le même propriétaire, sauf le cinquième, qui n'en a plus.
+ * Cinq partenaires, de plus en plus cliqués : les trois premiers publiés et illustrés, comme l'exige
+ * `Partner::publish()`, les deux derniers en attente et sans image. L'ancre est le partenaire publié
+ * le plus cliqué, qui ouvre la liste par défaut des visiteurs. Tous ont le même propriétaire, sauf le
+ * cinquième, qui n'en a plus.
  */
 final readonly class PartnerTestDataSeeder
 {
@@ -67,7 +68,11 @@ final readonly class PartnerTestDataSeeder
                     ),
                     published: $index <= self::PUBLISHED_COUNT,
                     clickCount: $index * 10,
-                    imageName: 3 === $index ? self::ANCHOR_IMAGE : null,
+                    imageName: match (true) {
+                        3 === $index => self::ANCHOR_IMAGE,
+                        $index <= self::PUBLISHED_COUNT => sprintf('%032d.png', $index),
+                        default => null,
+                    },
                     createdAt: $createdAt,
                     updatedAt: $createdAt,
                 ));

@@ -10,6 +10,7 @@ use App\Domain\News\Event\ArticlePublishedEvent;
 use App\Domain\News\Event\ArticleRevisedEvent;
 use App\Domain\News\Event\ArticleUnpublishedEvent;
 use App\Domain\News\Exception\ArticleEditDeniedException;
+use App\Domain\News\Exception\ArticleImageRequiredException;
 use App\Domain\News\Exception\ArticleNotFoundException;
 use App\Domain\News\Exception\ArticlePublicationDeniedException;
 use App\Domain\News\Exception\ArticleTitleAlreadyUsedException;
@@ -58,7 +59,7 @@ final class UpdateArticleTest extends TestCase
 
     public function testTheAdministratorPublishesAndUnpublishesAnyArticle(): void
     {
-        $this->storeArticle(authorId: null, published: false);
+        $this->storeArticle(authorId: null, published: false, imageName: '0123456789abcdef0123456789abcdef.png');
 
         $this->assertTrue($this->handler()->handle(new UpdateArticleCommand(NewsIds::ARTICLE, null, true, published: true))->published);
         $item = $this->handler()->handle(new UpdateArticleCommand(NewsIds::ARTICLE, null, true, published: false));
@@ -66,6 +67,22 @@ final class UpdateArticleTest extends TestCase
         $this->assertFalse($item->published);
         $this->assertNull($item->author);
         $this->assertSame([ArticlePublishedEvent::class, ArticleUnpublishedEvent::class], $this->eventBus->publishedClasses());
+    }
+
+    /**
+     * Rien n'est écrit : la correction demandée avec la publication est refusée avec elle.
+     */
+    public function testAnArticleWithoutImageCannotBePublished(): void
+    {
+        $this->storeArticle(published: false);
+
+        try {
+            $this->handler()->handle(new UpdateArticleCommand(NewsIds::ARTICLE, null, true, title: ['en' => 'Site relaunch'], published: true));
+            $this->fail('Un article sans image ne se publie pas.');
+        } catch (ArticleImageRequiredException) {
+        }
+
+        $this->assertSame([], $this->eventBus->publishedClasses());
     }
 
     /**

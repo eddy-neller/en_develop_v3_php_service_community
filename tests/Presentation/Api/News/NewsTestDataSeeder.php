@@ -29,7 +29,8 @@ use Doctrine\DBAL\Connection;
  * | Site launch    | `user_moder`   | publié     | `user_member`, puis `user_member_1`  |
  * | Winter sale    | `user_moder`   | en attente | —                                    |
  *
- * L'ancre est « Site launch », traduite et illustrée. Les commentaires passent par le repository, qui
+ * L'ancre est « Site launch », traduite. Les articles publiés sont illustrés, comme l'exige
+ * `Article::publish()` ; ceux en attente ne le sont pas. Les commentaires passent par le repository, qui
  * tient le compteur de l'article : il vaut donc 2 sans qu'on l'écrive.
  *
  * Deux membres sont connus ici, comme s'ils étaient arrivés par le bus : `user_moder` (« moder ») et
@@ -51,6 +52,8 @@ final readonly class NewsTestDataSeeder
 
     public const string ANCHOR_IMAGE = '0123456789abcdef0123456789abcdef.png';
 
+    public const string ADMIN_ARTICLE_IMAGE = '00112233445566778899aabbccddeeff.png';
+
     public const string USERBAR = 'fedcba9876543210fedcba9876543210.png';
 
     public function __construct(
@@ -68,7 +71,7 @@ final readonly class NewsTestDataSeeder
     {
         $this->transactional->transactional(function () use ($userIds): void {
             $this->article(self::ORPHAN_ID, null, ['en' => 'Orphan news'], false, 1);
-            $this->article(self::ADMIN_ARTICLE_ID, $userIds['user_admin'], ['en' => 'Summer sale'], true, 2);
+            $this->article(self::ADMIN_ARTICLE_ID, $userIds['user_admin'], ['en' => 'Summer sale'], true, 2, self::ADMIN_ARTICLE_IMAGE);
             $this->article(self::ANCHOR_ID, $userIds['user_moder'], ['en' => 'Site launch', 'fr' => 'Lancement du site'], true, 3, self::ANCHOR_IMAGE);
             $this->article(self::PENDING_ID, $userIds['user_moder'], ['en' => 'Winter sale'], false, 4);
 

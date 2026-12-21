@@ -243,8 +243,10 @@ final class NewsTest extends BaseTest
         self::assertFalse($article['published']);
     }
 
-    public function testPatchArticleByTheAdministratorPublishesIt(): void
+    public function testPatchArticleByTheAdministratorPublishesItOnceIllustrated(): void
     {
+        $this->uploadImage('user_moder', self::PENDING);
+
         self::assertTrue($this->patch(self::PENDING, ['published' => true], 'user_admin')['published']);
 
         self::assertSame(['Winter sale', ...self::PUBLISHED], array_column($this->ok(Request::METHOD_GET, self::ARTICLES), 'title'));
@@ -257,6 +259,7 @@ final class NewsTest extends BaseTest
         yield 'Member' => [self::ANCHOR, ['content' => ['en' => 'Hijacked.']], 'user_member', Response::HTTP_FORBIDDEN, null];
         yield 'Title of another article' => [self::ANCHOR, ['title' => ['en' => 'Summer sale']], 'user_admin', Response::HTTP_CONFLICT, 'An article already has this title.'];
         yield 'Title too short' => [self::ANCHOR, ['title' => ['en' => 'A']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]'];
+        yield 'Without image' => [self::PENDING, ['published' => true], 'user_admin', Response::HTTP_CONFLICT, 'An article cannot be published without an image.'];
         yield 'Unknown article' => [self::ARTICLES . '/' . self::UNKNOWN_ID, ['published' => true], 'user_admin', Response::HTTP_NOT_FOUND, null];
     }
 
@@ -530,9 +533,9 @@ final class NewsTest extends BaseTest
     /**
      * @return array<int|string, mixed>
      */
-    private function uploadImage(string $username): array
+    private function uploadImage(string $username, string $article = self::ANCHOR): array
     {
-        return $this->ok(Request::METHOD_POST, self::ANCHOR . '/image', $this->imageUpload(base64_decode(self::PNG, true)), $username);
+        return $this->ok(Request::METHOD_POST, $article . '/image', $this->imageUpload(base64_decode(self::PNG, true)), $username);
     }
 
     /**

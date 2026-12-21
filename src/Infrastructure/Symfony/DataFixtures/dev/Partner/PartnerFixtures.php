@@ -24,8 +24,10 @@ use Ramsey\Uuid\Uuid;
  * rôle, sauf du dernier, dont le compte a été supprimé.
  *
  * Leurs images sont des photos de picsum.photos (`PicsumImages`), sauf pour le dernier, qui montre
- * un partenaire sans image. Les URL visent `example.com`, pour qu'un clic ne mène jamais à un vrai
- * site tiré au hasard.
+ * un partenaire sans image. Un partenaire publié a toujours une image (`Partner::publish()`) : le
+ * dernier reste donc en attente, comme ceux dont l'image n'est pas arrivée si picsum est
+ * injoignable. Les URL visent `example.com`, pour qu'un clic ne mène jamais à un vrai site tiré au
+ * hasard.
  */
 final class PartnerFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
@@ -57,9 +59,10 @@ final class PartnerFixtures extends Fixture implements DependentFixtureInterface
             $partner->setSlug($slug);
             $partner->setUrl(sprintf('https://%s.example.com', $slug));
             $partner->setDescription(['en' => $faker->realText(800), 'fr' => $fakerFr->realText(800)]);
-            $partner->setImageName($imageNames['partner-' . $index] ?? null);
+            $imageName = $imageNames['partner-' . $index] ?? null;
+            $partner->setImageName($imageName);
             $partner->setClickCount($faker->numberBetween(0, 9999));
-            $partner->setPublished(1 === $index % 2);
+            $partner->setPublished(1 === $index % 2 && null !== $imageName);
             $partner->setCreatedAt($createdAt);
             $partner->setUpdatedAt($createdAt);
 

@@ -52,7 +52,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/news/articles/{id}',
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
-                description: 'The administrator revises any article and alone publishes; a moderator revises the articles they wrote.',
+                description: 'The administrator revises any article and alone publishes; a moderator revises the articles they wrote. An article without an image cannot be published (409).',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('ROLE_MODERATEUR')",
