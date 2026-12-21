@@ -20,6 +20,10 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
 {
     private const string ACCOUNT = '11111111-1111-4111-8111-111111111111';
 
+    private const string OTHER = '22222222-2222-4222-8222-222222222222';
+
+    private const string DELETED = '33333333-3333-4333-8333-333333333333';
+
     private EntityManagerInterface $em;
 
     private DoctrineMemberRepository $repository;
@@ -123,6 +127,68 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
         $this->expectException(UniqueConstraintViolationException::class);
 
         $this->repository->add(Member::tombstone($this->account(), new DateTimeImmutable('2026-12-01 09:00:00')));
+    }
+
+    public function testListMatchesTheSearchCaseInsensitively(): void
+    {
+        $at = new DateTimeImmutable('2026-12-01 09:00:00');
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('ZzListVenom'), $at, $at));
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::OTHER), MemberUsername::fromString('zzlistanna'), $at, $at));
+
+        $this->em->clear();
+
+        $result = $this->repository->list('ZZLIST', ['username' => 'ASC'], 1, 10);
+
+        $this->assertEqualsCanonicalizing(['zzlistanna', 'ZzListVenom'], array_map(static fn (Member $member): ?string => $member->getUsername()?->toString(), $result['items']));
+        $this->assertSame(2, $result['totalItems']);
+        $this->assertSame(1, $result['totalPages']);
+    }
+
+    public function testListLeavesTombstonesOut(): void
+    {
+        $at = new DateTimeImmutable('2026-12-01 09:00:00');
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('zzlistvenom'), $at, $at));
+        $this->repository->add(Member::tombstone(UserAccountId::fromString(self::DELETED), $at));
+
+        $this->em->clear();
+
+        $ids = array_map(static fn (Member $member): string => $member->getUserAccountId()->toString(), $this->repository->list(null, [], 1, 100)['items']);
+
+        $this->assertContains(self::ACCOUNT, $ids);
+        $this->assertNotContains(self::DELETED, $ids);
+    }
+
+    public function testListPaginatesAndSortsDescending(): void
+    {
+        $at = new DateTimeImmutable('2026-12-01 09:00:00');
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('zzlistvenom'), $at, $at));
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::OTHER), MemberUsername::fromString('zzlistanna'), $at, $at));
+
+        $this->em->clear();
+
+        $result = $this->repository->list('zzlist', ['username' => 'DESC', 'unknown' => 'ASC'], 2, 1);
+
+        $this->assertSame(['zzlistanna'], array_map(static fn (Member $member): ?string => $member->getUsername()?->toString(), $result['items']));
+        $this->assertSame(2, $result['totalItems']);
+        $this->assertSame(2, $result['totalPages']);
+    }
+
+    /**
+     * `%` et `_` sont cherchés tels quels : sans échappement, `_` répondrait pour n'importe quel
+     * caractère, et `%` pour tous les membres.
+     */
+    public function testListSearchesWildcardsLiterally(): void
+    {
+        $at = new DateTimeImmutable('2026-12-01 09:00:00');
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('zz_list'), $at, $at));
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::OTHER), MemberUsername::fromString('zzalist'), $at, $at));
+
+        $this->em->clear();
+
+        $result = $this->repository->list('zz_', [], 1, 10);
+
+        $this->assertSame(['zz_list'], array_map(static fn (Member $member): ?string => $member->getUsername()?->toString(), $result['items']));
+        $this->assertSame([], $this->repository->list('zz%list', [], 1, 10)['items']);
     }
 
     public function testSavingAMemberThatWasNeverAddedIsABug(): void

@@ -12,6 +12,17 @@ interface MemberRepositoryInterface
     public function findByUserAccountId(UserAccountId $userAccountId): ?Member;
 
     /**
+     * Les membres actifs : une pierre tombale n'a pas de fiche, elle n'est pas listée. `$search`
+     * cherche dans le pseudo, sans tenir compte de la casse ; un membre sans pseudo (pas encore
+     * arrivé par le bus) n'y répond donc jamais.
+     *
+     * @param array<string, 'ASC'|'DESC'> $orderBy
+     *
+     * @return array{items: list<Member>, totalItems: int, totalPages: int}
+     */
+    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage): array;
+
+    /**
      * Un second `add()` pour le même compte viole la clé primaire et lève : c'est ce qui départage
      * deux provisionnements concurrents, le perdant étant rejoué par Messenger.
      */

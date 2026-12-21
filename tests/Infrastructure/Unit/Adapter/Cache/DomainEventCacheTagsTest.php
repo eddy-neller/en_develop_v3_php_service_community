@@ -10,6 +10,7 @@ use App\Application\Gallery\UseCase\Query\DisplayCategory\DisplayCategoryQuery;
 use App\Application\Gallery\UseCase\Query\DisplayImage\DisplayImageQuery;
 use App\Application\Jukebox\UseCase\Query\DisplayCategory\DisplayCategoryQuery as JukeboxDisplayCategoryQuery;
 use App\Application\Jukebox\UseCase\Query\DisplaySong\DisplaySongQuery;
+use App\Application\Member\UseCase\Query\DisplayListMember\DisplayListMemberQuery;
 use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\News\UseCase\Query\DisplayArticle\DisplayArticleQuery;
 use App\Application\Partner\UseCase\Query\DisplayPartner\DisplayPartnerQuery;
@@ -361,8 +362,8 @@ final class DomainEventCacheTagsTest extends TestCase
     }
 
     /**
-     * Les tags doivent rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), et
-     * ceux des actualités et du forum, qui affichent son pseudo et son profil sous ce qu'il a écrit. Recopiés
+     * Les tags doivent rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), celui
+     * de la liste des membres (`DisplayListMemberQuery`), et ceux des actualités et du forum, qui affichent son pseudo et son profil sous ce qu'il a écrit. Recopiés
      * dans `DomainEventCacheTags` faute de pouvoir les importer : ce test est ce qui les tient
      * ensemble.
      */
@@ -372,6 +373,7 @@ final class DomainEventCacheTagsTest extends TestCase
         $this->assertSame(
             [
                 DisplayMemberQuery::cacheTagFor('550e8400-e29b-41d4-a716-446655440000'),
+                DisplayListMemberQuery::CACHE_TAG,
                 DisplayArticleQuery::CACHE_TAG,
                 ForumDisplayCategoryQuery::CACHE_TAG,
                 DisplayTopicQuery::CACHE_TAG,

@@ -6,12 +6,19 @@ namespace App\Infrastructure\Persistence\Doctrine\Member;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Domain\Member\Model\Member;
+use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\UserAccountId;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\Pagination\Paginator;
 use LogicException;
 
 final readonly class DoctrineMemberRepository implements MemberRepositoryInterface
 {
+    private const array SORTABLE_FIELDS = [
+        'username' => 'm.username',
+        'createdAt' => 'm.createdAt',
+    ];
+
     public function __construct(
         private EntityManagerInterface $em,
         private MemberMapper $mapper,
@@ -23,6 +30,51 @@ final readonly class DoctrineMemberRepository implements MemberRepositoryInterfa
         $entity = $this->em->find(MemberEntity::class, $userAccountId->toString());
 
         return null === $entity ? null : $this->mapper->toDomain($entity);
+    }
+
+    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage): array
+    {
+        $qb = $this->em->createQueryBuilder()
+            ->select('m')
+            ->from(MemberEntity::class, 'm')
+            ->where('m.status = :active')
+            ->setParameter('active', MemberStatus::Active->value);
+
+        if (null !== $search) {
+            // `%` et `_` cherchés tels quels : PostgreSQL échappe par l'antislash dans un LIKE.
+            $qb->andWhere('LOWER(m.username) LIKE :search')
+                ->setParameter('search', '%' . addcslashes(mb_strtolower($search), '%_\\') . '%');
+        }
+
+        foreach ($orderBy as $field => $direction) {
+            if (isset(self::SORTABLE_FIELDS[$field])) {
+                $qb->addOrderBy(self::SORTABLE_FIELDS[$field], 'ASC' === strtoupper($direction) ? 'ASC' : 'DESC');
+            }
+        }
+
+        // Départage des ex aequo (deux pseudos nuls, deux créations à la même seconde) : sans clé
+        // totale, un membre pourrait apparaître sur deux pages et un autre sur aucune.
+        $qb->addOrderBy('m.userAccountId', 'ASC');
+
+        $qb->setFirstResult(max(0, ($page - 1) * $itemsPerPage))->setMaxResults($itemsPerPage);
+
+        $paginator = new Paginator($qb, false);
+        $paginator->setUseOutputWalkers(false);
+
+        $totalItems = count($paginator);
+
+        $items = [];
+        foreach ($paginator as $entity) {
+            if ($entity instanceof MemberEntity) {
+                $items[] = $this->mapper->toDomain($entity);
+            }
+        }
+
+        return [
+            'items' => $items,
+            'totalItems' => $totalItems,
+            'totalPages' => $itemsPerPage > 0 ? (int) ceil($totalItems / $itemsPerPage) : 1,
+        ];
     }
 
     public function add(Member $member): void

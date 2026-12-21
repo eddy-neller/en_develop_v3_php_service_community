@@ -73,10 +73,11 @@ final readonly class DomainEventCacheTags
             // change le compteur de son article dans toutes les listes.
             $event instanceof NewsDomainEventInterface => ['news'],
             // Un fait sur un membre purge sa fiche (`DisplayMemberQuery::cacheTagFor()`), pas celle
-            // des autres. Et les actualités, qui affichent son pseudo et son profil sous ce qu'il a
+            // des autres, et toutes les pages de la liste des membres (`DisplayListMemberQuery`) :
+            // un renommage déplace un membre, une suppression le retire. Et les actualités, qui affichent son pseudo et son profil sous ce qu'il a
             // écrit (`NewsAuthorDirectoryInterface`), et le forum, pour la même raison
             // (`ForumAuthorDirectoryInterface`) : un membre renommé l'est partout aussitôt.
-            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'news', 'forum', 'forum-topics'],
+            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'community-members', 'news', 'forum', 'forum-topics'],
             // Les sondages ne sont pas en cache : leurs lectures portent les votes, qu'un votant doit
             // voir aussitôt (`DisplayQuestionQuery`). Rien à purger, et c'est voulu.
             $event instanceof SurveyDomainEventInterface => [],

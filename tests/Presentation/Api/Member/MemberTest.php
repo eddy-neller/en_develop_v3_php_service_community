@@ -106,6 +106,54 @@ final class MemberTest extends BaseTest
         ]);
     }
 
+    public function testAnAdministratorListsTheActiveMembers(): void
+    {
+        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, [
+            'auth_bearer' => $this->getToken('user_admin'),
+        ]);
+        self::assertNotNull($response);
+
+        $ids = array_column($response->toArray(), 'userAccountId');
+
+        // La pierre tombale n'est pas listée, ni le compte que le bus n'a pas encore provisionné.
+        self::assertContains($this->userIdOf('user_member'), $ids);
+        self::assertNotContains($this->userIdOf('user_member_1'), $ids);
+        self::assertNotContains($this->userIdOf('user_moder'), $ids);
+        self::assertSame((string) count($ids), $response->getHeaders()['x-total-count'][0]);
+    }
+
+    public function testTheListSearchesTheUsername(): void
+    {
+        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, [
+            'auth_bearer' => $this->getToken('user_admin'),
+            'query' => ['q' => 'VEN'],
+        ]);
+        self::assertNotNull($response);
+
+        $items = $response->toArray();
+
+        self::assertCount(1, $items);
+        self::assertSame('venom', $items[0]['username']);
+        self::assertSame('Paris', $items[0]['city']);
+        self::assertSame('1', $response->getHeaders()['x-total-count'][0]);
+    }
+
+    public static function provideListDenials(): iterable
+    {
+        yield 'anonymous' => [null, Response::HTTP_UNAUTHORIZED];
+        yield 'moderator' => [self::PLACEHOLDERS['TOKENS']['MODER'], Response::HTTP_FORBIDDEN];
+    }
+
+    #[DataProvider('provideListDenials')]
+    public function testOnlyAnAdministratorListsTheMembers(?string $token, int $status): void
+    {
+        $this->testException(Request::METHOD_GET, self::URL_API_OPE, null === $token ? [] : ['auth_bearer' => $token], [
+            'class' => ClientExceptionInterface::class,
+            'code' => $status,
+            'message' => null,
+        ]);
+    }
+
     public function testGetMeReturnsTheMemberOfTheToken(): void
     {
         $this->testSuccess(Request::METHOD_GET, self::ME, [

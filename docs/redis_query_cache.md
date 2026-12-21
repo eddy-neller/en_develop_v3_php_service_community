@@ -43,6 +43,11 @@ fait du module. Le nouveau `nbClic` se voit donc dès la relecture, sur la fiche
 listes. Le compteur reste écrit par un `UPDATE … + 1`
 atomique, jamais par `save()`.
 
+**La liste des membres a son propre tag, `community-members`** (`DisplayListMemberQuery`, réservée
+à l'administrateur) : tout fait de Member la purge entière, à côté de la fiche du membre concerné.
+Un renommage peut faire changer un membre de page, une suppression le retire, un provisionnement
+l'ajoute. La recherche `q` fait partie de la clé.
+
 **Les queries de News sont cacheables sous un seul tag `news`** (`DisplayArticleQuery`,
 `DisplayListArticleQuery`, `DisplayListCommentQuery`) : un commentaire écrit change le `nbComment` de
 son article dans toutes les listes. C'est aussi **le premier module purgé par les faits d'un autre** :

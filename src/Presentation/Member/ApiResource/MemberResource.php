@@ -7,11 +7,13 @@ namespace App\Presentation\Member\ApiResource;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
+use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Member\Dto\Member\MemberProfileInput;
 use App\Presentation\Member\Dto\Member\MemberUserbarInput;
+use App\Presentation\Member\State\Member\MemberCollectionProvider;
 use App\Presentation\Member\State\Member\MemberGetProvider;
 use App\Presentation\Member\State\Member\MemberProfileProcessor;
 use App\Presentation\Member\State\Member\MemberUserbarProcessor;
@@ -26,6 +28,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * `/members/me` vise le porteur du jeton ; `/members/{userAccountId}` un membre quelconque, en
  * lecture pour tous, en écriture pour un administrateur. Un compte que le bus n'a pas encore
  * provisionné répond 404, même sur `/me`.
+ *
+ * `/members` liste les membres actifs pour l'administrateur seul, avec une recherche `q` sur le
+ * pseudo : l'administration y trouve un membre sans interroger identity.
  */
 #[ApiResource(
     shortName: 'CommunityMember',
@@ -86,6 +91,40 @@ use Symfony\Component\Serializer\Attribute\Groups;
             read: false,
             name: self::PREFIX_NAME . 'me-userbar',
             processor: MemberUserbarProcessor::class,
+        ),
+        new GetCollection(
+            uriTemplate: '/members',
+            openapi: new Model\Operation(
+                summary: 'Lists the active members',
+                description: 'Administrators only. `q` searches the username, case insensitive; a member whose username has not arrived yet never matches it.',
+                parameters: [
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        required: false,
+                        schema: ['type' => 'string'],
+                    ),
+                    new Model\Parameter(
+                        name: 'order',
+                        in: 'query',
+                        required: false,
+                        schema: [
+                            'type' => 'object',
+                            'properties' => [
+                                'username' => ['type' => 'string', 'enum' => ['asc', 'desc']],
+                                'createdAt' => ['type' => 'string', 'enum' => ['asc', 'desc']],
+                            ],
+                        ],
+                        style: 'deepObject',
+                        explode: true,
+                    ),
+                ],
+                security: [['JWT' => []]]
+            ),
+            paginationClientItemsPerPage: true,
+            security: "is_granted('ROLE_ADMIN')",
+            name: self::PREFIX_NAME . 'col',
+            provider: MemberCollectionProvider::class,
         ),
         new Get(
             uriTemplate: '/members/{userAccountId}',
