@@ -55,6 +55,9 @@
 | `Jukebox\Port\SongAudioStorageInterface` | `Adapter\Storage\Jukebox\S3SongAudioStorage` (en test : `InMemorySongAudioStorage`) |
 | `Jukebox\Port\SongAudioReaderInterface` | `Adapter\Storage\Jukebox\GetId3SongAudioReader` |
 | `Jukebox\Port\SongAudioUrlResolverInterface` | `Adapter\Storage\Jukebox\SongAudioUrlResolver` |
+| `Mailbox\Port\MessageRepositoryInterface` | `Persistence\Doctrine\Mailbox\DoctrineMessageRepository` (auteur effacé et messages orphelins supprimés en SQL) |
+| `Mailbox\Port\ReceivedMessageRepositoryInterface` | `Persistence\Doctrine\Mailbox\DoctrineReceivedMessageRepository` (verrou consultatif par boîte, lignes d'un lot verrouillées par identifiant) |
+| `Mailbox\Port\MailboxMemberDirectoryInterface` | `Persistence\Doctrine\Mailbox\DoctrineMailboxMemberDirectory` (lit la table `member`) |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
 | `News\Port\ArticleRepositoryInterface` | `Persistence\Doctrine\News\DoctrineArticleRepository` |
