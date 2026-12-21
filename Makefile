@@ -128,7 +128,8 @@ reinstall:
 .PHONY: fixtures
 # `member` et `processed_event` ne sont pas purgées : elles reflètent les faits reçus d'identity, et
 # les vider ferait perdre leur membre aux comptes existants, que le bus ne republiera pas.
-fixtures: ## Charge les fixtures de dev (purge la base dev, sauf les membres et l'inbox, et le cache des queries)
+# `MemberFixtures` retire seulement de `member` les pierres tombales et les anciens membres de démonstration.
+fixtures: ## Charge les fixtures de dev (purge la base dev, sauf les membres actifs et l'inbox, et le cache des queries)
 	@$(APP) sh -c "bin/console doctrine:fixtures:load --no-interaction --group=dev --purge-exclusions=member --purge-exclusions=processed_event && \
 		bin/console cache:pool:clear cache.tag"
 	@echo "$(GREEN)** Fixtures de developpement chargees **$(RESET)"

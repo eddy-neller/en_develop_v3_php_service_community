@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Member;
 
+use App\Domain\Member\ValueObject\MemberStatus;
 use App\Infrastructure\Adapter\Storage\Member\S3MemberUserbarStorage;
 use App\Infrastructure\Persistence\Doctrine\Member\MemberEntity;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -25,8 +28,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * changé là-bas doit l'être ici aussi.
  *
  * `make fixtures` ne purge pas la table `member` : seules ces lignes sont écrites, créées si elles
- * manquent et remises à leur état de démonstration sinon. Les membres venus du bus ne sont jamais
- * touchés.
+ * manquent et remises à leur état de démonstration sinon. Les membres actifs venus du bus ne sont
+ * jamais touchés.
+ *
+ * Le chargement retire d'abord ce qui ne désigne plus aucun compte d'identity : les pierres tombales
+ * (comptes supprimés là-bas) et les anciens membres de démonstration, ceux dont l'identifiant a le
+ * schéma des fixtures mais ne figure plus dans cette liste. Sans ce ménage, la table les accumule
+ * d'un rechargement à l'autre. Sur le poste de dev, retirer une pierre tombale est sans risque : le
+ * compte supprimé ne publie plus rien, et l'inbox (`processed_event`, pas purgée non plus) écarte
+ * toujours sa création si elle est rejouée.
  *
  * La userbar de `venom` garde le nom que lui donnait l'API en_develop_v2 : un rechargement réécrit le
  * même objet au lieu d'en accumuler.
@@ -77,15 +87,21 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
 
     private const int GENERATED_MEMBER_ID_OFFSET = 1000;
 
+    /** Le préfixe commun à `ID_PATTERN` et aux identifiants des fixtures passées. */
+    private const string FIXTURE_ID_PREFIX = '00000000-0000-4000-8000-';
+
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
         private readonly string $projectDir,
         private readonly S3MemberUserbarStorage $userbarStorage,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
     public function load(ObjectManager $manager): void
     {
+        $this->removeOrphans();
+
         $now = new DateTimeImmutable();
         // `username_as_of` est relue comme une heure UTC (`MemberMapper`), les autres dates non.
         $usernameAsOf = $now->setTimezone(new DateTimeZone('UTC'));
@@ -141,6 +157,23 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
     public static function getGroups(): array
     {
         return ['dev'];
+    }
+
+    /**
+     * Pierres tombales et anciens membres de démonstration : voir la description de la classe.
+     */
+    private function removeOrphans(): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            'DELETE FROM member WHERE status = :deleted'
+            . ' OR (user_account_id::text LIKE :fixturePrefix AND user_account_id::text NOT IN (:fixtureIds))',
+            [
+                'deleted' => MemberStatus::Deleted->value,
+                'fixturePrefix' => self::FIXTURE_ID_PREFIX . '%',
+                'fixtureIds' => self::userAccountIds(),
+            ],
+            ['fixtureIds' => ArrayParameterType::STRING],
+        );
     }
 
     /**
