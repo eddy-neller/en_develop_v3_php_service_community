@@ -21,9 +21,11 @@ Modules faits, sous `/api/community` (images et morceaux : [`docs/image_storage.
 | Gallery (galerie) | `/gallery/categories`, `/gallery/images` |
 | Jukebox | `/jukebox/categories`, `/jukebox/songs` |
 | News (actualités) | `/news/articles`, `/news/comments` |
+| Forum | `/forum/categories`, `/forum/topics`, `/forum/topics/moderate`, `/forum/posts` |
 | Contact (carnet de contacts) | `/contacts`, `/contacts/received`, `/contacts/sent`, `/contacts/received/count` |
+| Mailbox (messagerie) | `/mailbox/received`, `/mailbox/received/count`, `/mailbox/received/moderate`, `/mailbox/sent` |
 
-Prochain module : Mailbox. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
+Tous les modules de l'API `en_develop_v2` sont migrés. Ordre de migration et décisions : [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 
