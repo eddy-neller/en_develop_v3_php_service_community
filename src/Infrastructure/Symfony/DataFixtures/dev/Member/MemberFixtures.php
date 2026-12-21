@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Member;
 
+use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Infrastructure\Adapter\Storage\Member\S3MemberUserbarStorage;
 use App\Infrastructure\Persistence\Doctrine\Member\MemberEntity;
@@ -14,6 +15,8 @@ use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
+use Faker\Factory;
+use Faker\Generator;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -37,6 +40,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * d'un rechargement à l'autre. Sur le poste de dev, retirer une pierre tombale est sans risque : le
  * compte supprimé ne publie plus rien, et l'inbox (`processed_event`, pas purgée non plus) écarte
  * toujours sa création si elle est rejouée.
+ *
+ * Chaque membre a un profil complet, tiré par Faker (en français) à chaque chargement ; les champs
+ * écrits à la main dans `NAMED_MEMBERS` l'emportent sur les champs tirés. Le profil passe par
+ * `MemberProfile` avant d'être écrit : un champ tiré hors des bornes du domaine fait échouer le
+ * chargement au lieu de laisser en base une ligne que l'API refuserait de relire.
  *
  * La userbar de `venom` garde le nom que lui donnait l'API en_develop_v2 : un rechargement réécrit le
  * même objet au lieu d'en accumuler.
@@ -74,6 +82,13 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
         ],
     ];
 
+    /** De quoi remplir le champ `hobbies`, que Faker ne sait pas tirer. */
+    private const array HOBBIES = [
+        'Bricolage', 'Cinéma', 'Course à pied', 'Cuisine', 'Échecs', 'Escalade', 'Jardinage',
+        'Jeux de société', 'Jeux vidéo', 'Lecture', 'Musique', 'Natation', 'Peinture', 'Photographie',
+        'Randonnée', 'Théâtre', 'Vélo', 'Voyages',
+    ];
+
     /** Les comptes d'identity qui peuvent écrire une actualité : `venom` et `marine`. */
     private const array STAFF_IDS = [
         '00000000-0000-4000-8000-000000000001',
@@ -102,6 +117,8 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
     {
         $this->removeOrphans();
 
+        $faker = Factory::create('fr_FR');
+
         $now = new DateTimeImmutable();
         // `username_as_of` est relue comme une heure UTC (`MemberMapper`), les autres dates non.
         $usernameAsOf = $now->setTimezone(new DateTimeZone('UTC'));
@@ -120,7 +137,7 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
             $member->setUsername($data['username']);
             $member->setUsernameAsOf($usernameAsOf);
             $member->setStatus('active');
-            $member->setProfile($data['profile']);
+            $member->setProfile($this->profile($faker, $data['profile']));
             $member->setUserbarName($data['userbarName']);
             $member->setUpdatedAt($now);
 
@@ -157,6 +174,31 @@ final class MemberFixtures extends Fixture implements FixtureGroupInterface
     public static function getGroups(): array
     {
         return ['dev'];
+    }
+
+    /**
+     * Un profil tiré au sort, complété par les champs écrits à la main, qui l'emportent.
+     *
+     * @param array<string, string> $written
+     *
+     * @return array<string, string>
+     */
+    private function profile(Generator $faker, array $written): array
+    {
+        /** @var list<string> $hobbies */
+        $hobbies = $faker->randomElements(self::HOBBIES, $faker->numberBetween(1, 4));
+
+        $profile = MemberProfile::fromArray([
+            'city' => $faker->city(),
+            'hobbies' => implode(', ', $hobbies),
+            'job' => $faker->jobTitle(),
+            'quote' => $faker->realText(60),
+            'signature' => $faker->realText(120),
+            'website' => $faker->url(),
+            ...$written,
+        ]);
+
+        return array_filter($profile->toArray(), static fn (?string $value): bool => null !== $value);
     }
 
     /**
