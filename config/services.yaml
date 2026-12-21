@@ -66,6 +66,8 @@ services:
       - '../src/Presentation/Jukebox/Dto/'
       # Mailbox
       - '../src/Application/Mailbox/ReadModel/'
+      - '../src/Application/Mailbox/UseCase/*/*/*Command.php'
+      - '../src/Application/Mailbox/UseCase/*/*/*Query.php'
       # Member
       - '../src/Application/Member/UseCase/*/*/*Command.php'
       # News

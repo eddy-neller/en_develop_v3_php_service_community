@@ -67,6 +67,12 @@ use App\Domain\Jukebox\Event\SongRenamedEvent;
 use App\Domain\Jukebox\Event\SongUploadedEvent;
 use App\Domain\Jukebox\ValueObject\CategoryId as JukeboxCategoryId;
 use App\Domain\Jukebox\ValueObject\SongId;
+use App\Domain\Mailbox\Event\MessageDeliveredEvent;
+use App\Domain\Mailbox\Event\MessageSentEvent;
+use App\Domain\Mailbox\Event\ReceivedMessageDeletedEvent;
+use App\Domain\Mailbox\Event\ReceivedMessageStateChangedEvent;
+use App\Domain\Mailbox\ValueObject\MessageId;
+use App\Domain\Mailbox\ValueObject\ReceivedMessageId;
 use App\Domain\Member\Event\MemberDeletedEvent;
 use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\Member\Event\MemberProfileUpdatedEvent;
@@ -412,6 +418,27 @@ final class DomainEventCacheTagsTest extends TestCase
      */
     #[DataProvider('provideContactEvents')]
     public function testContactEventsPurgeNothing(DomainEventInterface $event): void
+    {
+        $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    public static function provideMailboxEvents(): iterable
+    {
+        $message = MessageId::fromString('550e8400-e29b-41d4-a716-446655440000');
+        $copy = ReceivedMessageId::fromString('550e8400-e29b-41d4-a716-446655440001');
+        $now = new DateTimeImmutable('2026-12-21 12:00:00');
+
+        yield 'sent' => [new MessageSentEvent($message, $now)];
+        yield 'delivered' => [new MessageDeliveredEvent($copy, $now)];
+        yield 'state changed' => [new ReceivedMessageStateChangedEvent($copy, $now)];
+        yield 'deleted' => [new ReceivedMessageDeletedEvent($copy, $now)];
+    }
+
+    /**
+     * Aucune lecture de la messagerie n'est en cache (`DisplayListReceivedMessageQuery`).
+     */
+    #[DataProvider('provideMailboxEvents')]
+    public function testMailboxEventsPurgeNothing(DomainEventInterface $event): void
     {
         $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
     }

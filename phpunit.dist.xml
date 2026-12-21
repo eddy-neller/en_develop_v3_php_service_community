@@ -33,6 +33,9 @@
         <testsuite name="appli.jukebox">
             <directory>tests/Application/Unit/Jukebox</directory>
         </testsuite>
+        <testsuite name="appli.mailbox">
+            <directory>tests/Application/Unit/Mailbox</directory>
+        </testsuite>
         <testsuite name="appli.member">
             <directory>tests/Application/Unit/Member</directory>
         </testsuite>

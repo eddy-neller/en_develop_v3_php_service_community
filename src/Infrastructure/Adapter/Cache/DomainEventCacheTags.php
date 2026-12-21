@@ -12,6 +12,7 @@ use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Guestbook\Event\GuestbookDomainEventInterface;
 use App\Domain\Jukebox\Event\JukeboxDomainEventInterface;
 use App\Domain\Jukebox\Event\SongListenedEvent;
+use App\Domain\Mailbox\Event\MailboxDomainEventInterface;
 use App\Domain\Member\Event\MemberDomainEventInterface;
 use App\Domain\News\Event\NewsDomainEventInterface;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
@@ -82,6 +83,9 @@ final readonly class DomainEventCacheTags
             // Le carnet de contacts n'est pas en cache : chaque lecture n'est faite que pour un membre,
             // qui doit voir aussitôt la réponse donnée ou reçue (`DisplayContactQuery`). Rien à purger.
             $event instanceof ContactDomainEventInterface => [],
+            // La messagerie non plus, pour la même raison : une boîte n'est lue que par son membre,
+            // qui doit voir aussitôt le message arrivé (`DisplayListReceivedMessageQuery`).
+            $event instanceof MailboxDomainEventInterface => [],
             default => [],
         };
     }
