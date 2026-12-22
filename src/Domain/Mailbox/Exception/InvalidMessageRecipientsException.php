@@ -15,7 +15,7 @@ final class InvalidMessageRecipientsException extends MailboxDomainException imp
 
     public static function tooMany(int $max): self
     {
-        return new self(sprintf('A message cannot have more than %d recipients.', $max));
+        return new self('A message cannot have more than %max% recipients.', parameters: ['%max%' => $max]);
     }
 
     public static function duplicate(): self

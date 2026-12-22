@@ -10,6 +10,6 @@ final class InvalidReceivedMessageStateException extends MailboxDomainException 
 {
     public static function forValue(string $value): self
     {
-        return new self(sprintf('"%s" is not a message state: use "unread", "read", "archived" or "deleted".', $value));
+        return new self('"%value%" is not a message state: use "unread", "read", "archived" or "deleted".', parameters: ['%value%' => $value]);
     }
 }

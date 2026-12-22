@@ -10,6 +10,6 @@ final class InvalidContactStatusException extends ContactDomainException impleme
 {
     public static function forValue(string $value): self
     {
-        return new self(sprintf('"%s" is not a contact state: use "asked", "accepted" or "ignored".', $value));
+        return new self('"%value%" is not a contact state: use "asked", "accepted" or "ignored".', parameters: ['%value%' => $value]);
     }
 }

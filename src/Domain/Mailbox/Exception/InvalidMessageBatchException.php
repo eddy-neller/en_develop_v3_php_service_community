@@ -15,7 +15,7 @@ final class InvalidMessageBatchException extends MailboxDomainException implemen
 
     public static function tooLarge(int $max): self
     {
-        return new self(sprintf('You cannot select more than %d messages at once.', $max));
+        return new self('You cannot select more than %max% messages at once.', parameters: ['%max%' => $max]);
     }
 
     public static function duplicate(): self

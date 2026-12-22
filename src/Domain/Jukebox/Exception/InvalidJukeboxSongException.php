@@ -15,7 +15,7 @@ final class InvalidJukeboxSongException extends JukeboxDomainException implement
 
     public static function tooLarge(int $maxSize): self
     {
-        return new self(sprintf('The audio file must be at most %d bytes.', $maxSize));
+        return new self('The audio file must be at most %maxSize% bytes.', parameters: ['%maxSize%' => $maxSize]);
     }
 
     public static function notMp3(): self

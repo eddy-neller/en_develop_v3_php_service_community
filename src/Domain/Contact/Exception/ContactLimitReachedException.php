@@ -10,6 +10,6 @@ final class ContactLimitReachedException extends ContactDomainException implemen
 {
     public static function forLimit(int $limit): self
     {
-        return new self(sprintf('You cannot have more than %d contacts and pending requests.', $limit));
+        return new self('You cannot have more than %limit% contacts and pending requests.', parameters: ['%limit%' => $limit]);
     }
 }

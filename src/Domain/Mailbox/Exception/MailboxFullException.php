@@ -13,11 +13,11 @@ final class MailboxFullException extends MailboxDomainException implements Confl
 {
     public static function tooManyUnread(string $recipient, int $limit): self
     {
-        return new self(sprintf('"%s" already has %d unread messages.', $recipient, $limit));
+        return new self('"%recipient%" already has %limit% unread messages.', parameters: ['%recipient%' => $recipient, '%limit%' => $limit]);
     }
 
     public static function full(string $recipient, int $limit): self
     {
-        return new self(sprintf('The mailbox of "%s" is full (%d messages).', $recipient, $limit));
+        return new self('The mailbox of "%recipient%" is full (%limit% messages).', parameters: ['%recipient%' => $recipient, '%limit%' => $limit]);
     }
 }

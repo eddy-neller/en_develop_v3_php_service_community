@@ -10,11 +10,11 @@ final class InvalidArticleTitleException extends NewsDomainException implements 
 {
     public static function tooShort(string $locale, int $min): self
     {
-        return new self(sprintf('The "%s" title must be at least %d characters long.', $locale, $min));
+        return new self('The "%locale%" title must be at least %min% characters long.', parameters: ['%locale%' => $locale, '%min%' => $min]);
     }
 
     public static function tooLong(string $locale, int $max): self
     {
-        return new self(sprintf('The "%s" title must be at most %d characters long.', $locale, $max));
+        return new self('The "%locale%" title must be at most %max% characters long.', parameters: ['%locale%' => $locale, '%max%' => $max]);
     }
 }

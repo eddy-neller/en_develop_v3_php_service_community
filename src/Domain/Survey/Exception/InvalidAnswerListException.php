@@ -14,12 +14,12 @@ final class InvalidAnswerListException extends SurveyDomainException implements 
 {
     public static function tooFew(int $min): self
     {
-        return new self(sprintf('A question must have at least %d answers.', $min));
+        return new self('A question must have at least %min% answers.', parameters: ['%min%' => $min]);
     }
 
     public static function tooMany(int $max): self
     {
-        return new self(sprintf('A question cannot have more than %d answers.', $max));
+        return new self('A question cannot have more than %max% answers.', parameters: ['%max%' => $max]);
     }
 
     public static function duplicateTitle(): self
@@ -29,11 +29,11 @@ final class InvalidAnswerListException extends SurveyDomainException implements 
 
     public static function unknownAnswer(string $answerId): self
     {
-        return new self(sprintf('The answer "%s" does not belong to this question.', $answerId));
+        return new self('The answer "%answerId%" does not belong to this question.', parameters: ['%answerId%' => $answerId]);
     }
 
     public static function repeatedAnswer(string $answerId): self
     {
-        return new self(sprintf('The answer "%s" is listed more than once.', $answerId));
+        return new self('The answer "%answerId%" is listed more than once.', parameters: ['%answerId%' => $answerId]);
     }
 }

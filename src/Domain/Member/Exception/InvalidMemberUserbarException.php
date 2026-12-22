@@ -15,12 +15,12 @@ final class InvalidMemberUserbarException extends MemberDomainException implemen
 
     public static function invalidMimeType(string $mimeType): self
     {
-        return new self(sprintf('Please upload a valid userbar (PNG, GIF or JPEG), "%s" given.', $mimeType));
+        return new self('Please upload a valid userbar (PNG, GIF or JPEG), "%mimeType%" given.', parameters: ['%mimeType%' => $mimeType]);
     }
 
     public static function tooLarge(int $maxSize): self
     {
-        return new self(sprintf('The userbar must be at most %d bytes.', $maxSize));
+        return new self('The userbar must be at most %maxSize% bytes.', parameters: ['%maxSize%' => $maxSize]);
     }
 
     public static function unreadable(): self
@@ -30,6 +30,6 @@ final class InvalidMemberUserbarException extends MemberDomainException implemen
 
     public static function wrongDimensions(int $width, int $height): self
     {
-        return new self(sprintf('The userbar must be exactly %dx%d pixels.', $width, $height));
+        return new self('The userbar must be exactly %width%x%height% pixels.', parameters: ['%width%' => $width, '%height%' => $height]);
     }
 }

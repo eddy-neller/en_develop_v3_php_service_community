@@ -14,6 +14,6 @@ final class UnknownMailboxMemberException extends MailboxDomainException impleme
 {
     public static function forAccount(string $userAccountId): self
     {
-        return new self(sprintf('No member matches the account "%s".', $userAccountId));
+        return new self('No member matches the account "%userAccountId%".', parameters: ['%userAccountId%' => $userAccountId]);
     }
 }

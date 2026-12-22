@@ -10,6 +10,6 @@ final class InvalidSiteDateException extends PortfolioDomainException implements
 {
     public static function invalidFormat(string $value): self
     {
-        return new self(sprintf('The date "%s" is not a valid YYYY-MM-DD date.', $value));
+        return new self('The date "%value%" is not a valid YYYY-MM-DD date.', parameters: ['%value%' => $value]);
     }
 }

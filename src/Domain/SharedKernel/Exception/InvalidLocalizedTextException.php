@@ -8,16 +8,16 @@ final class InvalidLocalizedTextException extends DomainException implements Inv
 {
     public static function unsupportedLocale(string $locale): self
     {
-        return new self(sprintf('The locale "%s" is not supported.', $locale));
+        return new self('The locale "%locale%" is not supported.', parameters: ['%locale%' => $locale]);
     }
 
     public static function emptyTranslation(string $locale): self
     {
-        return new self(sprintf('The "%s" translation cannot be empty.', $locale));
+        return new self('The "%locale%" translation cannot be empty.', parameters: ['%locale%' => $locale]);
     }
 
     public static function missingDefaultTranslation(string $locale): self
     {
-        return new self(sprintf('The "%s" translation is required.', $locale));
+        return new self('The "%locale%" translation is required.', parameters: ['%locale%' => $locale]);
     }
 }

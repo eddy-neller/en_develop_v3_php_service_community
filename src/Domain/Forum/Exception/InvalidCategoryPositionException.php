@@ -10,6 +10,6 @@ final class InvalidCategoryPositionException extends ForumDomainException implem
 {
     public static function tooLow(int $min): self
     {
-        return new self(sprintf('The position must be at least %d.', $min));
+        return new self('The position must be at least %min%.', parameters: ['%min%' => $min]);
     }
 }

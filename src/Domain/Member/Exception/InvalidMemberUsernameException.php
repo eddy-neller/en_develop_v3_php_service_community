@@ -15,6 +15,6 @@ final class InvalidMemberUsernameException extends MemberDomainException impleme
 
     public static function tooLong(int $max): self
     {
-        return new self(sprintf('The username must be at most %d characters long.', $max));
+        return new self('The username must be at most %max% characters long.', parameters: ['%max%' => $max]);
     }
 }

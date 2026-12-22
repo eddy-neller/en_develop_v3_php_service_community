@@ -15,11 +15,11 @@ final class InvalidCategoryTitleException extends JukeboxDomainException impleme
 
     public static function tooShort(int $min): self
     {
-        return new self(sprintf('The title must be at least %d characters long.', $min));
+        return new self('The title must be at least %min% characters long.', parameters: ['%min%' => $min]);
     }
 
     public static function tooLong(int $max): self
     {
-        return new self(sprintf('The title must be at most %d characters long.', $max));
+        return new self('The title must be at most %max% characters long.', parameters: ['%max%' => $max]);
     }
 }

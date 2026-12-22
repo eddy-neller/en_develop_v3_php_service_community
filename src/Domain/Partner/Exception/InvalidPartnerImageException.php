@@ -15,12 +15,12 @@ final class InvalidPartnerImageException extends PartnerDomainException implemen
 
     public static function invalidMimeType(string $mimeType): self
     {
-        return new self(sprintf('Please upload a valid image (PNG or JPEG), "%s" given.', $mimeType));
+        return new self('Please upload a valid image (PNG or JPEG), "%mimeType%" given.', parameters: ['%mimeType%' => $mimeType]);
     }
 
     public static function tooLarge(int $maxSize): self
     {
-        return new self(sprintf('The image must be at most %d bytes.', $maxSize));
+        return new self('The image must be at most %maxSize% bytes.', parameters: ['%maxSize%' => $maxSize]);
     }
 
     public static function unreadable(): self
@@ -30,6 +30,6 @@ final class InvalidPartnerImageException extends PartnerDomainException implemen
 
     public static function tooWide(int $maxWidth, int $maxHeight): self
     {
-        return new self(sprintf('The image must be at most %dx%d pixels.', $maxWidth, $maxHeight));
+        return new self('The image must be at most %maxWidth%x%maxHeight% pixels.', parameters: ['%maxWidth%' => $maxWidth, '%maxHeight%' => $maxHeight]);
     }
 }
