@@ -16,7 +16,7 @@
 ## Périmètre : les fonctionnalités communautaires
 
 Ce service accueille les fonctionnalités communautaires reprises de l'API `en_develop_v2` :
-livre d'or, portfolio, partenaires, contact, sondages, jukebox, galerie, actualités, messagerie,
+livre d'or, portfolio, partenaires, contact, formulaire de contact, sondages, jukebox, galerie, actualités, messagerie,
 forum. **Pas les comptes** : ils restent dans [`../service_identity`](../service_identity), émetteur
 des JWT. Ne pas y réintroduire d'utilisateur, de mot de passe ni d'émission de token.
 
@@ -57,6 +57,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 7 | Forum (fait) | catégories à la façon de Discourse : une racine et ses sous-catégories, deux niveaux au plus, des sujets dans l'une comme dans l'autre ; compteurs (sujets, messages, vues, nombre de messages d'un membre) et dernier message tenus par les repositories, en SQL, dans la transaction de l'écriture, sous verrous de ligne pris dans un ordre fixe, le sujet puis ses catégories par id (`ForumCounters`) ; rangs des catégories sans trou, sous verrou consultatif ; un sujet fermé refuse toute réponse, modérateur compris ; modération en lot par action nommée ; vue anonyme sous quota Kong ; un compte supprimé laisse ses sujets et messages sans auteur |
 | 8 | Mailbox (fait) | messagerie privée entre membres, migrée en dernier ; deux agrégats : le message de l'auteur (destinataires figés) et une copie par destinataire, qui porte son état (non lu, lu, archivé, corbeille), modifiable dans les deux sens ; de 1 à 8 destinataires, membres connus, ni doublon ni soi-même ; une boîte accepte 80 non lus et 2 000 messages, corbeille comprise, sous verrou consultatif par boîte, et un destinataire plein refuse tout l'envoi (409) ; traitement par lot de 30 copies, par état nommé, tout ou rien ; lu par son seul destinataire, ou son seul auteur, 404 pour les autres ; lire ne marque pas lu ; l'auteur ne supprime pas un message envoyé ; compteurs calculés, non stockés ; aucun cache ; **aucun envoi d'e-mail ici** : un futur service Notification s'en chargera, pas de mailer ici ; un compte supprimé vide sa boîte et laisse ses messages chez leurs destinataires, sans auteur |
 | 9 | Contact (fait) | carnet de contacts entre membres, séparé de Mailbox, migré avant lui : une seule ligne par paire de membres, quel que soit le sens (index unique en SQL sur la paire ordonnée, verrou consultatif sur les deux membres) ; seul le destinataire répond, une fois ; l'auteur retire sa demande à tout moment, le destinataire ne rompt qu'un contact accepté ; 50 contacts au plus, demandes en attente comprises ; lu par ses deux membres seulement, 404 pour les autres ; aucun cache, aucun e-mail ; un compte supprimé emporte toutes ses demandes |
+| 10 | ContactForm (fait) | le formulaire de contact du site, repris de service_identity (`/api/util/send-mail`) sous `/api/community/send-mail`, ouvert sans compte sous quota Kong ; un agrégat sans table, dont l'événement attend dans l'outbox ; **aucun e-mail envoyé** tant que le service Notification n'existe pas, le worker ne journalise que les identifiants : [`docs/contact_form.md`](docs/contact_form.md) |
 
 ---
 
@@ -328,6 +329,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | Suite | Répertoire | Touche Postgres |
 |---|---|---|
 | `appli.contact` | `tests/Application/Unit/Contact` | non |
+| `appli.contact_form` | `tests/Application/Unit/ContactForm` | non |
 | `appli.forum` | `tests/Application/Unit/Forum` | non |
 | `appli.gallery` | `tests/Application/Unit/Gallery` | non |
 | `appli.guestbook` | `tests/Application/Unit/Guestbook` | non |
@@ -340,6 +342,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `appli.shared` | `tests/Application/Unit/Shared` | non |
 | `appli.survey` | `tests/Application/Unit/Survey` | non |
 | `domain.contact` | `tests/Domain/Contact/Unit` | non |
+| `domain.contact_form` | `tests/Domain/ContactForm/Unit` | non |
 | `domain.forum` | `tests/Domain/Forum/Unit` | non |
 | `domain.gallery` | `tests/Domain/Gallery/Unit` | non |
 | `domain.guestbook` | `tests/Domain/Guestbook/Unit` | non |
@@ -352,8 +355,10 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `domain.survey` | `tests/Domain/Survey/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
+| `infra.adapter.notification` | `tests/Infrastructure/Unit/Adapter/Notification` | non |
 | `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
 | `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
+| `infra.adapter.uuid` | `tests/Infrastructure/Unit/Adapter/Uuid` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
 | `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Contact/`, `Forum/`, `Gallery/`, `Guestbook/`, `Jukebox/`, `Mailbox/`, `Member/`, `News/`, `Partner/`, `Portfolio/`, `Survey/`) | **oui** |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
@@ -362,6 +367,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `infra.symfony.messenger.transport` | `tests/Infrastructure/Unit/Symfony/Messenger/Transport`, `tests/Infrastructure/Integration/Symfony/Messenger/Transport` | non |
 | `infra.symfony.security` | `tests/Infrastructure/Unit/Symfony/Security` | non |
 | `pres.state.contact` | `tests/Presentation/Unit/State/Contact` | non |
+| `pres.state.contact_form` | `tests/Presentation/Unit/State/ContactForm` | non |
 | `pres.state.forum` | `tests/Presentation/Unit/State/Forum` | non |
 | `pres.state.gallery` | `tests/Presentation/Unit/State/Gallery` | non |
 | `pres.state.guestbook` | `tests/Presentation/Unit/State/Guestbook` | non |
@@ -374,6 +380,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
 | `pres.state.survey` | `tests/Presentation/Unit/State/Survey` | non |
 | `api.contact` | `tests/Presentation/Api/Contact` | **oui** |
+| `api.contact_form` | `tests/Presentation/Api/ContactForm` | **oui** |
 | `api.forum` | `tests/Presentation/Api/Forum` | **oui** |
 | `api.gallery` | `tests/Presentation/Api/Gallery` | **oui** |
 | `api.guestbook` | `tests/Presentation/Api/Guestbook` | **oui** |

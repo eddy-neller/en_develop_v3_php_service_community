@@ -34,6 +34,10 @@ services:
       - '../src/Infrastructure/Persistence/Doctrine/**/*Entity.php'
       - '../src/Domain/'
       - '../src/Infrastructure/Symfony/DataFixtures/'
+      # ContactForm
+      - '../src/Application/ContactForm/UseCase/*/*/*Command.php'
+      - '../src/Presentation/ContactForm/ApiResource/'
+      - '../src/Presentation/ContactForm/Dto/'
       # Contact
       - '../src/Application/Contact/ReadModel/'
       - '../src/Application/Contact/UseCase/*/*/*Command.php'

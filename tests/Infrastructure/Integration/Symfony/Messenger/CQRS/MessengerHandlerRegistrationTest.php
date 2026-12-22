@@ -8,6 +8,7 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus;
 use App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\ContactForm\ForwardContactFormToNotificationHandler;
 use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\LogDomainEventHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -77,13 +78,14 @@ final class MessengerHandlerRegistrationTest extends KernelTestCase
     {
         // Compteurs volontairement en dur : ils cassent des qu'un handler apparait ou disparait,
         // ce qui force a constater le changement au lieu de le subir. A mettre a jour a la main.
-        yield 'commands' => ['command.bus', 'CommandHandler.php', 72];
+        yield 'commands' => ['command.bus', 'CommandHandler.php', 73];
         yield 'queries' => ['query.bus', 'QueryHandler.php', 36];
     }
 
     public static function signedHandlerProvider(): iterable
     {
         yield 'domain event log' => [LogDomainEventHandler::class];
+        yield 'contact form forwarding' => [ForwardContactFormToNotificationHandler::class];
     }
 
     /**

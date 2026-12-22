@@ -21,6 +21,9 @@
         <testsuite name="appli.contact">
             <directory>tests/Application/Unit/Contact</directory>
         </testsuite>
+        <testsuite name="appli.contact_form">
+            <directory>tests/Application/Unit/ContactForm</directory>
+        </testsuite>
         <testsuite name="appli.forum">
             <directory>tests/Application/Unit/Forum</directory>
         </testsuite>
@@ -57,6 +60,9 @@
 
         <testsuite name="domain.contact">
             <directory>tests/Domain/Contact/Unit</directory>
+        </testsuite>
+        <testsuite name="domain.contact_form">
+            <directory>tests/Domain/ContactForm/Unit</directory>
         </testsuite>
         <testsuite name="domain.forum">
             <directory>tests/Domain/Forum/Unit</directory>
@@ -95,12 +101,18 @@
         <testsuite name="infra.adapter.cache">
             <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>
         </testsuite>
+        <testsuite name="infra.adapter.notification">
+            <directory>tests/Infrastructure/Unit/Adapter/Notification</directory>
+        </testsuite>
         <testsuite name="infra.adapter.slug">
             <directory>tests/Infrastructure/Unit/Adapter/Slug</directory>
         </testsuite>
         <testsuite name="infra.adapter.storage">
             <directory>tests/Infrastructure/Unit/Adapter/Storage</directory>
             <directory>tests/Infrastructure/Integration/Adapter/Storage</directory>
+        </testsuite>
+        <testsuite name="infra.adapter.uuid">
+            <directory>tests/Infrastructure/Unit/Adapter/Uuid</directory>
         </testsuite>
         <testsuite name="infra.api_platform">
             <directory>tests/Infrastructure/Unit/ApiPlatform</directory>
@@ -130,6 +142,9 @@
 
         <testsuite name="pres.state.contact">
             <directory>tests/Presentation/Unit/State/Contact</directory>
+        </testsuite>
+        <testsuite name="pres.state.contact_form">
+            <directory>tests/Presentation/Unit/State/ContactForm</directory>
         </testsuite>
         <testsuite name="pres.state.forum">
             <directory>tests/Presentation/Unit/State/Forum</directory>
@@ -171,6 +186,9 @@
 
         <testsuite name="api.contact">
             <directory>tests/Presentation/Api/Contact</directory>
+        </testsuite>
+        <testsuite name="api.contact_form">
+            <directory>tests/Presentation/Api/ContactForm</directory>
         </testsuite>
         <testsuite name="api.forum">
             <directory>tests/Presentation/Api/Forum</directory>

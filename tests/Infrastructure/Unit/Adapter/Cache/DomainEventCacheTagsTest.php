@@ -19,6 +19,12 @@ use App\Domain\Contact\Event\ContactDeletedEvent;
 use App\Domain\Contact\Event\ContactIgnoredEvent;
 use App\Domain\Contact\Event\ContactRequestedEvent;
 use App\Domain\Contact\ValueObject\ContactId;
+use App\Domain\ContactForm\Event\ContactFormSubmittedEvent;
+use App\Domain\ContactForm\ValueObject\ContactFormMessageId;
+use App\Domain\ContactForm\ValueObject\MessageBody;
+use App\Domain\ContactForm\ValueObject\SenderEmail;
+use App\Domain\ContactForm\ValueObject\SenderName;
+use App\Domain\ContactForm\ValueObject\Subject;
 use App\Domain\Forum\Event\CategoryCreatedEvent as ForumCategoryCreatedEvent;
 use App\Domain\Forum\Event\CategoryDeletedEvent as ForumCategoryDeletedEvent;
 use App\Domain\Forum\Event\CategoryMovedEvent as ForumCategoryMovedEvent;
@@ -446,6 +452,23 @@ final class DomainEventCacheTagsTest extends TestCase
     #[DataProvider('provideMailboxEvents')]
     public function testMailboxEventsPurgeNothing(DomainEventInterface $event): void
     {
+        $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
+    }
+
+    /**
+     * Le formulaire de contact n'a aucune lecture : son message n'est pas conservé.
+     */
+    public function testContactFormEventsPurgeNothing(): void
+    {
+        $event = new ContactFormSubmittedEvent(
+            ContactFormMessageId::fromString('550e8400-e29b-41d4-a716-446655440000'),
+            SenderName::fromString('Ada Lovelace'),
+            SenderEmail::fromString('ada@example.com'),
+            Subject::fromString('Une question'),
+            MessageBody::fromString('Bonjour, une question sur le site.'),
+            new DateTimeImmutable('2026-12-22 10:00:00'),
+        );
+
         $this->assertSame([], new DomainEventCacheTags()->forEvent($event));
     }
 

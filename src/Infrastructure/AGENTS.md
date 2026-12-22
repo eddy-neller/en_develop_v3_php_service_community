@@ -38,6 +38,7 @@
 | `TransactionalInterface` | `DoctrineTransactional` |
 | `DomainEventBusInterface` | `MessengerDomainEventBus` |
 | `Shared\Port\SlugGeneratorInterface` | `Adapter\Slug\SymfonySlugGenerator` |
+| `ContactForm\Port\ContactFormMessageIdGeneratorInterface` | `Adapter\Uuid\ContactForm\UuidContactFormMessageIdGenerator` (le message n'est pas conservé : aucun repository) |
 | `Contact\Port\ContactRepositoryInterface` | `Persistence\Doctrine\Contact\DoctrineContactRepository` (verrou consultatif par membre, index unique de la paire) |
 | `Contact\Port\ContactMemberDirectoryInterface` | `Persistence\Doctrine\Contact\DoctrineContactMemberDirectory` (lit la table `member`) |
 | `Forum\Port\CategoryRepositoryInterface` | `Persistence\Doctrine\Forum\DoctrineCategoryRepository` |
@@ -92,7 +93,8 @@ reste dans `src/Infrastructure/`, à côté de son implémentation.
 | Contrat interne | Implémentation | Consommateurs |
 |---|---|---|
 | `Adapter\Cache\QueryCacheInterface` | `SymfonyTagAwareQueryCache` | `QueryCacheMiddleware`, `CacheInvalidationMiddleware` |
-| `Adapter\Uuid\UuidGeneratorInterface` | `RamseyUuidGenerator` | repositories Doctrine |
+| `Adapter\Notification\ContactForm\ContactFormNotificationPublisherInterface` | `LogOnlyContactFormNotificationPublisher` (en attendant le service Notification) | `ForwardContactFormToNotificationHandler` |
+| `Adapter\Uuid\UuidGeneratorInterface` | `RamseyUuidGenerator` | repositories Doctrine, `UuidContactFormMessageIdGenerator` |
 | `Symfony\Messenger\Event\Inbox\ProcessedEventLedgerInterface` | `Persistence\Doctrine\Inbox\DoctrineProcessedEventLedger` | handlers `Symfony\Messenger\Event\Domain\Handler` et `…\Event\Integration\Identity\Handler` |
 
 > Avant de créer une interface dans `src/Application/…/Port`, vérifier qu'elle est bien injectée par un
@@ -189,8 +191,8 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
 
 ## Rangement de `Adapter/` — règle
 
-**`Adapter/` est rangé par fonction**, jamais par module : `Cache/`, `Slug/`, `Storage/`, `Time/`,
-`Uuid/`. Dans une fonction que plusieurs modules implémentent, **un dossier par module**, et ce qui
+**`Adapter/` est rangé par fonction**, jamais par module : `Cache/`, `Notification/`, `Slug/`,
+`Storage/`, `Time/`, `Uuid/`. Dans une fonction que plusieurs modules implémentent, **un dossier par module**, et ce qui
 leur est commun reste à plat à côté d'eux :
 
 ```text

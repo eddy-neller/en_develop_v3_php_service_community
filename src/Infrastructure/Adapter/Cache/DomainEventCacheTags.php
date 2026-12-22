@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Adapter\Cache;
 
 use App\Domain\Contact\Event\ContactDomainEventInterface;
+use App\Domain\ContactForm\Event\ContactFormDomainEventInterface;
 use App\Domain\Forum\Event\ForumDomainEventInterface;
 use App\Domain\Forum\Event\TopicViewedEvent;
 use App\Domain\Gallery\Event\GalleryDomainEventInterface;
@@ -90,6 +91,8 @@ final readonly class DomainEventCacheTags
             // La messagerie non plus, pour la même raison : une boîte n'est lue que par son membre,
             // qui doit voir aussitôt le message arrivé (`DisplayListReceivedMessageQuery`).
             $event instanceof MailboxDomainEventInterface => [],
+            // Le formulaire de contact n'a aucune lecture : son message n'est pas conservé.
+            $event instanceof ContactFormDomainEventInterface => [],
             default => [],
         };
     }
