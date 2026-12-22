@@ -11,8 +11,7 @@
 /.idea
 /coverage
 
-# Les morceaux du jukebox de dev : plusieurs Go, propres a un poste. Seuls les deux MP3 de `Manga/`,
-# deja suivis, sont versionnes : un clone neuf a donc un petit jukebox qui marche.
+# Les morceaux du jukebox de dev : plusieurs Go, propres a un poste, jamais versionnes.
 /assets/songs/
 
 .codex

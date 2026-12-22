@@ -30,7 +30,8 @@ use Symfony\Component\Finder\SplFileInfo;
  * Jukebox de développement : l'arborescence de `assets/songs/`, telle quelle. Un dossier est une
  * catégorie, un sous-dossier une sous-catégorie, un MP3 un morceau de son dossier. Trier le jukebox,
  * c'est donc déplacer ou supprimer des fichiers puis relancer `make fixtures`, sans toucher au code.
- * Git n'en suit que deux morceaux (`Manga/`) : les autres sont propres à un poste (`.gitignore`).
+ * Ces fichiers sont propres à un poste, jamais versionnés (`.gitignore`) : sans eux, sur un clone
+ * neuf, le jukebox n'a que sa catégorie vide.
  *
  * - Un dossier sans aucun MP3, ni chez lui ni plus bas, ne donne pas de catégorie.
  * - L'intitulé d'une catégorie est unique, le nom d'un dossier ne l'est pas : un nom porté par
@@ -100,9 +101,15 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
      */
     private function files(): array
     {
+        $directory = $this->projectDir . self::ASSET_DIR;
+
+        if (!is_dir($directory)) {
+            return [];
+        }
+
         $finder = new Finder()
             ->files()
-            ->in($this->projectDir . self::ASSET_DIR)
+            ->in($directory)
             ->depth('>= 1')
             ->name('/\.mp3$/i')
             ->sortByName();
