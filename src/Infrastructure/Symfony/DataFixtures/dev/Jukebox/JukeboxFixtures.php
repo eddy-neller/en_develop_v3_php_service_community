@@ -30,6 +30,7 @@ use Symfony\Component\Finder\SplFileInfo;
  * Jukebox de développement : l'arborescence de `assets/songs/`, telle quelle. Un dossier est une
  * catégorie, un sous-dossier une sous-catégorie, un MP3 un morceau de son dossier. Trier le jukebox,
  * c'est donc déplacer ou supprimer des fichiers puis relancer `make fixtures`, sans toucher au code.
+ * Git n'en suit que deux morceaux (`Manga/`) : les autres sont propres à un poste (`.gitignore`).
  *
  * - Un dossier sans aucun MP3, ni chez lui ni plus bas, ne donne pas de catégorie.
  * - L'intitulé d'une catégorie est unique, le nom d'un dossier ne l'est pas : un nom porté par
