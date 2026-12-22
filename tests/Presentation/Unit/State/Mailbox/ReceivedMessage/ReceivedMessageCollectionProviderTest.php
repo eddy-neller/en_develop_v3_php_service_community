@@ -40,7 +40,7 @@ final class ReceivedMessageCollectionProviderTest extends TestCase
             ->willReturnCallback(function ($query): ReceivedMessageList {
                 $this->assertInstanceOf(DisplayListReceivedMessageQuery::class, $query);
                 $this->assertSame(self::RECIPIENT_ID, $query->memberId);
-                $this->assertSame('unread', $query->state);
+                $this->assertSame(['unread'], $query->states);
                 $this->assertSame('2', $query->page);
                 $this->assertSame('5', $query->itemsPerPage);
 
@@ -68,7 +68,7 @@ final class ReceivedMessageCollectionProviderTest extends TestCase
     public static function provideMissingFilters(): iterable
     {
         yield 'absent' => [[]];
-        yield 'not strings' => [['state' => ['unread'], 'page' => 2]];
+        yield 'not strings' => [['state' => 2, 'page' => 2]];
         yield 'filters not an array' => ['invalid'];
     }
 
@@ -79,7 +79,7 @@ final class ReceivedMessageCollectionProviderTest extends TestCase
             ->method('dispatch')
             ->willReturnCallback(function ($query): ReceivedMessageList {
                 $this->assertInstanceOf(DisplayListReceivedMessageQuery::class, $query);
-                $this->assertNull($query->state);
+                $this->assertSame([], $query->states);
                 $this->assertNull($query->page);
                 $this->assertNull($query->itemsPerPage);
 

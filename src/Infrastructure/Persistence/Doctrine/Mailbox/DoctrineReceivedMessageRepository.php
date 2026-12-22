@@ -108,7 +108,7 @@ final readonly class DoctrineReceivedMessageRepository implements ReceivedMessag
         return $found;
     }
 
-    public function listIn(MemberId $recipient, ?ReceivedMessageState $state, int $page, int $itemsPerPage): array
+    public function listIn(MemberId $recipient, array $states, int $page, int $itemsPerPage): array
     {
         $qb = $this->em->createQueryBuilder()
             ->select('r')
@@ -116,8 +116,9 @@ final readonly class DoctrineReceivedMessageRepository implements ReceivedMessag
             ->where('r.recipientId = :recipient')
             ->setParameter('recipient', $recipient->toString());
 
-        if ($state instanceof ReceivedMessageState) {
-            $qb->andWhere('r.state = :state')->setParameter('state', $state->value);
+        if ([] !== $states) {
+            $qb->andWhere('r.state IN (:states)')
+                ->setParameter('states', array_map(static fn (ReceivedMessageState $state): string => $state->value, $states));
         }
 
         $qb->orderBy('r.createdAt', 'DESC')

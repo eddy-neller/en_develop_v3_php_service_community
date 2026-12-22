@@ -29,7 +29,7 @@ final class DisplayListReceivedMessageTest extends TestCase
 
     public function testItListsTheMailboxWithItsSendersInOneDirectoryCall(): void
     {
-        $list = $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, null, '2', '5'));
+        $list = $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, [], '2', '5'));
 
         $this->assertSame([MailboxIds::COPY, MailboxIds::OTHER_COPY], array_map(static fn (ReceivedMessageItem $item): string => $item->id, $list->items));
         $this->assertSame('alice', $list->items[0]->sender?->username);
@@ -37,23 +37,31 @@ final class DisplayListReceivedMessageTest extends TestCase
         $this->assertNull($list->items[1]->sender, "L'auteur du second message est parti.");
         $this->assertSame(2, $list->totalItems);
         $this->assertSame(1, $list->totalPages);
-        $this->assertSame(['recipient' => MailboxIds::BOB, 'state' => null, 'page' => 2, 'itemsPerPage' => 5], $this->copies->lastListing);
+        $this->assertSame(['recipient' => MailboxIds::BOB, 'states' => [], 'page' => 2, 'itemsPerPage' => 5], $this->copies->lastListing);
         $this->assertSame([[MailboxIds::ALICE]], $this->members->calls);
     }
 
     public function testItFiltersByState(): void
     {
-        $list = $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, 'read'));
+        $list = $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, ['read']));
 
         $this->assertSame([MailboxIds::OTHER_COPY], array_map(static fn (ReceivedMessageItem $item): string => $item->id, $list->items));
-        $this->assertSame(ReceivedMessageState::Read, $this->copies->lastListing['state'] ?? null);
+        $this->assertSame([ReceivedMessageState::Read], $this->copies->lastListing['states'] ?? null);
+    }
+
+    public function testItFiltersOnSeveralStates(): void
+    {
+        $list = $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, ['unread', 'read']));
+
+        $this->assertSame([MailboxIds::COPY, MailboxIds::OTHER_COPY], array_map(static fn (ReceivedMessageItem $item): string => $item->id, $list->items));
+        $this->assertSame([ReceivedMessageState::Unread, ReceivedMessageState::Read], $this->copies->lastListing['states'] ?? null);
     }
 
     public function testAnUnknownStateIsRefused(): void
     {
         $this->expectException(InvalidReceivedMessageStateException::class);
 
-        $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, 'spam'));
+        $this->handler()->handle(new DisplayListReceivedMessageQuery(MailboxIds::BOB, ['read', 'spam']));
     }
 
     public function testACopyWhoseMessageIsMissingIsNotFound(): void

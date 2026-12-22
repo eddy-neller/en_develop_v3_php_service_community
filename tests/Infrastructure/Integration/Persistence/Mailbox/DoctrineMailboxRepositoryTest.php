@@ -41,6 +41,8 @@ final class DoctrineMailboxRepositoryTest extends KernelTestCase
 
     private const string THIRD_COPY = 'b3333333-3333-4333-8333-333333333333';
 
+    private const string FOURTH_COPY = 'b4444444-4444-4444-8444-444444444444';
+
     private const string ALICE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
     private const string BOB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -147,16 +149,21 @@ final class DoctrineMailboxRepositoryTest extends KernelTestCase
         $this->deliver(self::FIRST_COPY, self::FIRST_MESSAGE, self::BOB, ReceivedMessageState::Read, 1);
         $this->deliver(self::SECOND_COPY, self::SECOND_MESSAGE, self::BOB, ReceivedMessageState::Unread, 2);
         $this->deliver(self::THIRD_COPY, self::FIRST_MESSAGE, self::CAROL, ReceivedMessageState::Unread, 1);
+        $this->sendTo(self::THIRD_MESSAGE, self::ALICE, [self::BOB], 3);
+        $this->deliver(self::FOURTH_COPY, self::THIRD_MESSAGE, self::BOB, ReceivedMessageState::Archived, 3);
         $this->em->clear();
 
         $bob = MemberId::fromString(self::BOB);
-        $all = $this->received->listIn($bob, null, 1, 10);
-        $unread = $this->received->listIn($bob, ReceivedMessageState::Unread, 1, 10);
+        $all = $this->received->listIn($bob, [], 1, 10);
+        $unread = $this->received->listIn($bob, [ReceivedMessageState::Unread], 1, 10);
+        $inbox = $this->received->listIn($bob, [ReceivedMessageState::Unread, ReceivedMessageState::Read], 1, 10);
 
-        $this->assertSame([self::SECOND_COPY, self::FIRST_COPY], $this->ids($all['items']));
+        $this->assertSame([self::FOURTH_COPY, self::SECOND_COPY, self::FIRST_COPY], $this->ids($all['items']));
         $this->assertSame(1, $all['totalPages']);
         $this->assertSame([self::SECOND_COPY], $this->ids($unread['items']));
-        $this->assertSame(1, $this->received->listIn($bob, null, 1, 0)['totalPages']);
+        $this->assertSame([self::SECOND_COPY, self::FIRST_COPY], $this->ids($inbox['items']), 'Lus et non lus mêlés, du plus récent au plus ancien.');
+        $this->assertSame(2, $inbox['totalItems']);
+        $this->assertSame(1, $this->received->listIn($bob, [], 1, 0)['totalPages']);
     }
 
     public function testCountInCountsAMailboxWholeOrByState(): void

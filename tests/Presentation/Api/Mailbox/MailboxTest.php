@@ -113,6 +113,13 @@ final class MailboxTest extends BaseTest
         self::assertSame([MailboxTestDataSeeder::MEMBER_REPLY_ID], array_column($messages, 'id'));
     }
 
+    public function testColReceivedFiltersOnSeveralStates(): void
+    {
+        $messages = $this->ok(Request::METHOD_GET, self::RECEIVED, ['query' => ['state' => ['unread', 'read']]], 'user_member');
+
+        self::assertSame([MailboxTestDataSeeder::MEMBER_REPLY_ID], array_column($messages, 'id'), "Le message archivé n'est pas dans la boîte de réception.");
+    }
+
     public function testColReceivedWithAnUnknownStateIsRefused(): void
     {
         $this->fails(Request::METHOD_GET, self::RECEIVED, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => 'spam']], 'user_member', 'is not a message state');

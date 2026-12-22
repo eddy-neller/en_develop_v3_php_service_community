@@ -22,7 +22,7 @@ final class InMemoryReceivedMessageRepository implements ReceivedMessageReposito
     /** @var list<string> */
     public array $readForUpdate = [];
 
-    /** @var array{recipient: string, state: ?ReceivedMessageState, page: int, itemsPerPage: int}|null */
+    /** @var array{recipient: string, states: list<ReceivedMessageState>, page: int, itemsPerPage: int}|null */
     public ?array $lastListing = null;
 
     private int $drawn = 0;
@@ -73,14 +73,14 @@ final class InMemoryReceivedMessageRepository implements ReceivedMessageReposito
         return $found;
     }
 
-    public function listIn(MemberId $recipient, ?ReceivedMessageState $state, int $page, int $itemsPerPage): array
+    public function listIn(MemberId $recipient, array $states, int $page, int $itemsPerPage): array
     {
-        $this->lastListing = ['recipient' => $recipient->toString(), 'state' => $state, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
+        $this->lastListing = ['recipient' => $recipient->toString(), 'states' => $states, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
 
         $items = array_values(array_filter(
             $this->copies,
             static fn (ReceivedMessage $copy): bool => $copy->getRecipientId()->equals($recipient)
-                && (!$state instanceof ReceivedMessageState || $state === $copy->getState()),
+                && ([] === $states || in_array($copy->getState(), $states, true)),
         ));
 
         return ['items' => $items, 'totalItems' => count($items), 'totalPages' => 1];

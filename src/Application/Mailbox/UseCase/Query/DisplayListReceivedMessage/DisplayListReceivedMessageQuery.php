@@ -15,12 +15,13 @@ use App\Application\Shared\CQRS\Query\QueryInterface;
 final readonly class DisplayListReceivedMessageQuery implements QueryInterface
 {
     /**
-     * @param string      $memberId compte du membre (le `sub` du JWT)
-     * @param string|null $state    `unread`, `read`, `archived` ou `deleted` ; tous sans lui
+     * @param string       $memberId compte du membre (le `sub` du JWT)
+     * @param list<string> $states   `unread`, `read`, `archived` ou `deleted`, l'un ou plusieurs ;
+     *                               aucun pour tous les états
      */
     public function __construct(
         public string $memberId,
-        public ?string $state = null,
+        public array $states = [],
         public ?string $page = null,
         public ?string $itemsPerPage = null,
     ) {

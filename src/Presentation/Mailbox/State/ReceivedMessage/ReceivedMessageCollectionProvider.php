@@ -39,11 +39,9 @@ final readonly class ReceivedMessageCollectionProvider implements ProviderInterf
             $filters = [];
         }
 
-        $state = $filters['state'] ?? null;
-
         $output = $this->queryBus->dispatch(new DisplayListReceivedMessageQuery(
             memberId: $this->currentMember->userAccountId(),
-            state: is_string($state) ? $state : null,
+            states: $this->normalizeListParameter($filters['state'] ?? null),
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
         ));

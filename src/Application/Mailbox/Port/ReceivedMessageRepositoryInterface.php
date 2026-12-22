@@ -50,9 +50,11 @@ interface ReceivedMessageRepositoryInterface
     public function findByIdsForUpdate(array $ids): array;
 
     /**
+     * @param list<ReceivedMessageState> $states les copies dans l'un de ces états ; aucun pour toutes
+     *
      * @return array{items: list<ReceivedMessage>, totalItems: int, totalPages: int}
      */
-    public function listIn(MemberId $recipient, ?ReceivedMessageState $state, int $page, int $itemsPerPage): array;
+    public function listIn(MemberId $recipient, array $states, int $page, int $itemsPerPage): array;
 
     /**
      * Toute la boîte d'un membre, pour la vider quand son compte est supprimé.

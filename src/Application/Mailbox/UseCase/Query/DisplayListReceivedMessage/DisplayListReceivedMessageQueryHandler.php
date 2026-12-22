@@ -33,11 +33,12 @@ final readonly class DisplayListReceivedMessageQueryHandler implements QueryHand
     {
         $memberId = MemberId::fromString($query->memberId);
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
-        $state = null === $query->state
-            ? null
-            : ReceivedMessageState::tryFrom($query->state) ?? throw InvalidReceivedMessageStateException::forValue($query->state);
+        $states = array_map(
+            static fn (string $state): ReceivedMessageState => ReceivedMessageState::tryFrom($state) ?? throw InvalidReceivedMessageStateException::forValue($state),
+            $query->states,
+        );
 
-        $result = $this->copies->listIn($memberId, $state, $pagination->page, $pagination->itemsPerPage);
+        $result = $this->copies->listIn($memberId, $states, $pagination->page, $pagination->itemsPerPage);
 
         $messages = $this->messages->findByIds(array_map(
             static fn (ReceivedMessage $copy) => $copy->getMessageId(),

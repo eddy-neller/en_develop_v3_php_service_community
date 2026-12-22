@@ -47,6 +47,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         required: false,
                         schema: ['type' => 'string', 'enum' => ['unread', 'read', 'archived', 'deleted']],
                     ),
+                    new Model\Parameter(
+                        name: 'state[]',
+                        in: 'query',
+                        description: 'Only the messages in one of these states.',
+                        required: false,
+                        schema: ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['unread', 'read', 'archived', 'deleted']]],
+                        explode: true,
+                    ),
                 ],
                 security: [['JWT' => []]]
             ),
