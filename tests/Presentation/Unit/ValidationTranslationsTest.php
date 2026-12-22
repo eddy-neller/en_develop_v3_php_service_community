@@ -83,6 +83,7 @@ final class ValidationTranslationsTest extends TestCase
     {
         $xliff = new SimpleXMLElement((string) file_get_contents(self::TRANSLATIONS));
         $xliff->registerXPathNamespace('x', 'urn:oasis:names:tc:xliff:document:1.2');
+
         $translations = [];
 
         foreach ($xliff->xpath('//x:trans-unit') ?: [] as $unit) {
