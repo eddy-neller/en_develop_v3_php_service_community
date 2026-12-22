@@ -68,6 +68,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         required: false,
                         schema: ['type' => 'string', 'enum' => ['asked', 'accepted', 'ignored']],
                     ),
+                    new Model\Parameter(
+                        name: 'state[]',
+                        in: 'query',
+                        description: 'Only the requests in one of these states.',
+                        required: false,
+                        schema: ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['asked', 'accepted', 'ignored']]],
+                        explode: true,
+                    ),
                 ],
                 security: [['JWT' => []]]
             ),
@@ -87,6 +95,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         description: 'Only the requests in this state: asked, accepted or ignored.',
                         required: false,
                         schema: ['type' => 'string', 'enum' => ['asked', 'accepted', 'ignored']],
+                    ),
+                    new Model\Parameter(
+                        name: 'state[]',
+                        in: 'query',
+                        description: 'Only the requests in one of these states.',
+                        required: false,
+                        schema: ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['asked', 'accepted', 'ignored']]],
+                        explode: true,
                     ),
                 ],
                 security: [['JWT' => []]]

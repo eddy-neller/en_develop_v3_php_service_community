@@ -22,14 +22,15 @@ final readonly class DisplayListContactQuery implements QueryInterface
     public const string BOX_SENT = 'sent';
 
     /**
-     * @param string      $memberId compte du membre (le `sub` du JWT)
-     * @param string      $box      `BOX_CONTACTS`, `BOX_RECEIVED` ou `BOX_SENT`
-     * @param string|null $state    `asked`, `accepted` ou `ignored` ; ignoré pour `BOX_CONTACTS`
+     * @param string       $memberId compte du membre (le `sub` du JWT)
+     * @param string       $box      `BOX_CONTACTS`, `BOX_RECEIVED` ou `BOX_SENT`
+     * @param list<string> $states   `asked`, `accepted` ou `ignored`, l'un ou plusieurs ; aucun pour
+     *                               tous les états. Ignorés pour `BOX_CONTACTS`
      */
     public function __construct(
         public string $memberId,
         public string $box,
-        public ?string $state = null,
+        public array $states = [],
         public ?string $page = null,
         public ?string $itemsPerPage = null,
     ) {

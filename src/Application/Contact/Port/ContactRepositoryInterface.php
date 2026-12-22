@@ -57,18 +57,18 @@ interface ContactRepositoryInterface
     public function listAcceptedOf(MemberId $member, int $page, int $itemsPerPage): array;
 
     /**
-     * @param ContactStatus|null $status `null` pour tous les états
+     * @param list<ContactStatus> $statuses les demandes dans l'un de ces états ; aucun pour tous
      *
      * @return array{items: list<Contact>, totalItems: int, totalPages: int}
      */
-    public function listReceivedBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array;
+    public function listReceivedBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array;
 
     /**
-     * @param ContactStatus|null $status `null` pour tous les états
+     * @param list<ContactStatus> $statuses les demandes dans l'un de ces états ; aucun pour tous
      *
      * @return array{items: list<Contact>, totalItems: int, totalPages: int}
      */
-    public function listSentBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array;
+    public function listSentBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array;
 
     /**
      * Toutes les demandes du membre, envoyées ou reçues, quel qu'en soit l'état.

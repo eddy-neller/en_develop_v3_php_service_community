@@ -26,7 +26,7 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
     /** @var list<string> */
     public array $readForUpdate = [];
 
-    /** @var array{member: string, status: ContactStatus|null, page: int, itemsPerPage: int}|null */
+    /** @var array{member: string, statuses: list<ContactStatus>, page: int, itemsPerPage: int}|null */
     public ?array $lastListing = null;
 
     public function nextIdentity(): ContactId
@@ -83,29 +83,29 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
         return $this->page(
             static fn (Contact $contact): bool => $contact->involves($member) && ContactStatus::Accepted === $contact->getStatus(),
             $member,
-            null,
+            [],
             $page,
             $itemsPerPage,
         );
     }
 
-    public function listReceivedBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    public function listReceivedBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array
     {
         return $this->page(
-            static fn (Contact $contact): bool => $contact->getRecipientId()->equals($member) && (!$status instanceof ContactStatus || $status === $contact->getStatus()),
+            static fn (Contact $contact): bool => $contact->getRecipientId()->equals($member) && self::hasStatus($contact, $statuses),
             $member,
-            $status,
+            $statuses,
             $page,
             $itemsPerPage,
         );
     }
 
-    public function listSentBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    public function listSentBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array
     {
         return $this->page(
-            static fn (Contact $contact): bool => $contact->getRequesterId()->equals($member) && (!$status instanceof ContactStatus || $status === $contact->getStatus()),
+            static fn (Contact $contact): bool => $contact->getRequesterId()->equals($member) && self::hasStatus($contact, $statuses),
             $member,
-            $status,
+            $statuses,
             $page,
             $itemsPerPage,
         );
@@ -132,16 +132,25 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
     }
 
     /**
+     * @param list<ContactStatus> $statuses
+     */
+    private static function hasStatus(Contact $contact, array $statuses): bool
+    {
+        return [] === $statuses || in_array($contact->getStatus(), $statuses, true);
+    }
+
+    /**
      * Toutes les lignes retenues tiennent sur la page : les tests n'éprouvent pas ici la pagination,
      * que le repository Doctrine fait, mais ce que le cas d'usage lui demande.
      *
      * @param callable(Contact): bool $filter
+     * @param list<ContactStatus>     $statuses
      *
      * @return array{items: list<Contact>, totalItems: int, totalPages: int}
      */
-    private function page(callable $filter, MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    private function page(callable $filter, MemberId $member, array $statuses, int $page, int $itemsPerPage): array
     {
-        $this->lastListing = ['member' => $member->toString(), 'status' => $status, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
+        $this->lastListing = ['member' => $member->toString(), 'statuses' => $statuses, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
         $items = array_values(array_filter($this->contacts, $filter));
 
         return ['items' => $items, 'totalItems' => count($items), 'totalPages' => 1];

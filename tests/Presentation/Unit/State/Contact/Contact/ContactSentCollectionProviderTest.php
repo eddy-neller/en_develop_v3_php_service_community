@@ -41,7 +41,7 @@ final class ContactSentCollectionProviderTest extends TestCase
                 $this->assertInstanceOf(DisplayListContactQuery::class, $query);
                 $this->assertSame(self::REQUESTER_ID, $query->memberId);
                 $this->assertSame(DisplayListContactQuery::BOX_SENT, $query->box);
-                $this->assertSame('asked', $query->state);
+                $this->assertSame(['asked'], $query->states);
                 $this->assertSame('2', $query->page);
                 $this->assertSame('5', $query->itemsPerPage);
 
@@ -60,10 +60,35 @@ final class ContactSentCollectionProviderTest extends TestCase
         $this->assertSame(2, $request->attributes->get('_total_pages'));
     }
 
+    public static function provideStateFilters(): iterable
+    {
+        yield 'one state' => ['asked', ['asked']];
+        yield 'several states' => [['asked', 'ignored'], ['asked', 'ignored']];
+        yield 'values that are not strings are dropped' => [['asked', ['ignored'], 3], ['asked']];
+    }
+
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('provideStateFilters')]
+    public function testProvideAcceptsOneOrSeveralStates(mixed $state, array $expected): void
+    {
+        $this->queryBus->expects($this->once())
+            ->method('dispatch')
+            ->willReturnCallback(function ($query) use ($expected): ContactList {
+                $this->assertInstanceOf(DisplayListContactQuery::class, $query);
+                $this->assertSame($expected, $query->states);
+
+                return new ContactList(items: [], totalItems: 0, totalPages: 0);
+            });
+
+        $this->provider()->provide($this->operation, [], ['filters' => ['state' => $state]]);
+    }
+
     public static function provideMissingFilters(): iterable
     {
         yield 'absent' => [[]];
-        yield 'not strings' => [['state' => ['asked'], 'page' => 2]];
+        yield 'not strings' => [['state' => 2, 'page' => 2]];
         yield 'filters not an array' => ['invalid'];
     }
 
@@ -74,7 +99,7 @@ final class ContactSentCollectionProviderTest extends TestCase
             ->method('dispatch')
             ->willReturnCallback(function ($query): ContactList {
                 $this->assertInstanceOf(DisplayListContactQuery::class, $query);
-                $this->assertNull($query->state);
+                $this->assertSame([], $query->states);
                 $this->assertNull($query->page);
                 $this->assertNull($query->itemsPerPage);
 

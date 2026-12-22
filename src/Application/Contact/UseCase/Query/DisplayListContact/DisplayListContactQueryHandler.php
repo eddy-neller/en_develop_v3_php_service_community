@@ -31,14 +31,15 @@ final readonly class DisplayListContactQueryHandler implements QueryHandlerInter
     {
         $memberId = MemberId::fromString($query->memberId);
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
-        $status = null === $query->state
-            ? null
-            : ContactStatus::tryFrom($query->state) ?? throw InvalidContactStatusException::forValue($query->state);
+        $statuses = array_map(
+            static fn (string $state): ContactStatus => ContactStatus::tryFrom($state) ?? throw InvalidContactStatusException::forValue($state),
+            $query->states,
+        );
 
         $result = match ($query->box) {
             DisplayListContactQuery::BOX_CONTACTS => $this->repository->listAcceptedOf($memberId, $pagination->page, $pagination->itemsPerPage),
-            DisplayListContactQuery::BOX_RECEIVED => $this->repository->listReceivedBy($memberId, $status, $pagination->page, $pagination->itemsPerPage),
-            DisplayListContactQuery::BOX_SENT => $this->repository->listSentBy($memberId, $status, $pagination->page, $pagination->itemsPerPage),
+            DisplayListContactQuery::BOX_RECEIVED => $this->repository->listReceivedBy($memberId, $statuses, $pagination->page, $pagination->itemsPerPage),
+            DisplayListContactQuery::BOX_SENT => $this->repository->listSentBy($memberId, $statuses, $pagination->page, $pagination->itemsPerPage),
             default => throw new LogicException(sprintf('Unknown contact box "%s".', $query->box)),
         };
 

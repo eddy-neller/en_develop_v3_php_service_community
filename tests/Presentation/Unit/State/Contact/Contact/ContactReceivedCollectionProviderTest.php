@@ -41,7 +41,7 @@ final class ContactReceivedCollectionProviderTest extends TestCase
                 $this->assertInstanceOf(DisplayListContactQuery::class, $query);
                 $this->assertSame(self::REQUESTER_ID, $query->memberId);
                 $this->assertSame(DisplayListContactQuery::BOX_RECEIVED, $query->box);
-                $this->assertSame('asked', $query->state);
+                $this->assertSame(['asked'], $query->states);
                 $this->assertSame('2', $query->page);
                 $this->assertSame('5', $query->itemsPerPage);
 
@@ -63,7 +63,7 @@ final class ContactReceivedCollectionProviderTest extends TestCase
     public static function provideMissingFilters(): iterable
     {
         yield 'absent' => [[]];
-        yield 'not strings' => [['state' => ['asked'], 'page' => 2]];
+        yield 'not strings' => [['state' => 2, 'page' => 2]];
         yield 'filters not an array' => ['invalid'];
     }
 
@@ -74,7 +74,7 @@ final class ContactReceivedCollectionProviderTest extends TestCase
             ->method('dispatch')
             ->willReturnCallback(function ($query): ContactList {
                 $this->assertInstanceOf(DisplayListContactQuery::class, $query);
-                $this->assertNull($query->state);
+                $this->assertSame([], $query->states);
                 $this->assertNull($query->page);
                 $this->assertNull($query->itemsPerPage);
 

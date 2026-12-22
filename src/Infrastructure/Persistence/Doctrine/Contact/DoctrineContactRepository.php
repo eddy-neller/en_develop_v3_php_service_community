@@ -123,14 +123,14 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
         return $this->paginate($qb, $page, $itemsPerPage);
     }
 
-    public function listReceivedBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    public function listReceivedBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array
     {
-        return $this->paginate($this->listBy('recipientId', $member, $status), $page, $itemsPerPage);
+        return $this->paginate($this->listBy('recipientId', $member, $statuses), $page, $itemsPerPage);
     }
 
-    public function listSentBy(MemberId $member, ?ContactStatus $status, int $page, int $itemsPerPage): array
+    public function listSentBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array
     {
-        return $this->paginate($this->listBy('requesterId', $member, $status), $page, $itemsPerPage);
+        return $this->paginate($this->listBy('requesterId', $member, $statuses), $page, $itemsPerPage);
     }
 
     public function findInvolving(MemberId $member): array
@@ -183,7 +183,10 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
         $this->em->flush();
     }
 
-    private function listBy(string $side, MemberId $member, ?ContactStatus $status): QueryBuilder
+    /**
+     * @param list<ContactStatus> $statuses
+     */
+    private function listBy(string $side, MemberId $member, array $statuses): QueryBuilder
     {
         $qb = $this->em->createQueryBuilder()
             ->select('c')
@@ -191,8 +194,9 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
             ->where(sprintf('c.%s = :member', $side))
             ->setParameter('member', $member->toString());
 
-        if ($status instanceof ContactStatus) {
-            $qb->andWhere('c.status = :status')->setParameter('status', $status->value);
+        if ([] !== $statuses) {
+            $qb->andWhere('c.status IN (:statuses)')
+                ->setParameter('statuses', array_map(static fn (ContactStatus $status): string => $status->value, $statuses));
         }
 
         return $qb;

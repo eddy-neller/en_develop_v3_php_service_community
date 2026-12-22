@@ -39,6 +39,8 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
 
     private const string DAVE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 
+    private const string ERIN = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+
     private EntityManagerInterface $em;
 
     private DoctrineContactRepository $repository;
@@ -164,8 +166,8 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->repository->add($this->contact(self::SECOND_ID, self::CAROL, self::ALICE, ContactStatus::Ignored, day: 2));
         $this->repository->add($this->contact(self::THIRD_ID, self::ALICE, self::DAVE, day: 3));
 
-        $all = $this->repository->listReceivedBy($this->member(self::ALICE), null, 1, 30);
-        $ignored = $this->repository->listReceivedBy($this->member(self::ALICE), ContactStatus::Ignored, 1, 30);
+        $all = $this->repository->listReceivedBy($this->member(self::ALICE), [], 1, 30);
+        $ignored = $this->repository->listReceivedBy($this->member(self::ALICE), [ContactStatus::Ignored], 1, 30);
 
         $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($all['items']));
         $this->assertSame([self::SECOND_ID], $this->ids($ignored['items']));
@@ -177,12 +179,16 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB, day: 1));
         $this->repository->add($this->contact(self::SECOND_ID, self::ALICE, self::CAROL, ContactStatus::Accepted, day: 2));
         $this->repository->add($this->contact(self::THIRD_ID, self::DAVE, self::ALICE, day: 3));
+        $this->repository->add($this->contact(self::FOURTH_ID, self::ALICE, self::ERIN, ContactStatus::Ignored, day: 4));
 
-        $all = $this->repository->listSentBy($this->member(self::ALICE), null, 1, 30);
-        $pending = $this->repository->listSentBy($this->member(self::ALICE), ContactStatus::Asked, 1, 30);
+        $all = $this->repository->listSentBy($this->member(self::ALICE), [], 1, 30);
+        $pending = $this->repository->listSentBy($this->member(self::ALICE), [ContactStatus::Asked], 1, 30);
+        $open = $this->repository->listSentBy($this->member(self::ALICE), [ContactStatus::Asked, ContactStatus::Ignored], 1, 30);
 
-        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($all['items']));
+        $this->assertSame([self::FOURTH_ID, self::SECOND_ID, self::FIRST_ID], $this->ids($all['items']));
         $this->assertSame([self::FIRST_ID], $this->ids($pending['items']));
+        $this->assertSame([self::FOURTH_ID, self::FIRST_ID], $this->ids($open['items']));
+        $this->assertSame(2, $open['totalItems']);
     }
 
     public function testFindInvolvingFindsEveryRequestOfTheMember(): void

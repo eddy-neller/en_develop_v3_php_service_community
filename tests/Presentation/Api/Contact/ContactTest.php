@@ -95,11 +95,12 @@ final class ContactTest extends BaseTest
         yield 'Received and ignored' => ['/received', ['state' => 'ignored'], []];
         yield 'Sent, newest first' => ['/sent', [], [ContactTestDataSeeder::IGNORED_ID, ContactTestDataSeeder::ACCEPTED_ID]];
         yield 'Sent and accepted' => ['/sent', ['state' => 'accepted'], [ContactTestDataSeeder::ACCEPTED_ID]];
+        yield 'Sent and still open' => ['/sent', ['state' => ['asked', 'ignored']], [ContactTestDataSeeder::IGNORED_ID]];
     }
 
     /**
-     * @param array<string, string> $query
-     * @param list<string>          $expectedIds
+     * @param array<string, string|list<string>> $query
+     * @param list<string>                       $expectedIds
      */
     #[DataProvider('provideBoxes')]
     public function testColBoxesListTheRequestsOfTheMember(string $box, array $query, array $expectedIds): void
