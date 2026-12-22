@@ -56,7 +56,7 @@ install:
 	@echo "$(YELLOW)** Destroy Docker Containers **$(RESET)"
 	@make down-hard
 	@echo "$(YELLOW)** Update Docker Images **$(RESET)"
-	@docker pull php:8.4-fpm && docker pull nginx:1-alpine && docker pull postgres:18-alpine && docker pull redis:8-alpine
+	@docker pull php:8.4-fpm && docker pull nginx:1-alpine && docker pull postgres:18-alpine && docker pull redis:8-alpine && docker pull rabbitmq:4-management-alpine
 	@echo "$(YELLOW)** Build & Load Docker Containers **$(RESET)"
 	make binc && make up
 	@echo "$(YELLOW)** Load composer install & dump-autoload **$(RESET)"
@@ -326,6 +326,11 @@ serve-restart:
 .PHONY: messenger-consume-events
 messenger-consume-events:
 	@$(APP) sh -c "bin/console messenger:consume domain_events -vv --time-limit=3600 --memory-limit=256M --limit=100 --failure-limit=5"
+
+## Consomme le transport async (RabbitMQ du service). Rien n'y est route aujourd'hui.
+.PHONY: messenger-consume-async
+messenger-consume-async:
+	@$(APP) sh -c "bin/console messenger:consume async -vv --time-limit=3600 --memory-limit=128M --limit=200 --failure-limit=5"
 
 ## Depile les evenements d'integration recus de service_identity (SQS). S'execute dans `worker`,
 ## seul conteneur a rejoindre le reseau du bus, donc seul a resoudre `aws-local`.

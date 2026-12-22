@@ -13,6 +13,9 @@ framework:
           - App\Infrastructure\Symfony\Messenger\CQRS\Middleware\QueryLoggingMiddleware
           - App\Infrastructure\Symfony\Messenger\CQRS\Middleware\UnwrapHandlerFailedExceptionMiddleware
           - App\Infrastructure\Symfony\Messenger\CQRS\Middleware\QueryCacheMiddleware
+      # Bus du transport `async`, sur le RabbitMQ du service. Aucun message n'y est route
+      # aujourd'hui : il attend les traitements lourds a venir (docs/config/packages/messenger.md).
+      async.bus: ~
       event.bus:
         default_middleware:
           allow_no_handlers: true
@@ -26,6 +29,22 @@ framework:
       App\Domain\SharedKernel\Event\DomainEventInterface: domain_events
 
     transports:
+      # RabbitMQ propre au service. Decore par `BrokerOutageTolerantTransport` : un broker arrete
+      # fait attendre son consommateur au lieu de le tuer.
+      async:
+        dsn: "%env(MESSENGER_TRANSPORT_DSN)%"
+        failure_transport: failed_async
+        retry_strategy:
+          max_retries: 6
+          delay: 30000
+          multiplier: 2
+          max_delay: 900000
+          jitter: 0.1
+      failed_async:
+        dsn: "doctrine://default?queue_name=failed_async&auto_setup=false"
+        options:
+          use_notify: false
+
       domain_events:
         dsn: "doctrine://default?queue_name=domain_events&auto_setup=false"
         options:

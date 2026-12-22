@@ -55,7 +55,7 @@ fixtures + route Kong. Un module est terminé une fois mergé ici.
 | 5 | Gallery (fait), Jukebox (fait) | arbre de catégories sans Gedmo NestedTree : `parent_id`, verrou consultatif à l'écriture, CTE récursive pour une branche, `Tree` du SharedKernel réutilisé par Jukebox ; compteur d'images stocké, total de branche calculé ; une catégorie non vide ne se supprime pas. Jukebox : MP3 lus par getID3, dans un bucket audio à part, servis sous `/uploads/audio/community` |
 | 6 | News (fait) | premier affichage public d'auteurs : un Port (`NewsAuthorDirectoryInterface`) lit pseudo et profil public dans la table `member`, une requête par page, et tout fait de Member purge aussi le cache des actualités ; un modérateur écrit et retouche ses articles, l'administrateur seul publie, et seulement un article illustré (409 sinon, de même pour un partenaire) ; un compte supprimé laisse ses articles et commentaires sans auteur ; compteur de commentaires tenu par le repository, en SQL, dans la transaction du commentaire. Images de démonstration téléchargées de picsum par les fixtures, celles de Partner comprises ; avatar et rôles de l'auteur d'un commentaire reportés (`docs/integration_events.md`) |
 | 7 | Forum (fait) | catégories à la façon de Discourse : une racine et ses sous-catégories, deux niveaux au plus, des sujets dans l'une comme dans l'autre ; compteurs (sujets, messages, vues, nombre de messages d'un membre) et dernier message tenus par les repositories, en SQL, dans la transaction de l'écriture, sous verrous de ligne pris dans un ordre fixe, le sujet puis ses catégories par id (`ForumCounters`) ; rangs des catégories sans trou, sous verrou consultatif ; un sujet fermé refuse toute réponse, modérateur compris ; modération en lot par action nommée ; vue anonyme sous quota Kong ; un compte supprimé laisse ses sujets et messages sans auteur |
-| 8 | Mailbox (fait) | messagerie privée entre membres, migrée en dernier ; deux agrégats : le message de l'auteur (destinataires figés) et une copie par destinataire, qui porte son état (non lu, lu, archivé, corbeille), modifiable dans les deux sens ; de 1 à 8 destinataires, membres connus, ni doublon ni soi-même ; une boîte accepte 80 non lus et 2 000 messages, corbeille comprise, sous verrou consultatif par boîte, et un destinataire plein refuse tout l'envoi (409) ; traitement par lot de 30 copies, par état nommé, tout ou rien ; lu par son seul destinataire, ou son seul auteur, 404 pour les autres ; lire ne marque pas lu ; l'auteur ne supprime pas un message envoyé ; compteurs calculés, non stockés ; aucun cache ; **aucun envoi d'e-mail ici** : un futur service Notification s'en chargera, donc ni mailer ni RabbitMQ ; un compte supprimé vide sa boîte et laisse ses messages chez leurs destinataires, sans auteur |
+| 8 | Mailbox (fait) | messagerie privée entre membres, migrée en dernier ; deux agrégats : le message de l'auteur (destinataires figés) et une copie par destinataire, qui porte son état (non lu, lu, archivé, corbeille), modifiable dans les deux sens ; de 1 à 8 destinataires, membres connus, ni doublon ni soi-même ; une boîte accepte 80 non lus et 2 000 messages, corbeille comprise, sous verrou consultatif par boîte, et un destinataire plein refuse tout l'envoi (409) ; traitement par lot de 30 copies, par état nommé, tout ou rien ; lu par son seul destinataire, ou son seul auteur, 404 pour les autres ; lire ne marque pas lu ; l'auteur ne supprime pas un message envoyé ; compteurs calculés, non stockés ; aucun cache ; **aucun envoi d'e-mail ici** : un futur service Notification s'en chargera, pas de mailer ici ; un compte supprimé vide sa boîte et laisse ses messages chez leurs destinataires, sans auteur |
 | 9 | Contact (fait) | carnet de contacts entre membres, séparé de Mailbox, migré avant lui : une seule ligne par paire de membres, quel que soit le sens (index unique en SQL sur la paire ordonnée, verrou consultatif sur les deux membres) ; seul le destinataire répond, une fois ; l'auteur retire sa demande à tout moment, le destinataire ne rompt qu'un contact accepté ; 50 contacts au plus, demandes en attente comprises ; lu par ses deux membres seulement, 404 pour les autres ; aucun cache, aucun e-mail ; un compte supprimé emporte toutes ses demandes |
 
 ---
@@ -83,6 +83,7 @@ make reinstall            # Recrée les DB dev+test (migrations) sans rebuild
 make up / make down       # Docker up/down (down-hard pour prune images/volumes)
 make network              # Crée `en_shop_php_edge` et `en_shop_php_bus` si absents (idempotent, appelé par `up`)
 make consume-user-events  # Dépile la file SQS des faits d'identity, dans `worker` (brique `aws_local` requise)
+make messenger-consume-async # Dépile le transport `async` (RabbitMQ du service ; rien n'y est routé)
 make jwt-public-key       # Copie la clé PUBLIQUE de ../service_identity (jamais la privée)
 make jwt-test-keys        # Renouvelle la paire de TEST versionnée (config/jwt/test/)
 make bash-app             # Shell dans le conteneur applicatif
@@ -136,13 +137,14 @@ front ──> gateway Kong :20800 ──> nginx (alias `service-community`) ─�
                                   └── réseau `en_shop_php_edge` ────────────┘
                                                                         ├─ database (postgres)
                                                                         ├─ redis
+                                                                        ├─ rabbitmq (transport `async`)
                                                                         └─ s3 (émulateur, dev seulement)
 
 worker ──> réseau `en_shop_php_bus` ──> aws_local : LocalStack (SNS + SQS), file `community-user-events`
            (dev uniquement)             — en production, AWS, joint par l'egress normal
 ```
 
-Ports hôte : nginx **20920**, PostgreSQL 20922, Redis 20923 et l'émulateur S3 20924 (ces trois-là sur `127.0.0.1` seulement :
+Ports hôte : nginx **20920**, PostgreSQL 20922, Redis 20923, l'émulateur S3 20924 et RabbitMQ 20925 (administration 20926) (tous sauf nginx sur `127.0.0.1` seulement :
 publiés sur toutes les interfaces, les conteneurs des autres services les joindraient par la
 passerelle du bridge Docker, et la règle 2 ne tiendrait plus que par convention).
 
@@ -160,7 +162,8 @@ y déclare la sienne (`gateway/kong/kong.yml`).
 `app` et `worker` sont **le même artefact**, distingué par la variable `SUPERVISOR_ROLE` que lit le
 `[include]` de `supervisor.conf` : `web` ne lance que php-fpm, `worker` ne lance que les
 consommateurs Messenger — deux sur l'outbox (`domain_events`), un sur la file SQS des faits
-d'identity (`user_events`). Pas de cron : répliqué, le worker exécuterait chaque
+d'identity (`user_events`), un sur le transport `async` (RabbitMQ du service, où rien n'est routé
+aujourd'hui). Pas de cron : répliqué, le worker exécuterait chaque
 tâche une fois par instance. **Ne pas séparer les Dockerfile** : un worker qui ne tourne pas sur le
 binaire testé est une classe de panne entière. Détail : [`docs/docker_compose_architecture.md`](docs/docker_compose_architecture.md).
 
@@ -501,6 +504,8 @@ find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
 - [ ] Aucune suite ne dépend de la brique `aws_local` : `USER_EVENTS_TRANSPORT_DSN=in-memory://` en test.
 - [ ] `user_events` garde `options.buffer_size: 1` : un lot plus grand renvoie une rafale en DLQ
       sans erreur (`UserEventsTransportBufferTest`, `docs/config/packages/messenger.md`).
+- [ ] Le transport `async` reste décoré par `BrokerOutageTolerantTransport`
+      (`BrokerOutageTolerantTransportWiringTest`) ; `MESSENGER_TRANSPORT_DSN=in-memory://` en test.
 - [ ] Le transport `user_events` reste décoré par `BusOutageTolerantTransport`, et
       `messenger.transport.sqs.factory` est `BoundedSqsTransportFactory` (`SqsTransportFactoryWiringTest`).
 

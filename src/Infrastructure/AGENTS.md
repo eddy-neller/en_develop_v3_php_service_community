@@ -176,8 +176,11 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
   minutes de panne, et plus rien ne publiait au retour de la base. Seules les pertes de connexion
   comptent : toute autre erreur doit continuer de tuer le processus. Câblage gardé par
   `DatabaseOutageTolerantTransportWiringTest` (`infra.symfony.messenger.transport`).
-- Ce service n'a pas de transport `async` (RabbitMQ) : les e-mails iront à un futur service
-  Notification, pas ici. Le jour où un autre besoin en exigerait un, reprendre `BrokerOutageTolerantTransport` de service_identity avec son test de câblage.
+- **Un broker injoignable fait attendre le consommateur `async`, il ne le tue pas** :
+  `Symfony/Messenger/Transport/BrokerOutageTolerantTransport`, copié de service_identity, décore
+  `async` sur le même motif. Rien n'est routé vers `async` aujourd'hui (le transport attend un
+  traitement lourd) ; les e-mails n'y passeront pas, ils iront au futur service Notification par le
+  bus. Câblage gardé par `BrokerOutageTolerantTransportWiringTest` (`infra.symfony.messenger.transport`).
 
 > Référence complète (outbox, worker, régimes d'idempotence, diagnostic, recettes) :
 > [`docs/domain_events.md`](../../docs/domain_events.md).

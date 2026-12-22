@@ -4,7 +4,7 @@
 # ce qui est ici doit donc etre inutile au fonctionnement du service : confort de
 # debogage, acces direct depuis l'hote, code monte a chaud.
 #
-# Les stockages (Postgres, Redis, S3) ne sont publies que sur `127.0.0.1`. Publies sur toutes
+# Les stockages (Postgres, Redis, RabbitMQ, S3) ne sont publies que sur `127.0.0.1`. Publies sur toutes
 # les interfaces, ils seraient joignables depuis les conteneurs des autres services par la
 # passerelle du bridge Docker — ce qui contournerait l'isolation par la topologie
 # (back_php/AGENTS.md, regle 2) — et depuis le reseau local, sans authentification
@@ -71,6 +71,13 @@ services:
     ports:
       - "127.0.0.1:${REDIS_EXPOSED_PORT:-20923}:6379"
 
+###> symfony/messenger with rabbitmq ###
+  rabbitmq:
+    ports:
+      - "127.0.0.1:${RABBITMQ_EXPOSED_PORT:-20925}:5672" # AMQP protocol
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_EXPOSED_PORT:-20926}:15672" # Management UI
+###< symfony/messenger with rabbitmq ###
+
   # Emulateur S3 (Adobe S3Mock) : les deux buckets du service, images et morceaux du jukebox.
   # Developpement seulement — en production, ce sont des buckets S3 propres a ce service, crees par l'IaC, auxquels `app` accede par IAM.
   #
@@ -105,7 +112,7 @@ services:
 volumes:
   s3_data:
 
-# Seul `nginx` rejoint le reseau de la passerelle. Postgres et Redis restent sur le
+# Seul `nginx` rejoint le reseau de la passerelle. Postgres, Redis et RabbitMQ restent sur le
 # reseau par defaut de la stack : c'est ce qui garantit *par la topologie* qu'aucun
 # autre service ne peut joindre cette base.
 #

@@ -31,6 +31,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       SUPERVISOR_ROLE: web
 
@@ -45,6 +47,8 @@ services:
       database:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     environment:
       SUPERVISOR_ROLE: worker
@@ -78,6 +82,29 @@ services:
     volumes:
       - redis_data:/data
 
+  # Broker du transport Messenger `async`, propre a ce service (un vhost par service). Rien n'y est
+  # route aujourd'hui : il est la pour les traitements lourds a venir, comme dans les deux autres
+  # services. Un broker arrete ne tue pas le consommateur : `BrokerOutageTolerantTransport`.
+  rabbitmq:
+    container_name: en_shop_php_service_community_rabbitmq
+    restart: unless-stopped
+    build:
+      context: ./docker/rabbitmq
+      dockerfile: ./Dockerfile
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
 volumes:
   database_data:
   redis_data:
+  rabbitmq_data:

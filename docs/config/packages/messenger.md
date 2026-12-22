@@ -3,9 +3,10 @@
 > Chaque option du fichier, et **pourquoi** elle a cette valeur ici. Le fichier de config reste la
 > source de vérité ; ce document explique ce qu'un `git diff` ne dira jamais.
 >
-> Configuration reprise de service_identity, **sans** le transport `async` (RabbitMQ) ni sa file
-> d'échec `failed_async` : ce service n'a encore aucun message technique asynchrone. Les mesures
-> datées citées ci-dessous ont été faites sur service_identity.
+> Configuration reprise de service_identity. Le transport `async` (RabbitMQ) et sa file d'échec
+> `failed_async` existent, mais **rien n'y est routé** : chaque service a son `async` sur son propre
+> broker, prêt pour un traitement lourd (décision du 2026-12-22, `back_php/ARCHITECTURE.md`). Les
+> mesures datées citées ci-dessous ont été faites sur service_identity.
 >
 > Vue d'ensemble des bus et du découpage CQRS : [`../../CQRS_messenger.md`](../../CQRS_messenger.md).
 > Cycle de vie des Domain Events et outbox : [`../../domain_events.md`](../../domain_events.md).
@@ -20,7 +21,7 @@ Sans ce réglage, Symfony refuse de démarrer dès qu'il y a plus d'un bus.
 
 ## `buses`
 
-Trois bus, parce qu'ils n'ont ni la même responsabilité ni les mêmes middlewares.
+Quatre bus, parce qu'ils n'ont ni la même responsabilité ni les mêmes middlewares.
 
 ### `command.bus` — écritures
 
@@ -60,6 +61,12 @@ middleware:
 - **Pas de `UnwrapHandlerFailedExceptionMiddleware`, contrairement aux deux autres bus** : Messenger
   s'appuie sur `HandlerFailedException` pour arbitrer retry et échec définitif. La déballer
   priverait la stratégie de retry de ce sur quoi elle décide.
+
+### `async.bus` — messages techniques
+
+`~` : aucun middleware ajouté, donc la pile par défaut de Messenger. Il ne porte encore aucun
+message. Il n'aura **pas** `UnwrapHandlerFailedException` pour la même raison que `event.bus` : ses
+messages sont retentés, pas rendus à un client HTTP.
 
 ---
 
@@ -150,11 +157,39 @@ service_identity, `PublishUserIntegrationEventHandler` quand le bus est injoigna
 attend le retour du bus au lieu de finir dans la file d'échec. `max_retries` ne borne donc que les
 vrais échecs, ceux qu'un humain doit voir.
 
-### `failed_domain_events`
+### `async` — messages techniques
 
-File d'échec de l'outbox, dans la même table. Un futur transport `async` aura la sienne, distincte
-(`failed_async` dans service_identity), pour des alertes, une rétention et des reprises adaptées à
-chaque flux.
+```yaml
+dsn: "%env(MESSENGER_TRANSPORT_DSN)%"   # amqp://…@rabbitmq:5672/en_shop_community/messages
+```
+
+RabbitMQ, **interne à ce service**, sur son propre vhost (`en_shop_community`) : des messages qui
+n'ont pas besoin d'être transactionnels, pour lesquels une file de tâches est l'outil adapté.
+**Aucun n'y est routé aujourd'hui** ; son consommateur (`messenger-consume-async`) tourne à vide.
+En environnement `test`, `.env.test` fixe cette variable à `in-memory://` : ni la suite ni la CI ne
+démarrent de broker.
+
+Retry de 30 s à 15 min, **environ 31 minutes**, repris de service_identity : à revoir avec le premier
+message qui y sera routé.
+
+#### Un broker injoignable fait attendre le consommateur
+
+Le transport est décoré par `BrokerOutageTolerantTransport`, copié de service_identity (les services
+ne partagent aucun code). Quand RabbitMQ ne répond pas, le consommateur journalise `Message broker
+unreachable`, attend de 1 à 30 s, rend « aucun message » et réessaie ; il reprend seul au retour du
+broker. Seule une `AMQPConnectionException` dans la chaîne des causes compte comme une panne : une
+file absente, une erreur de canal ou un corps illisible tuent toujours le processus, et c'est voulu.
+Sans lui, Supervisor passait le consommateur `FATAL` après environ quatre minutes de panne (mesuré
+dans service_identity le 2026-12-11). Câblage gardé par `BrokerOutageTolerantTransportWiringTest`.
+
+Limite connue : RabbitMQ refuse des identifiants faux par une `AMQPConnectionException`
+(`ACCESS_REFUSED`). Une configuration fausse fait donc attendre le consommateur au lieu de le tuer ;
+elle reste visible par l'avertissement journalisé à chaque essai.
+
+### `failed_domain_events` et `failed_async`
+
+Deux files d'échec **distinctes**, dans la même table, ce qui permet des alertes, une rétention et
+des reprises adaptées à chaque flux.
 
 **`use_notify: false`** ici, et seulement ici : ces files sont consommées **à la main**
 (`messenger:failed:show`, `messenger:failed:retry`), jamais par un worker en attente. Le `LISTEN`
@@ -163,7 +198,7 @@ n'aurait personne à réveiller.
 **Un rejeu raté retourne dans sa file, et c'est `KeepFailedReplayInFailureTransportListener` qui le
 garantit.** Laissé à lui-même, Messenger envoie un message rejoué depuis une file d'échec, s'il échoue
 sans être réessayé, dans la file d'échec **de cette file** : la globale, `failed_domain_events`, faute
-de réglage propre. Pour `failed_domain_events` elle-même, qui est sa propre file d'échec, Messenger renonce, puis le worker
+de réglage propre. Pour `failed_async`, le message changeait donc de file. Et pour `failed_domain_events` elle-même, qui est sa propre file d'échec, Messenger renonce, puis le worker
 supprime la ligne : le message est **perdu**. Déclarer une file comme sa propre `failure_transport`
 ne corrige rien : c'est précisément le cas où Messenger renonce.
 
@@ -219,7 +254,7 @@ App\Domain\SharedKernel\Event\DomainEventInterface: domain_events
 ```
 
 Le routage cible une **interface** : tout nouveau Domain Event part dans l'outbox sans qu'une ligne
-soit à ajouter ici. Un message non listé n'est pas routé du tout — il est traité en ligne, dans le
+soit à ajouter ici. Rien n'est routé vers `async`. Un message non listé n'est pas routé du tout — il est traité en ligne, dans le
 processus qui l'a dispatché.
 
 ---

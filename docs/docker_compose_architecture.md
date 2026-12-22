@@ -40,15 +40,17 @@ AWS, joint par l'egress normal.
 |---|---|---|
 | `database` | PostgreSQL du bounded context Community, tous modules confondus | singleton avec volume `database_data` |
 | `redis` | cache de queries et verrous, dédiés à ce service | singleton avec volume `redis_data` |
-| `app` | PHP-FPM, trafic HTTP | attend les deux dépendances saines |
-| `worker` | consommateurs de l'outbox `domain_events` et de la file SQS `user_events` | même image que `app`, attend les mêmes dépendances |
+| `rabbitmq` | broker du transport Messenger `async`, vhost `en_shop_community` | singleton avec volume `rabbitmq_data` |
+| `app` | PHP-FPM, trafic HTTP | attend les trois dépendances saines |
+| `worker` | consommateurs de l'outbox `domain_events`, de la file SQS `user_events` et du transport `async` | même image que `app`, attend les mêmes dépendances |
 | `nginx` | proxy FastCGI vers les replicas `app` | attend `app` |
 | `s3` | **override seulement** : émulateur S3 (Adobe S3Mock) du bucket des images | singleton, volume `s3_data` ; en production, un bucket S3 ([`image_storage.md`](image_storage.md)) |
 
-Les healthchecks de PostgreSQL et Redis forment une vraie barrière pour `app` et `worker`.
+Les healthchecks de PostgreSQL, Redis et RabbitMQ forment une vraie barrière pour `app` et `worker`.
 
-Pas de RabbitMQ : aucun transport `async`. Les e-mails, seul besoin qu'on lui prêtait, iront à un
-futur service Notification ; un autre besoin réel l'amènerait, sur le modèle de service_identity.
+RabbitMQ porte le transport `async`, où **rien n'est routé** aujourd'hui : chaque service de la
+pile a le sien, sur son propre broker, prêt pour un traitement lourd (décision du 2026-12-22). Les
+e-mails n'y passeront pas : ils iront au futur service Notification, par le bus SNS/SQS.
 
 ## Une image, deux rôles
 
@@ -56,8 +58,9 @@ futur service Notification ; un autre besoin réel l'amènerait, sur le modèle 
 `en_shop_php_service_community_app:latest`. La variable `SUPERVISOR_ROLE` sélectionne les processus :
 
 - `web` démarre PHP-FPM ;
-- `worker` démarre deux consommateurs `domain_events` et un consommateur `user_events` — un seul,
-  la file standard pouvant livrer le même message à deux processus avant son acquittement.
+- `worker` démarre deux consommateurs `domain_events`, un consommateur `user_events` — un seul,
+  la file standard pouvant livrer le même message à deux processus avant son acquittement — et un
+  consommateur `async`.
 
 ### Pas de cron dans le worker
 
@@ -98,5 +101,7 @@ PCOV ou une dépendance au système de fichiers du développeur.
 | 20922 | PostgreSQL (`127.0.0.1`) |
 | 20923 | Redis (`127.0.0.1`) |
 | 20924 | émulateur S3 (`127.0.0.1`, dev seulement) |
+| 20925 | RabbitMQ, AMQP (`127.0.0.1`) |
+| 20926 | RabbitMQ, interface d'administration (`127.0.0.1`) |
 
 Plage réservée à ce service : 20920–20929 (identity 20900–20909, shop 20910–20919).

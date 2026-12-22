@@ -13,14 +13,14 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 RUN apt-get update && apt-get install -y --no-install-recommends \
     supervisor procps acl \
     git curl zip unzip \
-    libpq-dev libzip-dev libxml2-dev libicu-dev libssl-dev \
+    libpq-dev libzip-dev libxml2-dev libicu-dev libssl-dev librabbitmq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pecl install apcu redis
+RUN pecl install apcu amqp redis
 # `pcntl` : sans lui, `messenger:consume` ne voit pas SIGTERM et meurt en plein message a chaque
 # arret du worker (deploiement, `docker stop`) ; avec lui, il finit le message en cours puis sort.
 RUN docker-php-ext-install xml zip sockets opcache intl pdo_pgsql pcntl
-RUN docker-php-ext-enable apcu redis xml zip sockets opcache intl pdo_pgsql pcntl
+RUN docker-php-ext-enable apcu amqp redis xml zip sockets opcache intl pdo_pgsql pcntl
 
 COPY docker/app/php-fpm/php.ini /usr/local/etc/php/php.ini
 

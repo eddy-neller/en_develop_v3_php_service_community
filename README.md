@@ -29,7 +29,7 @@ Tous les modules de l'API `en_develop_v2` sont migrés. Ordre de migration et d�
 
 ## Stack
 
-PHP 8.4 · Symfony 7.4 · API Platform 4.4 · Doctrine ORM 3 · PostgreSQL 18 · Redis 8 ·
+PHP 8.4 · Symfony 7.4 · API Platform 4.4 · Doctrine ORM 3 · PostgreSQL 18 · Redis 8 · RabbitMQ 4 ·
 Clean Architecture + DDD + CQRS.
 
 ## Démarrage
@@ -49,6 +49,7 @@ Toutes les commandes passent par `make` et s'exécutent dans le conteneur `app` 
 |---|---|
 | http://localhost:20920/health | sonde |
 | http://localhost:20920/api/docs | documentation OpenAPI |
+| http://localhost:20926 | administration RabbitMQ (`guest` / `guest`), transport `async` |
 
 ## Qualité
 
