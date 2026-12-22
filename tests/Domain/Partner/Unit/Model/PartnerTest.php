@@ -8,6 +8,7 @@ use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
+use App\Domain\Partner\Event\PartnerOwnerChangedEvent;
 use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
@@ -224,6 +225,45 @@ final class PartnerTest extends TestCase
 
         $this->assertCount(1, $partner->getDomainEvents());
         $this->assertSame($first, $partner->getUpdatedAt());
+    }
+
+    public function testChangeOwnerHandsThePartnerOverToAnotherAccount(): void
+    {
+        $now = new DateTimeImmutable('2026-02-01 10:00:00');
+        $partner = $this->reconstitutePartner(published: true);
+
+        $partner->changeOwner(PartnerOwnerId::fromString(self::OTHER_ID), $now);
+
+        $this->assertSame(self::OTHER_ID, $partner->getOwnerId()?->toString());
+        $this->assertTrue($partner->isPublished());
+        $this->assertSame($now, $partner->getUpdatedAt());
+        $this->assertCount(1, $partner->getDomainEvents());
+        $this->assertInstanceOf(PartnerOwnerChangedEvent::class, $partner->getDomainEvents()[0]);
+        $this->assertSame($now, $partner->getDomainEvents()[0]->occurredOn());
+    }
+
+    public function testChangeOwnerGivesAnOwnerBackToAPartnerLeftWithoutOne(): void
+    {
+        $now = new DateTimeImmutable('2026-02-01 10:00:00');
+        $partner = $this->reconstitutePartner(ownerId: null);
+
+        $partner->changeOwner(PartnerOwnerId::fromString(self::OTHER_ID), $now);
+
+        $this->assertSame(self::OTHER_ID, $partner->getOwnerId()?->toString());
+        $this->assertCount(1, $partner->getDomainEvents());
+        $this->assertInstanceOf(PartnerOwnerChangedEvent::class, $partner->getDomainEvents()[0]);
+    }
+
+    public function testChangeOwnerToTheSameAccountRecordsNothing(): void
+    {
+        $updatedAt = new DateTimeImmutable('2026-01-01 10:00:00');
+        $partner = $this->reconstitutePartner(updatedAt: $updatedAt);
+
+        $partner->changeOwner(PartnerOwnerId::fromString(self::OWNER_ID), new DateTimeImmutable('2026-02-01 10:00:00'));
+
+        $this->assertSame(self::OWNER_ID, $partner->getOwnerId()?->toString());
+        $this->assertSame($updatedAt, $partner->getUpdatedAt());
+        $this->assertSame([], $partner->getDomainEvents());
     }
 
     public function testRecordClickRecordsTheFactWithoutRevisingThePartner(): void

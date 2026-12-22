@@ -46,4 +46,12 @@ final class PartnerPatchInput
     /** Un partenaire sans image ne se publie pas : 409. */
     #[Groups(['partner:write'])]
     public ?bool $published = null;
+
+    /**
+     * Nouveau propriétaire : le compte auquel l'administrateur confie le partenaire, y compris un
+     * partenaire resté sans propriétaire. Absent, le propriétaire ne change pas.
+     */
+    #[Groups(['partner:write'])]
+    #[Assert\Uuid]
+    public ?string $userAccountId = null;
 }

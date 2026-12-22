@@ -98,6 +98,7 @@ use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
+use App\Domain\Partner\Event\PartnerOwnerChangedEvent;
 use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
@@ -308,6 +309,7 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'published' => [new PartnerPublishedEvent($id, $now)];
         yield 'unpublished' => [new PartnerUnpublishedEvent($id, $now)];
         yield 'image replaced' => [new PartnerImageReplacedEvent($id, $now)];
+        yield 'owner changed' => [new PartnerOwnerChangedEvent($id, $now)];
         yield 'owner forgotten' => [new PartnerOwnerForgottenEvent($id, $now)];
         yield 'deleted' => [new PartnerDeletedEvent($id, $now)];
     }

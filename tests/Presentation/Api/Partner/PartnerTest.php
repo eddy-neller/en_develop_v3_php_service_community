@@ -362,6 +362,35 @@ final class PartnerTest extends BaseTest
         self::assertSame('Nouveau titre', $seenByVisitors->toArray()['title']);
     }
 
+    /**
+     * Le pendant de l'ancien champ « Utilisateur » de l'admin : l'ancien propriétaire perd la vue
+     * sur le partenaire en attente, le nouveau la gagne.
+     */
+    public function testPatchPartnerHandsItOverToAnotherOwner(): void
+    {
+        $newOwnerId = $this->userIdOf('user_member_1');
+
+        $this->testSuccess(Request::METHOD_PATCH, self::PENDING_ITEM, [
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
+            'headers' => ['Content-Type' => self::MERGE_PATCH],
+            'json' => ['userAccountId' => $newOwnerId],
+        ], Response::HTTP_OK, [
+            BaseTest::ASSERTION_TYPE['EQUAL'] => [
+                'published' => false,
+                'userAccountId' => $newOwnerId,
+            ],
+        ]);
+
+        $this->testSuccess(Request::METHOD_GET, self::PENDING_ITEM, [
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER_1'],
+        ], Response::HTTP_OK, [
+            BaseTest::ASSERTION_TYPE['EQUAL'] => ['published' => false],
+        ]);
+        $this->assertNotFound(Request::METHOD_GET, self::PENDING_ITEM, [
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER'],
+        ]);
+    }
+
     public static function providePatchPartnerException(): Generator
     {
         yield 'Title of another partner' => [['title' => 'Partner 1'], Response::HTTP_CONFLICT, 'A partner already has this title.'];
@@ -370,6 +399,11 @@ final class PartnerTest extends BaseTest
             ['title' => str_repeat('a', 101)],
             Response::HTTP_UNPROCESSABLE_ENTITY,
             'title: The title must be at most 100 characters long.',
+        ];
+        yield 'Owner that is not an account id' => [
+            ['userAccountId' => 'not-a-uuid'],
+            Response::HTTP_UNPROCESSABLE_ENTITY,
+            'userAccountId: This value is not a valid UUID.',
         ];
     }
 

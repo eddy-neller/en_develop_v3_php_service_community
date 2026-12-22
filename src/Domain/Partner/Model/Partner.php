@@ -8,6 +8,7 @@ use App\Domain\Partner\Event\PartnerClickedEvent;
 use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
+use App\Domain\Partner\Event\PartnerOwnerChangedEvent;
 use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
@@ -30,7 +31,8 @@ use LogicException;
  * Un partenaire naît **non publié**, sans image et avec un propriétaire : le membre qui l'a
  * proposé. Ce propriétaire le voit avant sa publication, et rien de plus : corriger, publier,
  * illustrer et supprimer reviennent à l'administrateur, qui ne publie qu'un partenaire illustré. Si
- * le compte du propriétaire disparaît, le partenaire reste, sans propriétaire (`forgetOwner()`).
+ * le compte du propriétaire disparaît, le partenaire reste, sans propriétaire (`forgetOwner()`) ;
+ * l'administrateur peut alors le confier à un autre compte (`changeOwner()`).
  *
  * Le compteur de clics n'est jamais modifié ici : l'agrégat enregistre le clic (`recordClick()`), et
  * le repository incrémente le compteur par une requête atomique (`RecordPartnerClickCommandHandler`).
@@ -192,6 +194,21 @@ final class Partner
         $this->imageName = $imageName;
         $this->touch($now);
         $this->recordEvent(new PartnerImageReplacedEvent($this->id, $now));
+    }
+
+    /**
+     * L'administrateur confie le partenaire à un autre compte, ou à un compte enfin, s'il était resté
+     * sans propriétaire. Le même propriétaire ne change rien.
+     */
+    public function changeOwner(PartnerOwnerId $ownerId, DateTimeImmutable $now): void
+    {
+        if ($this->ownerId instanceof PartnerOwnerId && $this->ownerId->equals($ownerId)) {
+            return;
+        }
+
+        $this->ownerId = $ownerId;
+        $this->touch($now);
+        $this->recordEvent(new PartnerOwnerChangedEvent($this->id, $now));
     }
 
     /**

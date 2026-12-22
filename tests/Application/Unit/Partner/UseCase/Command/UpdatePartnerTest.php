@@ -11,6 +11,7 @@ use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\SlugGeneratorInterface;
 use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Partner\Event\PartnerOwnerChangedEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
@@ -29,6 +30,8 @@ final class UpdatePartnerTest extends TestCase
     use PartnerFactoryTrait;
 
     private const string PARTNER_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+    private const string NEW_OWNER_ID = '550e8400-e29b-41d4-a716-446655440022';
 
     private PartnerRepositoryInterface&Stub $repository;
 
@@ -143,6 +146,24 @@ final class UpdatePartnerTest extends TestCase
         ));
 
         $this->assertSame(['en' => 'A new description.'], $item->description);
+    }
+
+    public function testHandleHandsAPartnerLeftWithoutOwnerOverToAnotherAccount(): void
+    {
+        $this->repository = $this->createMock(PartnerRepositoryInterface::class);
+        $repository = $this->repository;
+        $repository->method('findById')->willReturn($this->createPartner(ownerId: null));
+        $repository->expects($this->never())->method('isTitleOrSlugTaken');
+        $repository->expects($this->once())->method('save');
+        $this->eventBus = $this->createMock(DomainEventBusInterface::class);
+        $eventBus = $this->eventBus;
+        $eventBus->expects($this->once())
+            ->method('publishAll')
+            ->with($this->callback(static fn (array $events): bool => 1 === count($events) && $events[0] instanceof PartnerOwnerChangedEvent));
+
+        $item = $this->handler()->handle(new UpdatePartnerCommand(partnerId: self::PARTNER_ID, ownerId: self::NEW_OWNER_ID));
+
+        $this->assertSame(self::NEW_OWNER_ID, $item->ownerId);
     }
 
     public function testHandleThrowsWhenTheTitleIsTakenByAnotherPartner(): void

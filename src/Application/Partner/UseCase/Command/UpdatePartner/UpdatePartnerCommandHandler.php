@@ -16,6 +16,7 @@ use App\Domain\Partner\Exception\PartnerTitleAlreadyUsedException;
 use App\Domain\Partner\Model\Partner;
 use App\Domain\Partner\ValueObject\PartnerDescription;
 use App\Domain\Partner\ValueObject\PartnerId;
+use App\Domain\Partner\ValueObject\PartnerOwnerId;
 use App\Domain\Partner\ValueObject\PartnerTitle;
 use App\Domain\Partner\ValueObject\PartnerUrl;
 use App\Domain\SharedKernel\ValueObject\Slug;
@@ -38,9 +39,10 @@ final readonly class UpdatePartnerCommandHandler implements CommandHandlerInterf
         $slug = $title instanceof PartnerTitle ? $this->slugGenerator->generate($title->toString()) : null;
         $url = null !== $command->url ? PartnerUrl::fromString($command->url) : null;
         $description = null !== $command->description ? PartnerDescription::fromTranslations($command->description) : null;
+        $ownerId = null !== $command->ownerId ? PartnerOwnerId::fromString($command->ownerId) : null;
 
         $partner = $this->transactional->transactional(
-            function () use ($partnerId, $title, $slug, $url, $description, $command): Partner {
+            function () use ($partnerId, $title, $slug, $url, $description, $ownerId, $command): Partner {
                 $partner = $this->repository->findById($partnerId);
 
                 if (!$partner instanceof Partner) {
@@ -54,6 +56,10 @@ final readonly class UpdatePartnerCommandHandler implements CommandHandlerInterf
                 $now = $this->clock->now();
 
                 $partner->revise($title, $slug, $url, $description, $now);
+
+                if ($ownerId instanceof PartnerOwnerId) {
+                    $partner->changeOwner($ownerId, $now);
+                }
 
                 if (true === $command->published) {
                     $partner->publish($now);

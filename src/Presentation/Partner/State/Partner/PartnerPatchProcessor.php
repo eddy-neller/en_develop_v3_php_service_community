@@ -43,6 +43,7 @@ final readonly class PartnerPatchProcessor implements ProcessorInterface
             url: $data->url,
             description: $data->description,
             published: $data->published,
+            ownerId: $data->userAccountId,
         ));
 
         return $this->presenter->toResource($output, $this->requestLocale($context));

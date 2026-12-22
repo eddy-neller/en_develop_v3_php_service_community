@@ -33,6 +33,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - la traduction : `description` se lit dans la langue de `Accept-Language` (repli anglais), comme
  *   avant, mais s'**écrit** en un objet par langue (`{"en": "…", "fr": "…"}`) ;
  * - le propriétaire est un identifiant de compte (`userAccountId`), plus l'IRI d'un utilisateur ;
+ *   l'administrateur le change par le PATCH, comme il changeait `user` ;
  * - l'image est réservée à l'administrateur : l'ancienne API laissait tout membre remplacer celle
  *   de n'importe quel partenaire ;
  * - le compteur de clics répond 204 sans corps.
@@ -54,7 +55,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/partners/{id}',
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
-                description: 'A partner without an image cannot be published (409).',
+                description: 'A partner without an image cannot be published (409). userAccountId hands the partner over to another account, including one left without an owner.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('ROLE_ADMIN')",

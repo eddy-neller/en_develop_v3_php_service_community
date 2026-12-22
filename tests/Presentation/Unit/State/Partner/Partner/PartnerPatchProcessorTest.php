@@ -51,6 +51,7 @@ final class PartnerPatchProcessorTest extends TestCase
                 $this->assertFalse($command->published);
                 $this->assertNull($command->title);
                 $this->assertNull($command->description);
+                $this->assertNull($command->ownerId);
 
                 return $this->createPartnerItem(published: false);
             });
@@ -59,6 +60,23 @@ final class PartnerPatchProcessorTest extends TestCase
 
         $this->assertSame(self::PARTNER_ID, $resource->id);
         $this->assertFalse($resource->published);
+    }
+
+    public function testProcessHandsTheOwnerToTheCommand(): void
+    {
+        $input = new PartnerPatchInput();
+        $input->userAccountId = self::OTHER_ID;
+
+        $this->commandBus->expects($this->once())
+            ->method('dispatch')
+            ->willReturnCallback(function ($command): PartnerItem {
+                $this->assertInstanceOf(UpdatePartnerCommand::class, $command);
+                $this->assertSame(self::OTHER_ID, $command->ownerId);
+
+                return $this->createPartnerItem();
+            });
+
+        $this->processor->process($input, $this->operation, ['id' => self::PARTNER_ID]);
     }
 
     public function testProcessThrowsOnUnexpectedInput(): void

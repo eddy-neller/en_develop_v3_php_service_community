@@ -9,6 +9,7 @@ use App\Domain\Partner\Event\PartnerCreatedEvent;
 use App\Domain\Partner\Event\PartnerDeletedEvent;
 use App\Domain\Partner\Event\PartnerDomainEventInterface;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
+use App\Domain\Partner\Event\PartnerOwnerChangedEvent;
 use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
@@ -57,6 +58,7 @@ final class PartnerDomainEventTest extends TestCase
         yield 'created' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerCreatedEvent($id, $at), 'community.partner.created'];
         yield 'deleted' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerDeletedEvent($id, $at), 'community.partner.deleted'];
         yield 'image replaced' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerImageReplacedEvent($id, $at), 'community.partner.image_replaced'];
+        yield 'owner changed' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerOwnerChangedEvent($id, $at), 'community.partner.owner_changed'];
         yield 'owner forgotten' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerOwnerForgottenEvent($id, $at), 'community.partner.owner_forgotten'];
         yield 'published' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerPublishedEvent($id, $at), 'community.partner.published'];
         yield 'revised' => [static fn (PartnerId $id, DateTimeImmutable $at): PartnerDomainEventInterface => new PartnerRevisedEvent($id, $at), 'community.partner.revised'];
