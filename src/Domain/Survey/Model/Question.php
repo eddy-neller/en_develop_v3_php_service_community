@@ -197,6 +197,9 @@ final class Question
     /**
      * Le total des votes de ses réponses : calculé, jamais stocké, il ne peut pas dériver d'elles
      * comme le faisait le compteur de l'API en_develop_v2 (et sa commande `app:survey:nb-vote`).
+     * Il épargne aussi le vote : un vote n'incrémente que sa réponse, alors qu'un total stocké
+     * ferait passer tous les votes d'une même question par la même ligne, les uns derrière les
+     * autres. Le calcul, lui, ne coûte presque rien : 8 réponses au plus par question.
      */
     public function getVoteCount(): int
     {

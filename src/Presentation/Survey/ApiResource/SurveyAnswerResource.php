@@ -23,7 +23,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   toutes les questions sans elle ;
  * - `question` devient `questionId`, un identifiant, plus une IRI ;
  * - le vote répond 204 sans corps, et 404 si la question n'est pas publiée ;
- * - plus de `GET /survey/answers/{id}`, dont aucun front ne se servait.
+ * - plus de `GET /survey/answers/{id}` : front_sf le lisait avant de voter, pour vérifier que la
+ *   réponse appartenait à la question affichée ; le vote retrouve lui-même la question de la
+ *   réponse.
  *
  * Le vote est anonyme et sans limite côté service : la passerelle le limite par adresse IP, le
  * front retient qu'un visiteur a voté.
