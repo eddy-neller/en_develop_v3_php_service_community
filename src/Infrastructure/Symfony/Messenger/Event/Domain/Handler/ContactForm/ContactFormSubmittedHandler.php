@@ -21,7 +21,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * devra lever, pour que Messenger la retente depuis l'outbox.
  */
 #[AsMessageHandler(bus: 'event.bus', sign: true)]
-final readonly class ForwardContactFormToNotificationHandler
+final readonly class ContactFormSubmittedHandler
 {
     public function __construct(
         private LoggerInterface $logger,

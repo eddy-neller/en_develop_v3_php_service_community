@@ -32,7 +32,7 @@ POST /api/community/send-mail
        └─ ContactFormMessage::submit()  →  ContactFormSubmittedEvent, dans l'outbox (domain_events)
                                                    │ worker
                                                    ▼
-                       ForwardContactFormToNotificationHandler
+                       ContactFormSubmittedHandler
                          └─ aujourd'hui : une ligne de log, rien n'est transmis
 ```
 
@@ -48,7 +48,7 @@ POST /api/community/send-mail
 
 L'événement porte l'adresse e-mail, le nom et le texte du visiteur : la future réaction en a
 besoin pour écrire à l'administrateur (règle du Domain : une donnée personnelle voyage si un
-consommateur la lit). **Aucune ne sort dans un journal** : `ForwardContactFormToNotificationHandler`
+consommateur la lit). **Aucune ne sort dans un journal** : `ContactFormSubmittedHandler`
 n'écrit que `event`, `event_id` et `aggregate_id`, et son test le vérifie à la clé près.
 
 L'événement ne porte **aucune langue**. C'est le service Notification qui choisira celle de
@@ -56,7 +56,7 @@ l'e-mail envoyé à l'administrateur.
 
 ## À traiter plus tard : brancher le service Notification
 
-`TODO(Notification)` dans `ForwardContactFormToNotificationHandler`. Quand le service existera :
+`TODO(Notification)` dans `ContactFormSubmittedHandler`. Quand le service existera :
 
 1. un contrat d'intégration versionné (`community.contact_form.submitted`, `version`, `eventId`
    repris de l'événement, jamais régénéré) ;

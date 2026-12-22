@@ -8,7 +8,7 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Infrastructure\Symfony\Messenger\CQRS\MessengerCommandBus;
 use App\Infrastructure\Symfony\Messenger\CQRS\MessengerQueryBus;
-use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\ContactForm\ForwardContactFormToNotificationHandler;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\ContactForm\ContactFormSubmittedHandler;
 use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\LogDomainEventHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -85,7 +85,7 @@ final class MessengerHandlerRegistrationTest extends KernelTestCase
     public static function signedHandlerProvider(): iterable
     {
         yield 'domain event log' => [LogDomainEventHandler::class];
-        yield 'contact form forwarding' => [ForwardContactFormToNotificationHandler::class];
+        yield 'contact form submitted' => [ContactFormSubmittedHandler::class];
     }
 
     /**

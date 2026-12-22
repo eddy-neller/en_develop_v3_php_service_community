@@ -10,12 +10,12 @@ use App\Domain\ContactForm\ValueObject\MessageBody;
 use App\Domain\ContactForm\ValueObject\SenderEmail;
 use App\Domain\ContactForm\ValueObject\SenderName;
 use App\Domain\ContactForm\ValueObject\Subject;
-use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\ContactForm\ForwardContactFormToNotificationHandler;
+use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\ContactForm\ContactFormSubmittedHandler;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-final class ForwardContactFormToNotificationHandlerTest extends TestCase
+final class ContactFormSubmittedHandlerTest extends TestCase
 {
     private const string MESSAGE_ID = '550e8400-e29b-41d4-a716-446655440000';
 
@@ -42,6 +42,6 @@ final class ForwardContactFormToNotificationHandlerTest extends TestCase
                 ],
             );
 
-        new ForwardContactFormToNotificationHandler($logger)($event);
+        new ContactFormSubmittedHandler($logger)($event);
     }
 }
