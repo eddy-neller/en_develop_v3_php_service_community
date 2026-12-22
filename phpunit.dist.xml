@@ -101,9 +101,6 @@
         <testsuite name="infra.adapter.cache">
             <directory>tests/Infrastructure/Unit/Adapter/Cache</directory>
         </testsuite>
-        <testsuite name="infra.adapter.notification">
-            <directory>tests/Infrastructure/Unit/Adapter/Notification</directory>
-        </testsuite>
         <testsuite name="infra.adapter.slug">
             <directory>tests/Infrastructure/Unit/Adapter/Slug</directory>
         </testsuite>

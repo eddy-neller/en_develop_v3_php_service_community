@@ -93,7 +93,6 @@ reste dans `src/Infrastructure/`, à côté de son implémentation.
 | Contrat interne | Implémentation | Consommateurs |
 |---|---|---|
 | `Adapter\Cache\QueryCacheInterface` | `SymfonyTagAwareQueryCache` | `QueryCacheMiddleware`, `CacheInvalidationMiddleware` |
-| `Adapter\Notification\ContactForm\ContactFormNotificationPublisherInterface` | `LogOnlyContactFormNotificationPublisher` (en attendant le service Notification) | `ForwardContactFormToNotificationHandler` |
 | `Adapter\Uuid\UuidGeneratorInterface` | `RamseyUuidGenerator` | repositories Doctrine, `UuidContactFormMessageIdGenerator` |
 | `Symfony\Messenger\Event\Inbox\ProcessedEventLedgerInterface` | `Persistence\Doctrine\Inbox\DoctrineProcessedEventLedger` | handlers `Symfony\Messenger\Event\Domain\Handler` et `…\Event\Integration\Identity\Handler` |
 
@@ -191,7 +190,7 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
 
 ## Rangement de `Adapter/` — règle
 
-**`Adapter/` est rangé par fonction**, jamais par module : `Cache/`, `Notification/`, `Slug/`,
+**`Adapter/` est rangé par fonction**, jamais par module : `Cache/`, `Slug/`,
 `Storage/`, `Time/`, `Uuid/`. Dans une fonction que plusieurs modules implémentent, **un dossier par module**, et ce qui
 leur est commun reste à plat à côté d'eux :
 

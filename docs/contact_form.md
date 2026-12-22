@@ -33,23 +33,22 @@ POST /api/community/send-mail
                                                    │ worker
                                                    ▼
                        ForwardContactFormToNotificationHandler
-                         └─ ContactFormNotificationPublisherInterface
-                              └─ LogOnlyContactFormNotificationPublisher  (aujourd'hui)
+                         └─ aujourd'hui : une ligne de log, rien n'est transmis
 ```
 
 - **Le message n'est pas conservé.** `ContactFormMessage` est un agrégat sans table : il n'existe
   que le temps de produire son événement. Son identifiant vient d'un Port
   (`ContactFormMessageIdGeneratorInterface`), qui tient lieu du `nextIdentity()` d'un repository.
 - **L'outbox fait foi.** La réponse 204 veut dire « reçu et mis en file », pas « envoyé ». Une
-  transmission qui échoue lève une exception : Messenger la retente, puis range le message dans
-  `failed_domain_events`.
+  fois la transmission branchée, un échec lèvera une exception : Messenger la retentera, puis
+  rangera le message dans `failed_domain_events`.
 - **Aucun cache à purger** : rien ne lit ces messages (`DomainEventCacheTags` renvoie `[]`).
 
 ## Données personnelles
 
 L'événement porte l'adresse e-mail, le nom et le texte du visiteur : la future réaction en a
 besoin pour écrire à l'administrateur (règle du Domain : une donnée personnelle voyage si un
-consommateur la lit). **Aucune ne sort dans un journal** : `LogOnlyContactFormNotificationPublisher`
+consommateur la lit). **Aucune ne sort dans un journal** : `ForwardContactFormToNotificationHandler`
 n'écrit que `event`, `event_id` et `aggregate_id`, et son test le vérifie à la clé près.
 
 L'événement ne porte **aucune langue**. C'est le service Notification qui choisira celle de
@@ -57,12 +56,12 @@ l'e-mail envoyé à l'administrateur.
 
 ## À traiter plus tard : brancher le service Notification
 
-`TODO(Notification)` dans `ContactFormNotificationPublisherInterface`. Quand le service existera :
+`TODO(Notification)` dans `ForwardContactFormToNotificationHandler`. Quand le service existera :
 
 1. un contrat d'intégration versionné (`community.contact_form.submitted`, `version`, `eventId`
    repris de l'événement, jamais régénéré) ;
-2. une implémentation SNS de `ContactFormNotificationPublisherInterface`, bornée dans le temps
-   comme toute publication sur le bus, qui remplace `LogOnlyContactFormNotificationPublisher` ;
+2. un publieur SNS appelé par le handler à la place du log, borné dans le temps comme toute
+   publication sur le bus, et qui lève quand la publication échoue ;
 3. le topic et la file du consommateur dans `aws_local`, et le rattachement du worker au topic.
 
 Rien d'autre ne change ici : le cas d'usage, l'événement et le handler sont déjà en place.

@@ -355,7 +355,6 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `domain.shared` | `tests/Domain/SharedKernel/Unit` | non |
 | `domain.survey` | `tests/Domain/Survey/Unit` | non |
 | `infra.adapter.cache` | `tests/Infrastructure/Unit/Adapter/Cache` | non |
-| `infra.adapter.notification` | `tests/Infrastructure/Unit/Adapter/Notification` | non |
 | `infra.adapter.slug` | `tests/Infrastructure/Unit/Adapter/Slug` | non |
 | `infra.adapter.storage` | `tests/Infrastructure/Unit/Adapter/Storage`, `tests/Infrastructure/Integration/Adapter/Storage` | non |
 | `infra.adapter.uuid` | `tests/Infrastructure/Unit/Adapter/Uuid` | non |

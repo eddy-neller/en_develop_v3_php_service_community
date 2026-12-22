@@ -10,48 +10,38 @@ use App\Domain\ContactForm\ValueObject\MessageBody;
 use App\Domain\ContactForm\ValueObject\SenderEmail;
 use App\Domain\ContactForm\ValueObject\SenderName;
 use App\Domain\ContactForm\ValueObject\Subject;
-use App\Infrastructure\Adapter\Notification\ContactForm\ContactFormNotificationPublisherInterface;
 use App\Infrastructure\Symfony\Messenger\Event\Domain\Handler\ContactForm\ForwardContactFormToNotificationHandler;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
+use Psr\Log\LoggerInterface;
 
 final class ForwardContactFormToNotificationHandlerTest extends TestCase
 {
-    public function testItHandsTheEventToThePublisher(): void
+    private const string MESSAGE_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+    public function testItLogsOnlyIdentifiersNeverThePersonalData(): void
     {
-        $event = $this->event();
-
-        $publisher = $this->createMock(ContactFormNotificationPublisherInterface::class);
-        $publisher->expects($this->once())->method('publish')->with($this->identicalTo($event));
-
-        new ForwardContactFormToNotificationHandler($publisher)($event);
-    }
-
-    /**
-     * Une transmission qui échoue doit remonter : c'est ce qui laisse le message dans l'outbox
-     * pour que Messenger le retente.
-     */
-    public function testAFailedForwardIsNotSwallowed(): void
-    {
-        $publisher = $this->createStub(ContactFormNotificationPublisherInterface::class);
-        $publisher->method('publish')->willThrowException(new RuntimeException('bus unreachable'));
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('bus unreachable');
-
-        new ForwardContactFormToNotificationHandler($publisher)($this->event());
-    }
-
-    private function event(): ContactFormSubmittedEvent
-    {
-        return new ContactFormSubmittedEvent(
-            ContactFormMessageId::fromString('550e8400-e29b-41d4-a716-446655440000'),
+        $event = new ContactFormSubmittedEvent(
+            ContactFormMessageId::fromString(self::MESSAGE_ID),
             SenderName::fromString('Ada Lovelace'),
             SenderEmail::fromString('ada@example.com'),
             Subject::fromString('Une question'),
             MessageBody::fromString('Bonjour, une question sur le site.'),
             new DateTimeImmutable('2026-12-22 10:00:00'),
         );
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('notice')
+            ->with(
+                'Contact form message not forwarded: no notification service yet',
+                [
+                    'event' => 'community.contact_form.submitted',
+                    'event_id' => $event->eventId(),
+                    'aggregate_id' => self::MESSAGE_ID,
+                ],
+            );
+
+        new ForwardContactFormToNotificationHandler($logger)($event);
     }
 }
