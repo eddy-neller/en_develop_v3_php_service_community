@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Member\UseCase\Command\ReplaceMemberUserbar;
 
+use App\Application\Member\Port\MemberForumPostCountReaderInterface;
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\Port\MemberUserbarStorageInterface;
 use App\Application\Member\Port\MemberUserbarValidatorInterface;
@@ -32,6 +33,7 @@ final readonly class ReplaceMemberUserbarCommandHandler implements CommandHandle
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
         private DomainEventBusInterface $eventBus,
+        private MemberForumPostCountReaderInterface $forumPostCounts,
     ) {
     }
 
@@ -68,6 +70,8 @@ final readonly class ReplaceMemberUserbarCommandHandler implements CommandHandle
             $this->userbarStorage->remove($replacement['previousUserbarName']);
         }
 
-        return MemberItem::fromMember($replacement['member']);
+        $forumPostCount = $this->forumPostCounts->countByMembers([$userAccountId])[$userAccountId->toString()] ?? 0;
+
+        return MemberItem::fromMember($replacement['member'], $forumPostCount);
     }
 }

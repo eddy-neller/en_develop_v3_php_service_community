@@ -94,7 +94,7 @@ final class MemberUserbarProcessorTest extends TestCase
     {
         $at = new DateTimeImmutable('2026-12-01 10:00:00');
 
-        return new MemberItem($userAccountId, 'venom', null, null, null, null, null, null, 'abc.gif', $at, $at);
+        return new MemberItem($userAccountId, 'venom', null, null, null, null, null, null, 'abc.gif', 7, $at, $at);
     }
 
     private function presenter(): MemberResourcePresenter

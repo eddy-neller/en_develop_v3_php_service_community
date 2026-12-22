@@ -35,7 +35,7 @@ final class MemberTest extends BaseTest
 
     private const array ITEM_SERIALIZATION = [
         // `userbarUrl` est omis quand il est nul (`skip_null_values` d'API Platform).
-        'hasKey' => ['userAccountId', 'username', 'city', 'signature', 'createdAt', 'updatedAt'],
+        'hasKey' => ['userAccountId', 'username', 'city', 'signature', 'nbForumPost', 'createdAt', 'updatedAt'],
         'hasNotKey' => ['status', 'usernameAsOf', 'birthDate', 'dateNaissance'],
     ];
 
@@ -102,6 +102,8 @@ final class MemberTest extends BaseTest
                 'username' => 'venom',
                 'city' => 'Paris',
                 'signature' => 'Bonjour à tous',
+                // Rien écrit dans le forum : 0, pas une clé absente.
+                'nbForumPost' => 0,
             ],
         ]);
     }

@@ -13,6 +13,7 @@ use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Tests\Application\Unit\Member\Double\InMemoryMemberForumPostCountReader;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +29,15 @@ final class DisplayMemberTest extends TestCase
         $this->assertSame('venom', $item->username);
         $this->assertSame('Paris', $item->city);
         $this->assertSame('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.png', $item->userbarName);
+        $this->assertSame(12, $item->forumPostCount);
+    }
+
+    public function testAMemberWhoHasNotWrittenInTheForumHasNoPost(): void
+    {
+        $item = $this->handlerReturning($this->member(MemberStatus::Active), new InMemoryMemberForumPostCountReader())
+            ->handle(new DisplayMemberQuery(self::ACCOUNT));
+
+        $this->assertSame(0, $item->forumPostCount);
     }
 
     public function testHandleHidesADeletedMember(): void
@@ -48,17 +58,17 @@ final class DisplayMemberTest extends TestCase
     {
         $query = new DisplayMemberQuery(self::ACCOUNT);
 
-        $this->assertSame([DisplayMemberQuery::cacheTagFor(self::ACCOUNT)], $query->cacheTags());
+        $this->assertSame([DisplayMemberQuery::cacheTagFor(self::ACCOUNT), DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG], $query->cacheTags());
         $this->assertNotSame(DisplayMemberQuery::cacheTagFor(self::ACCOUNT), DisplayMemberQuery::cacheTagFor('650e8400-e29b-41d4-a716-446655440000'));
         $this->assertStringContainsString(self::ACCOUNT, $query->cacheKey());
     }
 
-    private function handlerReturning(?Member $member): DisplayMemberQueryHandler
+    private function handlerReturning(?Member $member, ?InMemoryMemberForumPostCountReader $forumPostCounts = null): DisplayMemberQueryHandler
     {
         $repository = $this->createStub(MemberRepositoryInterface::class);
         $repository->method('findByUserAccountId')->willReturn($member);
 
-        return new DisplayMemberQueryHandler($repository);
+        return new DisplayMemberQueryHandler($repository, $forumPostCounts ?? new InMemoryMemberForumPostCountReader([self::ACCOUNT => 12]));
     }
 
     private function member(MemberStatus $status): Member

@@ -20,6 +20,7 @@ use App\Domain\Member\Model\Member;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Tests\Application\Unit\Member\Double\InMemoryMemberForumPostCountReader;
 use DateTimeImmutable;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -62,6 +63,7 @@ final class ReplaceMemberUserbarTest extends TestCase
             $clock,
             $transactional,
             $this->eventBus,
+            new InMemoryMemberForumPostCountReader([self::ACCOUNT => 3]),
         );
     }
 
@@ -80,6 +82,7 @@ final class ReplaceMemberUserbarTest extends TestCase
 
         $this->assertSame(self::STORED, $member->getUserbarName());
         $this->assertSame(self::STORED, $item->userbarName);
+        $this->assertSame(3, $item->forumPostCount, 'La fiche rendue garde le nombre de messages du forum.');
     }
 
     public function testAnInvalidFileIsNeverStored(): void

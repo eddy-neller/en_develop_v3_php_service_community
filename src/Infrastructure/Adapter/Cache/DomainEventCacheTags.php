@@ -45,7 +45,10 @@ final readonly class DomainEventCacheTags
             $event instanceof TopicViewedEvent => ['forum-topics'],
             // Tout autre fait du forum purge catégories et sujets (`DisplayCategoryQuery::CACHE_TAG`) :
             // un message change les totaux et le dernier message de sa catégorie et de sa racine.
-            $event instanceof ForumDomainEventInterface => ['forum', 'forum-topics'],
+            // Et les fiches des membres, qui affichent leur nombre de messages
+            // (`DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG`) : toutes, l'événement ne disant pas
+            // quels auteurs il touche.
+            $event instanceof ForumDomainEventInterface => ['forum', 'forum-topics', 'community-member-forum-posts'],
             // Une signature figure dans sa vue et dans toutes les pages de la liste : tout fait du
             // livre d'or purge le tag que portent les deux (`DisplaySignatureQuery::CACHE_TAG`).
             $event instanceof GuestbookDomainEventInterface => ['guestbook-signatures'],

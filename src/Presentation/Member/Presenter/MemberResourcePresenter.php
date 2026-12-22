@@ -28,6 +28,7 @@ final readonly class MemberResourcePresenter
         $resource->signature = $member->signature;
         $resource->website = $member->website;
         $resource->userbarUrl = $this->userbarUrlResolver->resolve($member->userbarName);
+        $resource->nbForumPost = $member->forumPostCount;
         $resource->createdAt = $member->createdAt;
         $resource->updatedAt = $member->updatedAt;
 

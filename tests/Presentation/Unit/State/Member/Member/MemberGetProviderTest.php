@@ -41,6 +41,7 @@ final class MemberGetProviderTest extends TestCase
 
         $this->assertSame(self::ACCOUNT, $resource->userAccountId);
         $this->assertSame('venom', $resource->username);
+        $this->assertSame(7, $resource->nbForumPost);
     }
 
     public function testGetMeTargetsTheSubjectOfTheToken(): void
@@ -99,7 +100,7 @@ final class MemberGetProviderTest extends TestCase
     {
         $at = new DateTimeImmutable('2026-12-01 10:00:00');
 
-        return new MemberItem($userAccountId, 'venom', 'Paris', null, null, null, null, null, null, $at, $at);
+        return new MemberItem($userAccountId, 'venom', 'Paris', null, null, null, null, null, null, 7, $at, $at);
     }
 
     private function presenter(): MemberResourcePresenter

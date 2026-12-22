@@ -60,6 +60,7 @@
 | `Mailbox\Port\MailboxMemberDirectoryInterface` | `Persistence\Doctrine\Mailbox\DoctrineMailboxMemberDirectory` (lit la table `member`) |
 | `Guestbook\Port\SignatureRepositoryInterface` | `Persistence\Doctrine\Guestbook\DoctrineSignatureRepository` |
 | `Member\Port\MemberRepositoryInterface` | `Persistence\Doctrine\Member\DoctrineMemberRepository` |
+| `Member\Port\MemberForumPostCountReaderInterface` | `Persistence\Doctrine\Member\DoctrineMemberForumPostCountReader` (lit `forum_member_stats`, que tient `ForumCounters`) |
 | `News\Port\ArticleRepositoryInterface` | `Persistence\Doctrine\News\DoctrineArticleRepository` |
 | `News\Port\CommentRepositoryInterface` | `Persistence\Doctrine\News\DoctrineCommentRepository` |
 | `News\Port\NewsAuthorDirectoryInterface` | `Persistence\Doctrine\News\DoctrineNewsAuthorDirectory` (lit la table `member`) |

@@ -13,6 +13,9 @@ use DateTimeImmutable;
  *
  * La userbar y figure par son **nom** dans le bucket : l'URL publique, qui dépend du déploiement,
  * est construite par la Presentation.
+ *
+ * Le nombre de messages du forum appartient au forum (`MemberForumPostCountReaderInterface`) : le
+ * cas d'usage le lit à part et le passe à `fromMember()`.
  */
 final readonly class MemberItem
 {
@@ -26,12 +29,13 @@ final readonly class MemberItem
         public ?string $signature,
         public ?string $website,
         public ?string $userbarName,
+        public int $forumPostCount,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
     ) {
     }
 
-    public static function fromMember(Member $member): self
+    public static function fromMember(Member $member, int $forumPostCount): self
     {
         $profile = $member->getProfile();
 
@@ -45,6 +49,7 @@ final readonly class MemberItem
             signature: $profile->getSignature(),
             website: $profile->getWebsite(),
             userbarName: $member->getUserbarName(),
+            forumPostCount: $forumPostCount,
             createdAt: $member->getCreatedAt(),
             updatedAt: $member->getUpdatedAt(),
         );

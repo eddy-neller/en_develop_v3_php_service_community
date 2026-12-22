@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Application\Member\UseCase\Query\DisplayListMember;
 
+use App\Application\Member\Port\MemberForumPostCountReaderInterface;
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Member\ReadModel\MemberList;
 use App\Application\Shared\CQRS\Query\QueryHandlerInterface;
 use App\Application\Shared\ReadModel\Pagination;
+use App\Domain\Member\Model\Member;
 
 /**
  * La liste des membres, pour l'administration : elle lui évite de passer par identity pour
@@ -18,6 +20,7 @@ final readonly class DisplayListMemberQueryHandler implements QueryHandlerInterf
 {
     public function __construct(
         private MemberRepositoryInterface $repository,
+        private MemberForumPostCountReaderInterface $forumPostCounts,
     ) {
     }
 
@@ -35,8 +38,19 @@ final readonly class DisplayListMemberQueryHandler implements QueryHandlerInterf
             itemsPerPage: $pagination->itemsPerPage,
         );
 
+        // Les compteurs de toute la page en une lecture.
+        $forumPostCounts = $this->forumPostCounts->countByMembers(
+            array_map(static fn (Member $member) => $member->getUserAccountId(), $result['items']),
+        );
+
         return new MemberList(
-            items: array_map(MemberItem::fromMember(...), $result['items']),
+            items: array_map(
+                static fn (Member $member): MemberItem => MemberItem::fromMember(
+                    $member,
+                    $forumPostCounts[$member->getUserAccountId()->toString()] ?? 0,
+                ),
+                $result['items'],
+            ),
             totalItems: $result['totalItems'],
             totalPages: $result['totalPages'],
         );

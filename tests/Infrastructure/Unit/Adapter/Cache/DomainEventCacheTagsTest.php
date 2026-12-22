@@ -214,13 +214,15 @@ final class DomainEventCacheTagsTest extends TestCase
     /**
      * Les tags doivent rester ceux que posent les queries du forum
      * (`DisplayCategoryQuery::CACHE_TAG`, `DisplayTopicQuery::CACHE_TAG`) : un message change les
-     * totaux et le dernier message de sa catégorie et de sa racine.
+     * totaux et le dernier message de sa catégorie et de sa racine. Et celui que posent toutes les
+     * fiches des membres (`DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG`), qui affichent leur
+     * nombre de messages.
      */
     #[DataProvider('provideForumEvents')]
-    public function testEveryForumEventPurgesTheWholeForum(DomainEventInterface $event): void
+    public function testEveryForumEventPurgesTheWholeForumAndTheMembersPostCounts(DomainEventInterface $event): void
     {
         $this->assertSame(
-            [ForumDisplayCategoryQuery::CACHE_TAG, DisplayTopicQuery::CACHE_TAG],
+            [ForumDisplayCategoryQuery::CACHE_TAG, DisplayTopicQuery::CACHE_TAG, DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG],
             new DomainEventCacheTags()->forEvent($event),
         );
     }

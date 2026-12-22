@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Member\UseCase\Query\DisplayMember;
 
+use App\Application\Member\Port\MemberForumPostCountReaderInterface;
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Shared\CQRS\Query\QueryHandlerInterface;
@@ -20,17 +21,21 @@ final readonly class DisplayMemberQueryHandler implements QueryHandlerInterface
 {
     public function __construct(
         private MemberRepositoryInterface $repository,
+        private MemberForumPostCountReaderInterface $forumPostCounts,
     ) {
     }
 
     public function handle(DisplayMemberQuery $query): MemberItem
     {
-        $member = $this->repository->findByUserAccountId(UserAccountId::fromString($query->userAccountId));
+        $userAccountId = UserAccountId::fromString($query->userAccountId);
+        $member = $this->repository->findByUserAccountId($userAccountId);
 
         if (!$member instanceof Member || $member->isDeleted()) {
             throw new MemberNotFoundException();
         }
 
-        return MemberItem::fromMember($member);
+        $forumPostCount = $this->forumPostCounts->countByMembers([$userAccountId])[$userAccountId->toString()] ?? 0;
+
+        return MemberItem::fromMember($member, $forumPostCount);
     }
 }

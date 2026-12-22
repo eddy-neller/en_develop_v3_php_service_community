@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Member\UseCase\Command\UpdateMemberProfile;
 
+use App\Application\Member\Port\MemberForumPostCountReaderInterface;
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\ReadModel\MemberItem;
 use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
@@ -26,6 +27,7 @@ final readonly class UpdateMemberProfileCommandHandler implements CommandHandler
         private ClockInterface $clock,
         private TransactionalInterface $transactional,
         private DomainEventBusInterface $eventBus,
+        private MemberForumPostCountReaderInterface $forumPostCounts,
     ) {
     }
 
@@ -52,7 +54,9 @@ final readonly class UpdateMemberProfileCommandHandler implements CommandHandler
             $this->repository->save($member);
             $this->eventBus->publishAll($member->releaseEvents());
 
-            return MemberItem::fromMember($member);
+            $forumPostCount = $this->forumPostCounts->countByMembers([$userAccountId])[$userAccountId->toString()] ?? 0;
+
+            return MemberItem::fromMember($member, $forumPostCount);
         });
     }
 }

@@ -18,6 +18,7 @@ use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Tests\Application\Unit\Member\Double\InMemoryMemberForumPostCountReader;
 use DateTimeImmutable;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -42,7 +43,7 @@ final class UpdateMemberProfileTest extends TestCase
         $transactional->method('transactional')->willReturnCallback(static fn (callable $callback) => $callback());
         $clock->method('now')->willReturn(new DateTimeImmutable('2026-12-15 10:00:00'));
 
-        $this->handler = new UpdateMemberProfileCommandHandler($this->repository, $clock, $transactional, $this->eventBus);
+        $this->handler = new UpdateMemberProfileCommandHandler($this->repository, $clock, $transactional, $this->eventBus, new InMemoryMemberForumPostCountReader([self::ACCOUNT => 3]));
     }
 
     public function testHandleMergesTheGivenFieldsAndPublishesTheFact(): void
@@ -59,6 +60,7 @@ final class UpdateMemberProfileTest extends TestCase
         $this->assertSame('Développeur', $item->job);
         $this->assertSame('Salut', $item->signature);
         $this->assertSame('venom', $item->username);
+        $this->assertSame(3, $item->forumPostCount, 'La fiche rendue garde le nombre de messages du forum.');
     }
 
     public function testHandleRefusesAnUnknownMember(): void

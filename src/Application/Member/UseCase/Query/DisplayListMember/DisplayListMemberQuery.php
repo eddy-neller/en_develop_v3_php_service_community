@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Member\UseCase\Query\DisplayListMember;
 
+use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Application\Shared\CQRS\Query\CacheableQueryInterface;
 
 final readonly class DisplayListMemberQuery implements CacheableQueryInterface
@@ -50,6 +51,6 @@ final readonly class DisplayListMemberQuery implements CacheableQueryInterface
 
     public function cacheTags(): array
     {
-        return [self::CACHE_TAG];
+        return [self::CACHE_TAG, DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG];
     }
 }

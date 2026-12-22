@@ -213,6 +213,13 @@ final class MemberResource
     #[Groups(['community_member:read'])]
     public ?string $userbarUrl = null;
 
+    /**
+     * Messages écrits dans le forum, sujets ouverts compris : l'ancien `nbForumMessage`. Le même
+     * nombre que le `nbPost` de l'auteur sous chacun de ses messages.
+     */
+    #[Groups(['community_member:read'])]
+    public int $nbForumPost = 0;
+
     #[Groups(['community_member:read'])]
     public DateTimeImmutable $createdAt;
 

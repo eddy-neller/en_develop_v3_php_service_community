@@ -7,11 +7,13 @@ namespace App\Tests\Application\Unit\Member\UseCase\Query;
 use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Member\UseCase\Query\DisplayListMember\DisplayListMemberQuery;
 use App\Application\Member\UseCase\Query\DisplayListMember\DisplayListMemberQueryHandler;
+use App\Application\Member\UseCase\Query\DisplayMember\DisplayMemberQuery;
 use App\Domain\Member\Model\Member;
 use App\Domain\Member\ValueObject\MemberProfile;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\MemberUsername;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Tests\Application\Unit\Member\Double\InMemoryMemberForumPostCountReader;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -27,12 +29,16 @@ final class DisplayListMemberTest extends TestCase
             ->with(null, ['username' => 'ASC'], 1, 30)
             ->willReturn(['items' => [$this->member()], 'totalItems' => 1, 'totalPages' => 1]);
 
-        $list = new DisplayListMemberQueryHandler($repository)->handle(new DisplayListMemberQuery());
+        $forumPostCounts = new InMemoryMemberForumPostCountReader([self::ACCOUNT => 5]);
+
+        $list = new DisplayListMemberQueryHandler($repository, $forumPostCounts)->handle(new DisplayListMemberQuery());
 
         $this->assertCount(1, $list->items);
         $this->assertSame(self::ACCOUNT, $list->items[0]->userAccountId);
         $this->assertSame('venom', $list->items[0]->username);
         $this->assertSame('Paris', $list->items[0]->city);
+        $this->assertSame(5, $list->items[0]->forumPostCount);
+        $this->assertSame([[self::ACCOUNT]], $forumPostCounts->calls, 'Les compteurs de la page en une lecture.');
         $this->assertSame(1, $list->totalItems);
         $this->assertSame(1, $list->totalPages);
     }
@@ -44,7 +50,7 @@ final class DisplayListMemberTest extends TestCase
             ->with('ven', ['createdAt' => 'DESC'], 2, 10)
             ->willReturn(['items' => [], 'totalItems' => 11, 'totalPages' => 2]);
 
-        $list = new DisplayListMemberQueryHandler($repository)->handle(new DisplayListMemberQuery(
+        $list = new DisplayListMemberQueryHandler($repository, new InMemoryMemberForumPostCountReader())->handle(new DisplayListMemberQuery(
             search: '  ven ',
             page: '2',
             itemsPerPage: '10',
@@ -69,7 +75,7 @@ final class DisplayListMemberTest extends TestCase
             ->with(null, ['username' => 'ASC'], 1, 30)
             ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
 
-        new DisplayListMemberQueryHandler($repository)->handle(new DisplayListMemberQuery(search: $search));
+        new DisplayListMemberQueryHandler($repository, new InMemoryMemberForumPostCountReader())->handle(new DisplayListMemberQuery(search: $search));
     }
 
     public function testTheCacheKeyDependsOnEveryParameterButNotOnTheOrderOfTheSortFields(): void
@@ -82,7 +88,7 @@ final class DisplayListMemberTest extends TestCase
         );
         $this->assertNotSame($query->cacheKey(), new DisplayListMemberQuery(search: 'nom', page: '1', itemsPerPage: '10')->cacheKey());
         $this->assertNotSame($query->cacheKey(), new DisplayListMemberQuery(search: 'ven', page: '2', itemsPerPage: '10', orderBy: ['username' => 'ASC', 'createdAt' => 'DESC'])->cacheKey());
-        $this->assertSame([DisplayListMemberQuery::CACHE_TAG], $query->cacheTags());
+        $this->assertSame([DisplayListMemberQuery::CACHE_TAG, DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG], $query->cacheTags());
         $this->assertSame(3600, $query->cacheTtl());
     }
 

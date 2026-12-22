@@ -99,6 +99,6 @@ final class MemberCollectionProviderTest extends TestCase
     {
         $at = new DateTimeImmutable('2026-12-01 10:00:00');
 
-        return new MemberItem(self::ACCOUNT, 'venom', 'Paris', null, null, null, null, null, 'userbar.png', $at, $at);
+        return new MemberItem(self::ACCOUNT, 'venom', 'Paris', null, null, null, null, null, 'userbar.png', 7, $at, $at);
     }
 }

@@ -332,6 +332,21 @@ final class ForumTest extends BaseTest
         self::assertSame($reply['id'], $topic['lastPost']['id'] ?? null);
     }
 
+    public function testTheProfileOfAMemberCountsTheirForumPosts(): void
+    {
+        $member = self::URL_API . 'community/members/' . $this->userIdOf('user_member');
+        self::assertSame(1, $this->ok(Request::METHOD_GET, $member)['nbForumPost'], 'The topic they opened.');
+
+        $this->ok(Request::METHOD_POST, self::POSTS, ['json' => [
+            'topicId' => ForumTestDataSeeder::WELCOME_ID,
+            'content' => 'Glad to be here.',
+        ]], 'user_member', Response::HTTP_CREATED);
+        self::assertSame(2, $this->ok(Request::METHOD_GET, self::URL_API . 'community/members/me', [], 'user_member')['nbForumPost']);
+
+        $this->ok(Request::METHOD_DELETE, self::WELCOME, [], 'user_moder', Response::HTTP_NO_CONTENT);
+        self::assertSame(0, $this->ok(Request::METHOD_GET, $member)['nbForumPost'], 'A deleted topic uncounts every post of it.');
+    }
+
     public static function provideRepliersToAClosedTopic(): Generator
     {
         yield 'Member' => ['user_member'];
