@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Symfony\DataFixtures\dev\Jukebox;
 
+use App\Domain\Jukebox\ValueObject\CategoryTitle;
+use App\Domain\Jukebox\ValueObject\SongTitle;
 use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
 use App\Infrastructure\Adapter\Storage\Jukebox\S3SongAudioStorage;
 use App\Infrastructure\Persistence\Doctrine\Jukebox\CategoryEntity;
@@ -21,42 +23,35 @@ use getID3;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\SplFileInfo;
 
 /**
- * Jukebox de développement : les deux MP3 de l'API en_develop_v2, versionnés dans `assets/songs/`,
- * rangés sur deux branches pour que les totaux de branche aient un sens.
+ * Jukebox de développement : l'arborescence de `assets/songs/`, telle quelle. Un dossier est une
+ * catégorie, un sous-dossier une sous-catégorie, un MP3 un morceau de son dossier. Trier le jukebox,
+ * c'est donc déplacer ou supprimer des fichiers puis relancer `make fixtures`, sans toucher au code.
  *
- * ```text
- * Anime    └── City Hunter (Without You)
- * J-Pop    └── TM Network  (Get Wild)
- * Jeux vidéo                (vide)
- * ```
+ * - Un dossier sans aucun MP3, ni chez lui ni plus bas, ne donne pas de catégorie.
+ * - L'intitulé d'une catégorie est unique, le nom d'un dossier ne l'est pas : un nom porté par
+ *   plusieurs dossiers (`Dance/new`, `Zouk/new`) est remplacé par son chemin (« Dance - new »).
+ * - `Jeux vidéo` n'a pas de dossier : c'est la catégorie vide, que git ne saurait pas versionner.
  *
- * L'ancienne API ajoutait trente morceaux sans fichier, qu'aucun lecteur ne pouvait jouer : ils ne
- * sont pas repris. Le titre est le nom du fichier sans `.mp3`, comme le ferait un envoi sans tags ;
- * la durée est lue par getID3, comme à l'envoi.
+ * Le titre est le nom du fichier sans `.mp3`, comme le ferait un envoi sans tags ; la durée est lue
+ * par getID3, comme à l'envoi. Un MP3 illisible ou plus lourd que la borne de l'API arrête le
+ * chargement en nommant le fichier.
  *
- * Chaque morceau est déposé sous un nom dérivé de son fichier : un rechargement réécrit les mêmes
- * objets au lieu d'en accumuler. Le second n'a plus d'auteur, comme après la suppression de son
- * compte.
+ * Chaque morceau est déposé sous un nom dérivé de son chemin : un rechargement réécrit les mêmes
+ * objets au lieu d'en accumuler. Un morceau sur cinq n'a plus d'auteur, comme après la suppression
+ * de son compte.
  *
  * Le compteur `song_count` n'est jamais écrit par l'entité (c'est le repository des morceaux qui le
  * tient) : la fixture, qui persiste les entités sans passer par lui, le recalcule à la fin.
  */
 final class JukeboxFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
-    private const string ASSET_DIR = '/assets/songs/';
+    private const string ASSET_DIR = '/assets/songs';
 
-    /**
-     * Intitulé => sous-catégories, chacune avec ses fichiers.
-     *
-     * @var array<string, array<string, list<string>>>
-     */
-    private const array TREE = [
-        'Anime' => ['City Hunter' => ['City Hunter - Without You.mp3']],
-        'J-Pop' => ['TM Network' => ['TM Network - Get Wild (Second Version).mp3']],
-        'Jeux vidéo' => [],
-    ];
+    private const string EMPTY_CATEGORY = 'Jeux vidéo';
 
     public function __construct(
         #[Autowire(param: 'kernel.project_dir')]
@@ -64,6 +59,8 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
         private readonly S3SongAudioStorage $audioStorage,
         private readonly SymfonySlugGenerator $slugGenerator,
         private readonly EntityManagerInterface $entityManager,
+        #[Autowire(param: 'app.song_audio.max_size')]
+        private readonly int $maxSize,
     ) {
     }
 
@@ -71,21 +68,13 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
     {
         $faker = Factory::create('fr_FR');
         $owners = MemberFixtures::userAccountIds();
-        $rank = 0;
+        $files = $this->files();
+        $categories = $this->categories($manager, $faker, $files);
+        $this->category($manager, $faker, self::EMPTY_CATEGORY, null);
 
-        foreach (self::TREE as $title => $children) {
-            $parent = $this->category($manager, $faker, $title, null);
-
-            foreach ($children as $childTitle => $files) {
-                $category = $this->category($manager, $faker, $childTitle, $parent);
-
-                foreach ($files as $file) {
-                    // Le dernier morceau n'a plus d'auteur.
-                    $ownerId = 0 === $rank ? $owners[0] : null;
-                    $this->song($manager, $faker, $category, $file, $ownerId);
-                    ++$rank;
-                }
-            }
+        foreach ($files as $rank => $file) {
+            $ownerId = 1 === $rank % 5 ? null : $owners[$rank % count($owners)];
+            $this->song($manager, $faker, $categories[$file->getRelativePath()], $file, $ownerId);
         }
 
         $manager->flush();
@@ -105,9 +94,56 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
         return ['dev'];
     }
 
+    /**
+     * @return list<SplFileInfo>
+     */
+    private function files(): array
+    {
+        $finder = new Finder()
+            ->files()
+            ->in($this->projectDir . self::ASSET_DIR)
+            ->depth('>= 1')
+            ->name('/\.mp3$/i')
+            ->sortByName();
+
+        return array_values(iterator_to_array($finder));
+    }
+
+    /**
+     * Une catégorie par dossier qui contient un morceau, chez lui ou plus bas.
+     *
+     * @param list<SplFileInfo> $files
+     *
+     * @return array<string, CategoryEntity> indexées par le chemin du dossier
+     */
+    private function categories(ObjectManager $manager, Generator $faker, array $files): array
+    {
+        $paths = [];
+        foreach ($files as $file) {
+            for ($path = $file->getRelativePath(); !in_array($path, ['', '.'], true); $path = dirname($path)) {
+                $paths[$path] = $this->slugGenerator->generate(basename($path))->toString();
+            }
+        }
+
+        // Un parent est un préfixe du chemin de ses enfants : trié, il est toujours créé avant eux.
+        ksort($paths, SORT_STRING);
+        $uses = array_count_values($paths);
+        $categories = [];
+
+        foreach ($paths as $path => $slug) {
+            // PHP change en entier une clé comme « 2024 ».
+            $path = (string) $path;
+            $title = 1 === $uses[$slug] ? basename($path) : str_replace('/', ' - ', $path);
+            $categories[$path] = $this->category($manager, $faker, $title, $categories[dirname($path)] ?? null);
+        }
+
+        return $categories;
+    }
+
     private function category(ObjectManager $manager, Generator $faker, string $title, ?CategoryEntity $parent): CategoryEntity
     {
         $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-3 years', '-1 year'));
+        $title = CategoryTitle::fromString($title)->toString();
 
         $category = new CategoryEntity();
         $category->setId(Uuid::uuid4());
@@ -123,24 +159,33 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
         return $category;
     }
 
-    private function song(ObjectManager $manager, Generator $faker, CategoryEntity $category, string $file, ?string $ownerId): void
+    private function song(ObjectManager $manager, Generator $faker, CategoryEntity $category, SplFileInfo $file, ?string $ownerId): void
     {
-        $path = $this->projectDir . self::ASSET_DIR . $file;
-        $weight = is_file($path) ? filesize($path) : false;
-        $playtime = false === $weight ? null : (new getID3()->analyze($path)['playtime_seconds'] ?? null);
+        $path = $file->getPathname();
+        $weight = $file->getSize();
 
-        if (false === $weight || !is_numeric($playtime)) {
-            throw new RuntimeException(sprintf('The jukebox fixtures need a readable "assets/songs/%s".', $file));
+        if ($weight > $this->maxSize) {
+            throw new RuntimeException(sprintf('"%s" is larger than the %d bytes the jukebox accepts.', $path, $this->maxSize));
         }
 
-        $fileName = md5($file) . '.mp3';
+        $getId3 = new getID3();
+        // Une pochette embarquée peut peser plusieurs Mio : inutile de la garder en mémoire.
+        $getId3->option_save_attachments = false;
+
+        $playtime = $getId3->analyze($path)['playtime_seconds'] ?? null;
+
+        if (!is_numeric($playtime)) {
+            throw new RuntimeException(sprintf('The jukebox fixtures cannot read the duration of "%s".', $path));
+        }
+
+        $fileName = md5($file->getRelativePathname()) . '.mp3';
         $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-1 year', '-1 day'));
 
         $song = new SongEntity();
         $song->setId(Uuid::uuid4());
         $song->setCategory($category);
         $song->setOwnerId(null === $ownerId ? null : Uuid::fromString($ownerId));
-        $song->setTitle(pathinfo($file, PATHINFO_FILENAME));
+        $song->setTitle(SongTitle::fromFileName($file->getFilename())->toString());
         $song->setFileName($fileName);
         $song->setMsDuration((int) round((float) $playtime * 1000));
         $song->setWeight($weight);

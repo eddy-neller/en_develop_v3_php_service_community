@@ -17,6 +17,11 @@
 # Ils partiront sur S3 (back_php/ARCHITECTURE.md, blocage n°1).
 /public/uploads/
 
+# --- Morceaux des fixtures de dev ---
+# Lus par `make fixtures` seulement, a travers le montage du code : plusieurs Go possibles, que
+# les images `app` et `nginx` n'ont pas a embarquer.
+/assets/songs/
+
 # --- Secrets ---
 # .env porte APP_SECRET. La production passe par des variables d'environnement,
 # et Symfony retombe sur .env.dist, qui reste dans le contexte.
