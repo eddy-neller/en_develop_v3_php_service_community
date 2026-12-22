@@ -689,6 +689,123 @@
         <source>app.user.username.taken</source>
         <target>Ce nom d’utilisateur est déjà utilisé. Veuillez en choisir un autre.</target>
       </trans-unit>
+      <!-- Messages des contraintes de src/Presentation (ValidationTranslationsTest). -->
+      <trans-unit id="community.56a1f87" resname="A question cannot have more than {{ limit }} answers.">
+        <source>A question cannot have more than {{ limit }} answers.</source>
+        <target>Une question ne peut pas avoir plus de {{ limit }} réponses.</target>
+      </trans-unit>
+      <trans-unit id="community.b1a1337" resname="A question must have at least {{ limit }} answers.">
+        <source>A question must have at least {{ limit }} answers.</source>
+        <target>Une question doit avoir au moins {{ limit }} réponses.</target>
+      </trans-unit>
+      <trans-unit id="community.aa4783d" resname="A request is answered with &quot;accepted&quot; or &quot;ignored&quot;.">
+        <source>A request is answered with &quot;accepted&quot; or &quot;ignored&quot;.</source>
+        <target>Une demande se traite avec « accepted » ou « ignored ».</target>
+      </trans-unit>
+      <trans-unit id="community.b23feb0" resname="Please choose a category.">
+        <source>Please choose a category.</source>
+        <target>Veuillez choisir une catégorie.</target>
+      </trans-unit>
+      <trans-unit id="community.03ec4a1" resname="Please upload a userbar.">
+        <source>Please upload a userbar.</source>
+        <target>Veuillez envoyer une userbar.</target>
+      </trans-unit>
+      <trans-unit id="community.3fe2a52" resname="Please upload an audio file.">
+        <source>Please upload an audio file.</source>
+        <target>Veuillez envoyer un fichier audio.</target>
+      </trans-unit>
+      <trans-unit id="community.b6a9fb4" resname="Please upload an image.">
+        <source>Please upload an image.</source>
+        <target>Veuillez envoyer une image.</target>
+      </trans-unit>
+      <trans-unit id="community.a8e7231" resname="The action must be one of: open, close, pin, unpin.">
+        <source>The action must be one of: open, close, pin, unpin.</source>
+        <target>L&#x27;action doit être l&#x27;une des suivantes : open, close, pin, unpin.</target>
+      </trans-unit>
+      <trans-unit id="community.5bd3330" resname="The answer must be at least {{ limit }} characters long.">
+        <source>The answer must be at least {{ limit }} characters long.</source>
+        <target>La réponse doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.3c42ce2" resname="The answer must be at most {{ limit }} characters long.">
+        <source>The answer must be at most {{ limit }} characters long.</source>
+        <target>La réponse doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.b85704d" resname="The author must be at least {{ limit }} characters long.">
+        <source>The author must be at least {{ limit }} characters long.</source>
+        <target>L&#x27;auteur doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.a56c8eb" resname="The author must be at most {{ limit }} characters long.">
+        <source>The author must be at most {{ limit }} characters long.</source>
+        <target>L&#x27;auteur doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.37cc502" resname="The comment must be at least {{ limit }} characters long.">
+        <source>The comment must be at least {{ limit }} characters long.</source>
+        <target>Le commentaire doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.189d0e8" resname="The comment must be at most {{ limit }} characters long.">
+        <source>The comment must be at most {{ limit }} characters long.</source>
+        <target>Le commentaire doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.08a43b2" resname="The content must be at least {{ limit }} characters long.">
+        <source>The content must be at least {{ limit }} characters long.</source>
+        <target>Le contenu doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.aaf2ec3" resname="The content must be at most {{ limit }} characters long.">
+        <source>The content must be at most {{ limit }} characters long.</source>
+        <target>Le contenu doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.b85602b" resname="The description must be at least {{ limit }} characters long.">
+        <source>The description must be at least {{ limit }} characters long.</source>
+        <target>La description doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.974d5ab" resname="The description must be at most {{ limit }} characters long.">
+        <source>The description must be at most {{ limit }} characters long.</source>
+        <target>La description doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.9906b6d" resname="The message must be at least {{ limit }} characters long.">
+        <source>The message must be at least {{ limit }} characters long.</source>
+        <target>Le message doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.063a3e5" resname="The message must be at most {{ limit }} characters long.">
+        <source>The message must be at most {{ limit }} characters long.</source>
+        <target>Le message doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.bc490c2" resname="The name must be at least {{ limit }} characters long.">
+        <source>The name must be at least {{ limit }} characters long.</source>
+        <target>Le nom doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.bcb41e8" resname="The name must be at most {{ limit }} characters long.">
+        <source>The name must be at most {{ limit }} characters long.</source>
+        <target>Le nom doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.2c95d6f" resname="The state must be one of: unread, read, archived, deleted.">
+        <source>The state must be one of: unread, read, archived, deleted.</source>
+        <target>L&#x27;état doit être l&#x27;un des suivants : unread, read, archived, deleted.</target>
+      </trans-unit>
+      <trans-unit id="community.29ff48b" resname="The technology must be at least {{ limit }} characters long.">
+        <source>The technology must be at least {{ limit }} characters long.</source>
+        <target>La technologie doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.6472192" resname="The technology must be at most {{ limit }} characters long.">
+        <source>The technology must be at most {{ limit }} characters long.</source>
+        <target>La technologie doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.d9fa5c5" resname="The title must be at least {{ limit }} characters long.">
+        <source>The title must be at least {{ limit }} characters long.</source>
+        <target>Le titre doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.6c9470a" resname="The title must be at most {{ limit }} characters long.">
+        <source>The title must be at most {{ limit }} characters long.</source>
+        <target>Le titre doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.4aeef34" resname="The url must be at least {{ limit }} characters long.">
+        <source>The url must be at least {{ limit }} characters long.</source>
+        <target>L&#x27;URL doit contenir au moins {{ limit }} caractères.</target>
+      </trans-unit>
+      <trans-unit id="community.a48cae2" resname="The url must be at most {{ limit }} characters long.">
+        <source>The url must be at most {{ limit }} characters long.</source>
+        <target>L&#x27;URL doit contenir au plus {{ limit }} caractères.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

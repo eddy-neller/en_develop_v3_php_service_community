@@ -218,6 +218,16 @@ final class SurveyTest extends BaseTest
         yield 'Member' => [['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER'], 'json' => self::PAYLOAD], Response::HTTP_FORBIDDEN, null];
         yield 'Empty' => [$admin + ['json' => []], $invalid, 'title: This value should not be blank.'];
         yield 'Title too short' => [$admin + ['json' => ['title' => 'Q'] + self::PAYLOAD], $invalid, 'title: The title must be at least 2 characters long.'];
+        yield 'Title too short, in French' => [
+            $admin + ['headers' => ['Accept-Language' => 'fr'], 'json' => ['title' => 'Q'] + self::PAYLOAD],
+            $invalid,
+            'title: Le titre doit contenir au moins 2 caractères.',
+        ];
+        yield 'One answer, in French' => [
+            $admin + ['headers' => ['Accept-Language' => 'fr'], 'json' => ['answers' => [['title' => 'PHP']]] + self::PAYLOAD],
+            $invalid,
+            'answers: Une question doit avoir au moins 2 réponses.',
+        ];
         yield 'One answer' => [
             $admin + ['json' => ['answers' => [['title' => 'PHP']]] + self::PAYLOAD],
             $invalid,
