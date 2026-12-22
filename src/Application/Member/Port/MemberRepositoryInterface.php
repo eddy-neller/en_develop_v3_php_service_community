@@ -14,13 +14,14 @@ interface MemberRepositoryInterface
     /**
      * Les membres actifs : une pierre tombale n'a pas de fiche, elle n'est pas listée. `$search`
      * cherche dans le pseudo, sans tenir compte de la casse ; un membre sans pseudo (pas encore
-     * arrivé par le bus) n'y répond donc jamais.
+     * arrivé par le bus) n'y répond donc jamais. `$excluding` retire un membre de la liste, celui qui
+     * la consulte quand c'est l'annuaire.
      *
      * @param array<string, 'ASC'|'DESC'> $orderBy
      *
      * @return array{items: list<Member>, totalItems: int, totalPages: int}
      */
-    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage): array;
+    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage, ?UserAccountId $excluding = null): array;
 
     /**
      * Un second `add()` pour le même compte viole la clé primaire et lève : c'est ce qui départage

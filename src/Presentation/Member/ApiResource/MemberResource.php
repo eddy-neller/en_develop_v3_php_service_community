@@ -126,6 +126,40 @@ use Symfony\Component\Serializer\Attribute\Groups;
             name: self::PREFIX_NAME . 'col',
             provider: MemberCollectionProvider::class,
         ),
+        new GetCollection(
+            uriTemplate: '/members/others',
+            openapi: new Model\Operation(
+                summary: 'Lists the other active members',
+                description: 'The member directory: every active member but the authenticated one, by username unless `order` says otherwise. `q` searches the username, case insensitive; a member whose username has not arrived yet never matches it.',
+                parameters: [
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        required: false,
+                        schema: ['type' => 'string'],
+                    ),
+                    new Model\Parameter(
+                        name: 'order',
+                        in: 'query',
+                        required: false,
+                        schema: [
+                            'type' => 'object',
+                            'properties' => [
+                                'username' => ['type' => 'string', 'enum' => ['asc', 'desc']],
+                                'createdAt' => ['type' => 'string', 'enum' => ['asc', 'desc']],
+                            ],
+                        ],
+                        style: 'deepObject',
+                        explode: true,
+                    ),
+                ],
+                security: [['JWT' => []]]
+            ),
+            paginationClientItemsPerPage: true,
+            security: "is_granted('IS_AUTHENTICATED_FULLY')",
+            name: self::OTHERS_OPERATION_NAME,
+            provider: MemberCollectionProvider::class,
+        ),
         new Get(
             uriTemplate: '/members/{userAccountId}',
             requirements: ['userAccountId' => RouteRequirements::UUID],
@@ -184,6 +218,12 @@ use Symfony\Component\Serializer\Attribute\Groups;
 final class MemberResource
 {
     public const string PREFIX_NAME = 'community-members-';
+
+    /**
+     * L'annuaire, `/members/others` : la liste de l'administrateur, moins celui qui la consulte.
+     * C'est à ce nom que `MemberCollectionProvider` les distingue.
+     */
+    public const string OTHERS_OPERATION_NAME = self::PREFIX_NAME . 'others';
 
     #[ApiProperty(identifier: true)]
     #[Groups(['community_member:read'])]

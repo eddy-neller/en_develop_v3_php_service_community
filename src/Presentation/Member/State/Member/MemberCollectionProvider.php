@@ -11,15 +11,22 @@ use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Presentation\Member\ApiResource\MemberResource;
 use App\Presentation\Member\Presenter\MemberResourcePresenter;
 use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 
+/**
+ * La liste des membres (`/members`, administrateur) et l'annuaire (`/members/others`), dont le
+ * porteur du jeton est retiré.
+ */
 final readonly class MemberCollectionProvider implements ProviderInterface
 {
     use CollectionParameterNormalizerTrait;
+    use TargetMemberTrait;
 
     public function __construct(
         private QueryBusInterface $queryBus,
         private MemberResourcePresenter $presenter,
+        private Security $security,
     ) {
     }
 
@@ -40,6 +47,9 @@ final readonly class MemberCollectionProvider implements ProviderInterface
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListMemberQuery::SORT_FIELDS),
+            excludedUserAccountId: MemberResource::OTHERS_OPERATION_NAME === $operation->getName()
+                ? $this->targetUserAccountId([])
+                : null,
         ));
 
         $request = $context['request'] ?? null;
@@ -54,5 +64,10 @@ final readonly class MemberCollectionProvider implements ProviderInterface
         }
 
         return $items;
+    }
+
+    protected function getSecurity(): Security
+    {
+        return $this->security;
     }
 }

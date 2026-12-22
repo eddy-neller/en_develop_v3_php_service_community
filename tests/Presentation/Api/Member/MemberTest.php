@@ -31,6 +31,8 @@ final class MemberTest extends BaseTest
 
     private const string ME = self::URL_API_OPE . '/me';
 
+    private const string OTHERS = self::URL_API_OPE . '/others';
+
     private const string MERGE_PATCH = 'application/merge-patch+json';
 
     private const array ITEM_SERIALIZATION = [
@@ -152,6 +154,46 @@ final class MemberTest extends BaseTest
         $this->testException(Request::METHOD_GET, self::URL_API_OPE, null === $token ? [] : ['auth_bearer' => $token], [
             'class' => ClientExceptionInterface::class,
             'code' => $status,
+            'message' => null,
+        ]);
+    }
+
+    public function testTheDirectoryListsTheOtherActiveMembers(): void
+    {
+        $this->addActiveMember('user_admin', 'anna');
+
+        $response = $this->request(Request::METHOD_GET, self::OTHERS, [
+            'auth_bearer' => $this->getToken('user_member'),
+        ]);
+        self::assertNotNull($response);
+
+        $items = $response->toArray();
+
+        // Ni soi-même, ni la pierre tombale, ni le compte que le bus n'a pas encore provisionné.
+        self::assertSame([$this->userIdOf('user_admin')], array_column($items, 'userAccountId'));
+        self::assertSame('anna', $items[0]['username']);
+        self::assertSame('1', $response->getHeaders()['x-total-count'][0]);
+    }
+
+    public function testTheDirectorySearchesTheUsername(): void
+    {
+        $this->addActiveMember('user_admin', 'anna');
+
+        $response = $this->request(Request::METHOD_GET, self::OTHERS, [
+            'auth_bearer' => $this->getToken('user_moder'),
+            'query' => ['q' => 'VEN'],
+        ]);
+        self::assertNotNull($response);
+
+        // Un membre que le bus n'a pas encore provisionné peut déjà consulter l'annuaire.
+        self::assertSame(['venom'], array_column($response->toArray(), 'username'));
+    }
+
+    public function testTheDirectoryRequiresAToken(): void
+    {
+        $this->testException(Request::METHOD_GET, self::OTHERS, [], [
+            'class' => ClientExceptionInterface::class,
+            'code' => Response::HTTP_UNAUTHORIZED,
             'message' => null,
         ]);
     }
@@ -390,5 +432,22 @@ final class MemberTest extends BaseTest
     private function itemOf(string $username): string
     {
         return self::URL_API_OPE . '/' . $this->userIdOf($username);
+    }
+
+    private function addActiveMember(string $account, string $username): void
+    {
+        $container = self::getContainer();
+        $members = $container->get(MemberRepositoryInterface::class);
+        $transactional = $container->get(TransactionalInterface::class);
+
+        if (!$members instanceof MemberRepositoryInterface || !$transactional instanceof TransactionalInterface) {
+            throw new RuntimeException('Member test data services not found.');
+        }
+
+        $at = new DateTimeImmutable('2026-12-01 10:00:00');
+        $transactional->transactional(function () use ($members, $account, $username, $at): void {
+            $members->add(Member::provision(UserAccountId::fromString($this->userIdOf($account)), MemberUsername::fromString($username), $at, $at));
+        });
+        $this->getManager()->clear();
     }
 }

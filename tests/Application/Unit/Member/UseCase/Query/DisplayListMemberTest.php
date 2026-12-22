@@ -26,7 +26,7 @@ final class DisplayListMemberTest extends TestCase
     {
         $repository = $this->createMock(MemberRepositoryInterface::class);
         $repository->expects($this->once())->method('list')
-            ->with(null, ['username' => 'ASC'], 1, 30)
+            ->with(null, ['username' => 'ASC'], 1, 30, null)
             ->willReturn(['items' => [$this->member()], 'totalItems' => 1, 'totalPages' => 1]);
 
         $forumPostCounts = new InMemoryMemberForumPostCountReader([self::ACCOUNT => 5]);
@@ -47,7 +47,7 @@ final class DisplayListMemberTest extends TestCase
     {
         $repository = $this->createMock(MemberRepositoryInterface::class);
         $repository->expects($this->once())->method('list')
-            ->with('ven', ['createdAt' => 'DESC'], 2, 10)
+            ->with('ven', ['createdAt' => 'DESC'], 2, 10, null)
             ->willReturn(['items' => [], 'totalItems' => 11, 'totalPages' => 2]);
 
         $list = new DisplayListMemberQueryHandler($repository, new InMemoryMemberForumPostCountReader())->handle(new DisplayListMemberQuery(
@@ -61,6 +61,17 @@ final class DisplayListMemberTest extends TestCase
         $this->assertSame(11, $list->totalItems);
     }
 
+    public function testTheDirectoryLeavesOutTheMemberWhoReadsIt(): void
+    {
+        $repository = $this->createMock(MemberRepositoryInterface::class);
+        $repository->expects($this->once())->method('list')
+            ->with(null, ['username' => 'ASC'], 1, 30, UserAccountId::fromString(self::ACCOUNT))
+            ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
+
+        new DisplayListMemberQueryHandler($repository, new InMemoryMemberForumPostCountReader())
+            ->handle(new DisplayListMemberQuery(excludedUserAccountId: self::ACCOUNT));
+    }
+
     public static function provideBlankSearches(): iterable
     {
         yield 'empty' => [''];
@@ -72,7 +83,7 @@ final class DisplayListMemberTest extends TestCase
     {
         $repository = $this->createMock(MemberRepositoryInterface::class);
         $repository->expects($this->once())->method('list')
-            ->with(null, ['username' => 'ASC'], 1, 30)
+            ->with(null, ['username' => 'ASC'], 1, 30, null)
             ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
 
         new DisplayListMemberQueryHandler($repository, new InMemoryMemberForumPostCountReader())->handle(new DisplayListMemberQuery(search: $search));
@@ -88,6 +99,11 @@ final class DisplayListMemberTest extends TestCase
         );
         $this->assertNotSame($query->cacheKey(), new DisplayListMemberQuery(search: 'nom', page: '1', itemsPerPage: '10')->cacheKey());
         $this->assertNotSame($query->cacheKey(), new DisplayListMemberQuery(search: 'ven', page: '2', itemsPerPage: '10', orderBy: ['username' => 'ASC', 'createdAt' => 'DESC'])->cacheKey());
+        $this->assertNotSame(
+            $query->cacheKey(),
+            new DisplayListMemberQuery(search: 'ven', page: '1', itemsPerPage: '10', orderBy: ['username' => 'ASC', 'createdAt' => 'DESC'], excludedUserAccountId: self::ACCOUNT)->cacheKey(),
+            "L'annuaire d'un membre n'est pas la liste de l'administrateur.",
+        );
         $this->assertSame([DisplayListMemberQuery::CACHE_TAG, DisplayMemberQuery::FORUM_POST_COUNT_CACHE_TAG], $query->cacheTags());
         $this->assertSame(3600, $query->cacheTtl());
     }

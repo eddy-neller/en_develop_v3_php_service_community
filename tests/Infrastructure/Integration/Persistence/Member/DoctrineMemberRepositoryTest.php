@@ -173,6 +173,20 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
         $this->assertSame(2, $result['totalPages']);
     }
 
+    public function testListLeavesTheExcludedMemberOutOfTheItemsAndTheTotal(): void
+    {
+        $at = new DateTimeImmutable('2026-12-01 09:00:00');
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('zzlistvenom'), $at, $at));
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::OTHER), MemberUsername::fromString('zzlistanna'), $at, $at));
+
+        $this->em->clear();
+
+        $result = $this->repository->list('zzlist', [], 1, 10, UserAccountId::fromString(self::ACCOUNT));
+
+        $this->assertSame(['zzlistanna'], array_map(static fn (Member $member): ?string => $member->getUsername()?->toString(), $result['items']));
+        $this->assertSame(1, $result['totalItems']);
+    }
+
     /**
      * `%` et `_` sont cherchés tels quels : sans échappement, `_` répondrait pour n'importe quel
      * caractère, et `%` pour tous les membres.

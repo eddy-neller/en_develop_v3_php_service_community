@@ -22,12 +22,16 @@ final readonly class DisplayListMemberQuery implements CacheableQueryInterface
 
     /**
      * @param array<string, 'ASC'|'DESC'> $orderBy
+     * @param string|null                 $excludedUserAccountId le membre qui consulte l'annuaire,
+     *                                                           qui ne s'y voit pas ; null pour la
+     *                                                           liste de l'administrateur
      */
     public function __construct(
         public ?string $search = null,
         public ?string $page = null,
         public ?string $itemsPerPage = null,
         public array $orderBy = [],
+        public ?string $excludedUserAccountId = null,
     ) {
     }
 
@@ -41,6 +45,7 @@ final readonly class DisplayListMemberQuery implements CacheableQueryInterface
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
             'orderBy' => $orderBy,
+            'excluded' => $this->excludedUserAccountId,
         ]));
     }
 

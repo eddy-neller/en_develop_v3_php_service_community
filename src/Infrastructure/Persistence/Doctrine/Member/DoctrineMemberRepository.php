@@ -32,7 +32,7 @@ final readonly class DoctrineMemberRepository implements MemberRepositoryInterfa
         return null === $entity ? null : $this->mapper->toDomain($entity);
     }
 
-    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage): array
+    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage, ?UserAccountId $excluding = null): array
     {
         $qb = $this->em->createQueryBuilder()
             ->select('m')
@@ -44,6 +44,11 @@ final readonly class DoctrineMemberRepository implements MemberRepositoryInterfa
             // `%` et `_` cherchés tels quels : PostgreSQL échappe par l'antislash dans un LIKE.
             $qb->andWhere('LOWER(m.username) LIKE :search')
                 ->setParameter('search', '%' . addcslashes(mb_strtolower($search), '%_\\') . '%');
+        }
+
+        if ($excluding instanceof UserAccountId) {
+            $qb->andWhere('m.userAccountId <> :excluding')
+                ->setParameter('excluding', $excluding->toString());
         }
 
         foreach ($orderBy as $field => $direction) {
