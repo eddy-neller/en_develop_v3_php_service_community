@@ -26,6 +26,15 @@
 
     <rule ref="rulesets/design.xml">
         <exclude name="CouplingBetweenObjects"/>
+        <exclude name="NumberOfChildren"/>
+    </rule>
+
+    <!-- DomainException a une fille par module, plus les exceptions du SharedKernel : 15 avec
+         ContactForm, le seuil par défaut. Une hiérarchie large par construction, pas déséquilibrée. -->
+    <rule ref="rulesets/design.xml/NumberOfChildren">
+        <properties>
+            <property name="minimum" value="20"/>
+        </properties>
     </rule>
 
     <rule ref="rulesets/naming.xml/ShortVariable">
