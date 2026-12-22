@@ -184,6 +184,18 @@ final class ContactTest extends BaseTest
         $this->fails(Request::METHOD_POST, self::CONTACTS, $code, ['json' => ['recipientId' => $recipientId]], $username, $message);
     }
 
+    public function testARefusalIsExplainedInTheRequestedLanguage(): void
+    {
+        $response = $this->request(Request::METHOD_POST, self::CONTACTS, [
+            'headers' => ['Accept-Language' => 'fr-FR,fr;q=0.9'],
+            'json' => ['recipientId' => $this->userIdOf('user_member_1')],
+        ] + $this->as('user_member'));
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+
+        self::assertSame('Ce membre vous a déjà envoyé une demande.', $response->toArray(false)['detail'] ?? null);
+    }
+
     // ------------------------------------------------------------------ réponse
 
     public function testPatchAcceptedByTheRecipientMakesThemContacts(): void
