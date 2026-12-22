@@ -34,7 +34,7 @@ trait ContactListTrait
         $output = $this->queryBus->dispatch(new DisplayListContactQuery(
             memberId: $this->currentMember->userAccountId(),
             box: $box,
-            states: $this->normalizeStates($filters['state'] ?? null),
+            states: $this->normalizeListParameter($filters['state'] ?? null),
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
         ));
@@ -46,24 +46,5 @@ trait ContactListTrait
         }
 
         return array_map($this->presenter->toResource(...), $output->items);
-    }
-
-    /**
-     * `state=asked` ou `state[]=asked&state[]=ignored`, comme le `SearchFilter` d'en_develop_v2. Une
-     * valeur qui n'est pas une chaîne est écartée.
-     *
-     * @return list<string>
-     */
-    private function normalizeStates(mixed $state): array
-    {
-        if (is_string($state)) {
-            return [$state];
-        }
-
-        if (!is_array($state)) {
-            return [];
-        }
-
-        return array_values(array_filter($state, is_string(...)));
     }
 }

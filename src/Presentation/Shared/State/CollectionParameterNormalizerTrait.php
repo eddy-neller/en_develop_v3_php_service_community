@@ -12,6 +12,25 @@ trait CollectionParameterNormalizerTrait
     }
 
     /**
+     * Une valeur ou une liste : `state=asked` ou `state[]=asked&state[]=ignored`, comme le
+     * `SearchFilter` d'en_develop_v2. Une valeur qui n'est pas une chaîne est écartée.
+     *
+     * @return list<string>
+     */
+    private function normalizeListParameter(mixed $value): array
+    {
+        if (is_string($value)) {
+            return [$value];
+        }
+
+        if (!is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter($value, is_string(...)));
+    }
+
+    /**
      * @param list<string> $allowedFields
      *
      * @return array<string, 'ASC'|'DESC'>
