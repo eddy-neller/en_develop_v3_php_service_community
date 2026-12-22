@@ -147,6 +147,16 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->assertSame(1, $result['totalPages']);
     }
 
+    public function testListAcceptedOfListsTheLastAcceptedFirstWhateverTheRequestDate(): void
+    {
+        $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB, ContactStatus::Accepted, day: 1, answeredDay: 9));
+        $this->repository->add($this->contact(self::SECOND_ID, self::CAROL, self::ALICE, ContactStatus::Accepted, day: 5, answeredDay: 6));
+
+        $result = $this->repository->listAcceptedOf($this->member(self::ALICE), 1, 30);
+
+        $this->assertSame([self::FIRST_ID, self::SECOND_ID], $this->ids($result['items']));
+    }
+
     public function testListAcceptedOfIsPaginated(): void
     {
         $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB, ContactStatus::Accepted, day: 1));
@@ -248,7 +258,7 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         ));
     }
 
-    private function contact(string $id, string $requester, string $recipient, ContactStatus $status = ContactStatus::Asked, int $day = 1): Contact
+    private function contact(string $id, string $requester, string $recipient, ContactStatus $status = ContactStatus::Asked, int $day = 1, ?int $answeredDay = null): Contact
     {
         $createdAt = new DateTimeImmutable(sprintf('2026-01-%02d 10:00:00', $day));
 
@@ -258,7 +268,7 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
             recipientId: $this->member($recipient),
             status: $status,
             createdAt: $createdAt,
-            updatedAt: $createdAt,
+            updatedAt: null === $answeredDay ? $createdAt : new DateTimeImmutable(sprintf('2026-01-%02d 10:00:00', $answeredDay)),
         );
     }
 

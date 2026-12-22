@@ -120,7 +120,9 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
             ->setParameter('member', $member->toString())
             ->setParameter('accepted', ContactStatus::Accepted->value);
 
-        return $this->paginate($qb, $page, $itemsPerPage);
+        // Une demande acceptée ne change plus : sa date de mise à jour est celle de l'acceptation,
+        // celle que la carte d'un contact affiche (« Depuis »).
+        return $this->paginate($qb, $page, $itemsPerPage, 'updatedAt');
     }
 
     public function listReceivedBy(MemberId $member, array $statuses, int $page, int $itemsPerPage): array
@@ -205,10 +207,10 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
     /**
      * @return array{items: list<Contact>, totalItems: int, totalPages: int}
      */
-    private function paginate(QueryBuilder $qb, int $page, int $itemsPerPage): array
+    private function paginate(QueryBuilder $qb, int $page, int $itemsPerPage, string $newestFirstBy = 'createdAt'): array
     {
-        $qb->orderBy('c.createdAt', 'DESC')
-            // Départage des demandes écrites dans la même seconde : sans clé totale, l'une pourrait
+        $qb->orderBy('c.' . $newestFirstBy, 'DESC')
+            // Départage des demandes datées de la même seconde : sans clé totale, l'une pourrait
             // apparaître sur deux pages.
             ->addOrderBy('c.id', 'DESC')
             ->setFirstResult(max(0, ($page - 1) * $itemsPerPage))

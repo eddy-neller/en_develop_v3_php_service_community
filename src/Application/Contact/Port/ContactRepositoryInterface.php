@@ -50,7 +50,8 @@ interface ContactRepositoryInterface
     public function countPendingReceivedBy(MemberId $member): int;
 
     /**
-     * Les contacts acceptés du membre, qu'il ait envoyé la demande ou l'ait reçue.
+     * Les contacts acceptés du membre, qu'il ait envoyé la demande ou l'ait reçue, les derniers
+     * acceptés d'abord.
      *
      * @return array{items: list<Contact>, totalItems: int, totalPages: int}
      */
