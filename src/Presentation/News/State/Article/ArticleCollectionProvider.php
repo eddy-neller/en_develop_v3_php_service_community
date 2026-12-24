@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les articles publiés, un auteur y voit en plus
- * ses articles en attente, l'administrateur les voit tous. `published` filtre ce que chacun voit.
+ * ses articles en attente, l'administrateur les voit tous. `published` et `q`, dans le titre,
+ * filtrent ce que chacun voit.
  */
 final readonly class ArticleCollectionProvider implements ProviderInterface
 {
@@ -41,6 +42,8 @@ final readonly class ArticleCollectionProvider implements ProviderInterface
             $filters = [];
         }
 
+        $search = $filters['q'] ?? null;
+
         $output = $this->queryBus->dispatch(new DisplayListArticleQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
@@ -48,6 +51,7 @@ final readonly class ArticleCollectionProvider implements ProviderInterface
             published: $this->normalizePublished($filters['published'] ?? null),
             viewerId: $this->reader->userAccountId(),
             includeUnpublished: $this->reader->isAdministrator(),
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

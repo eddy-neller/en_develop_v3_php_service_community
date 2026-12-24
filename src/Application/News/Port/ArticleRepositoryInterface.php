@@ -21,6 +21,7 @@ interface ArticleRepositoryInterface
      * @param AuthorId|null               $viewer            `null` : visiteur anonyme
      * @param bool                        $canSeeUnpublished vrai pour un administrateur : il voit tout
      * @param bool|null                   $published         filtre appliqué à ce que le lecteur voit ; `null` : publiés ou non
+     * @param string|null                 $search            texte à trouver dans le titre, en toute langue, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy           champs de `DisplayListArticleQuery::SORT_FIELDS`
      *
      * @return array{items: list<Article>, totalItems: int, totalPages: int}
@@ -29,6 +30,7 @@ interface ArticleRepositoryInterface
         ?AuthorId $viewer,
         bool $canSeeUnpublished,
         ?bool $published,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,

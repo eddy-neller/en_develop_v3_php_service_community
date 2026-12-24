@@ -103,6 +103,10 @@ final class NewsTest extends BaseTest
         yield 'Author' => ['user_moder', [], ['Winter sale', ...self::PUBLISHED]];
         yield 'Author asking for pending ones' => ['user_moder', ['published' => 'false'], ['Winter sale']];
         yield 'Administrator' => ['user_admin', [], ['Winter sale', ...self::PUBLISHED, 'Orphan news']];
+        yield 'Visitor searching in English' => [null, ['q' => 'LAUNCH'], ['Site launch']];
+        yield 'Visitor searching in French' => [null, ['q' => 'lancement'], ['Site launch']];
+        yield 'Visitor searching for a pending one' => [null, ['q' => 'winter'], []];
+        yield 'Administrator searching for a pending one' => ['user_admin', ['q' => 'winter'], ['Winter sale']];
         yield 'Administrator asking for published ones' => ['user_admin', ['published' => 'true'], self::PUBLISHED];
     }
 

@@ -36,6 +36,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   l'administrateur seul publie, et retouche tous les articles ;
  * - un article naît en attente : il n'existe que pour l'administrateur et pour son auteur, absent
  *   des listes des autres, qui reçoivent 404 par son identifiant ;
+ * - la liste se cherche par titre (`q`), anglais ou français, sans casse ni accents obligatoires ;
  * - l'auteur est un identifiant de compte et son pseudo (`member`), plus l'IRI d'un utilisateur ;
  *   il disparaît quand le compte est supprimé, l'article reste.
  */
@@ -101,6 +102,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         description: 'Filters what the caller may see: visitors only see published articles, authors also see their pending ones, administrators see all of them.',
                         required: false,
                         schema: ['type' => 'boolean'],
+                    ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title in every language, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
                     ),
                 ]
             ),

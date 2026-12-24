@@ -224,6 +224,7 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
             viewer: null !== $viewer ? AuthorId::fromString($viewer) : null,
             canSeeUnpublished: $canSeeUnpublished,
             published: $published,
+            search: null,
             orderBy: ['title' => 'ASC'],
             page: 1,
             itemsPerPage: 10,
@@ -233,14 +234,42 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         $this->assertSame(count($expectedTitles), $result['totalItems']);
     }
 
+    /**
+     * @param list<string> $expectedIds
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheTitleInEveryLanguage(string $search, array $expectedIds): void
+    {
+        $this->repository->add($this->article(self::FIRST_ID, title: 'Summer', french: 'Été 100% soleil'));
+        $this->repository->add($this->article(self::SECOND_ID, title: 'Cafe news', french: 'Le comptoir'));
+        $this->repository->add($this->article(self::THIRD_ID, author: self::ALICE, published: false, title: 'Summer draft'));
+
+        $result = $this->repository->list(null, false, null, $search, ['title' => 'ASC'], 1, 10);
+
+        $this->assertSame($expectedIds, $this->ids($result['items']));
+        $this->assertSame(count($expectedIds), $result['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'in English, published only' => ['summer', [self::FIRST_ID]];
+        yield 'in French, without the accents' => ['ETE', [self::FIRST_ID]];
+        yield 'with an accent the title lacks' => ['CAFÉ', [self::SECOND_ID]];
+        yield 'a percent sign is a character' => ['0% s', [self::FIRST_ID]];
+        yield 'not the name of the language' => ['"en"', []];
+    }
+
     public function testListPaginatesWithATotalOrder(): void
     {
         foreach ([self::THIRD_ID, self::FIRST_ID, self::SECOND_ID] as $id) {
             $this->repository->add($this->article($id));
         }
 
-        $firstPage = $this->repository->list(null, false, null, ['createdAt' => 'DESC'], 1, 2);
-        $secondPage = $this->repository->list(null, false, null, ['createdAt' => 'DESC'], 2, 2);
+        $firstPage = $this->repository->list(null, false, null, null, ['createdAt' => 'DESC'], 1, 2);
+        $secondPage = $this->repository->list(null, false, null, null, ['createdAt' => 'DESC'], 2, 2);
 
         $this->assertSame(3, $firstPage['totalItems']);
         $this->assertSame(2, $firstPage['totalPages']);
@@ -254,7 +283,7 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         $this->repository->add($this->article(self::SECOND_ID));
         $this->em->getConnection()->executeStatement('UPDATE news_article SET comment_count = 9 WHERE id = :id', ['id' => self::SECOND_ID]);
 
-        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($this->repository->list(null, false, null, ['nbComment' => 'DESC'], 1, 10)['items']));
+        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($this->repository->list(null, false, null, null, ['nbComment' => 'DESC'], 1, 10)['items']));
     }
 
     /**
@@ -293,6 +322,7 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         bool $published = true,
         ?string $title = null,
         ?string $imageName = null,
+        ?string $french = null,
     ): Article {
         $title ??= 'Article ' . substr($id, 0, 8);
         $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
@@ -300,7 +330,7 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         return Article::reconstitute(
             id: ArticleId::fromString($id),
             authorId: null !== $author ? AuthorId::fromString($author) : null,
-            title: ArticleTitle::fromTranslations(['en' => $title, 'fr' => $title . ' en français']),
+            title: ArticleTitle::fromTranslations(['en' => $title, 'fr' => $french ?? $title . ' en français']),
             slug: Slug::fromString(strtolower(str_replace(' ', '-', $title))),
             content: ArticleContent::fromTranslations(['en' => 'The site is online.', 'fr' => 'Le site est en ligne.']),
             published: $published,

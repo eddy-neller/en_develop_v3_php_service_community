@@ -20,6 +20,7 @@ doctrine:
         dql:
             string_functions:
                 SEARCHABLE: App\Infrastructure\Persistence\Doctrine\Function\SearchableFunction
+                TRANSLATION: App\Infrastructure\Persistence\Doctrine\Function\TranslationFunction
         mappings:
             Infrastructure:
                 type: attribute

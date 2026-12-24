@@ -30,12 +30,13 @@ final class InMemoryArticleRepository implements ArticleRepositoryInterface
         return ArticleId::fromString($this->nextId);
     }
 
-    public function list(?AuthorId $viewer, bool $canSeeUnpublished, ?bool $published, array $orderBy, int $page, int $itemsPerPage): array
+    public function list(?AuthorId $viewer, bool $canSeeUnpublished, ?bool $published, ?string $search, array $orderBy, int $page, int $itemsPerPage): array
     {
         $this->lastListArguments = [
             'viewer' => $viewer?->toString(),
             'canSeeUnpublished' => $canSeeUnpublished,
             'published' => $published,
+            'search' => $search,
             'orderBy' => $orderBy,
             'page' => $page,
             'itemsPerPage' => $itemsPerPage,

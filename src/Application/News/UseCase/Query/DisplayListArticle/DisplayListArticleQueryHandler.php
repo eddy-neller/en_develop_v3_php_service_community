@@ -27,10 +27,13 @@ final readonly class DisplayListArticleQueryHandler implements QueryHandlerInter
         $orderBy = [] !== $query->orderBy ? $query->orderBy : ['createdAt' => 'DESC'];
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
 
+        $search = trim($query->search ?? '');
+
         $result = $this->repository->list(
             viewer: null !== $query->viewerId ? AuthorId::fromString($query->viewerId) : null,
             canSeeUnpublished: $query->includeUnpublished,
             published: $query->published,
+            search: '' !== $search ? $search : null,
             orderBy: $orderBy,
             page: $pagination->page,
             itemsPerPage: $pagination->itemsPerPage,

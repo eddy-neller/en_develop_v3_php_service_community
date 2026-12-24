@@ -26,7 +26,7 @@ final class DisplayListArticleTest extends TestCase
         $list = $this->handler()->handle(new DisplayListArticleQuery());
 
         $this->assertSame(
-            ['viewer' => null, 'canSeeUnpublished' => false, 'published' => null, 'orderBy' => ['createdAt' => 'DESC'], 'page' => 1, 'itemsPerPage' => 30],
+            ['viewer' => null, 'canSeeUnpublished' => false, 'published' => null, 'search' => null, 'orderBy' => ['createdAt' => 'DESC'], 'page' => 1, 'itemsPerPage' => 30],
             $this->articles->lastListArguments,
         );
         $this->assertCount(1, $list->items);
@@ -43,12 +43,20 @@ final class DisplayListArticleTest extends TestCase
             published: false,
             viewerId: NewsIds::MODERATOR,
             includeUnpublished: true,
+            search: ' Sale ',
         ));
 
         $this->assertSame(
-            ['viewer' => NewsIds::MODERATOR, 'canSeeUnpublished' => true, 'published' => false, 'orderBy' => ['title' => 'ASC'], 'page' => 2, 'itemsPerPage' => 5],
+            ['viewer' => NewsIds::MODERATOR, 'canSeeUnpublished' => true, 'published' => false, 'search' => 'Sale', 'orderBy' => ['title' => 'ASC'], 'page' => 2, 'itemsPerPage' => 5],
             $this->articles->lastListArguments,
         );
+    }
+
+    public function testABlankSearchIsIgnored(): void
+    {
+        $this->handler()->handle(new DisplayListArticleQuery(search: '  '));
+
+        $this->assertNull($this->articles->lastListArguments['search'] ?? null);
     }
 
     /**
@@ -85,9 +93,10 @@ final class DisplayListArticleTest extends TestCase
             new DisplayListArticleQuery(viewerId: NewsIds::OTHER_MODERATOR)->cacheKey(),
             new DisplayListArticleQuery(includeUnpublished: true)->cacheKey(),
             new DisplayListArticleQuery(published: true)->cacheKey(),
+            new DisplayListArticleQuery(search: 'sale')->cacheKey(),
         ];
 
-        $this->assertCount(5, array_unique($keys));
+        $this->assertCount(6, array_unique($keys));
         $this->assertSame(
             new DisplayListArticleQuery(viewerId: NewsIds::MODERATOR, includeUnpublished: true)->cacheKey(),
             new DisplayListArticleQuery(viewerId: NewsIds::OTHER_MODERATOR, includeUnpublished: true)->cacheKey(),

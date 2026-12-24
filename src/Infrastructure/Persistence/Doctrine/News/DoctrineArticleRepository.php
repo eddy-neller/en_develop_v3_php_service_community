@@ -11,6 +11,7 @@ use App\Domain\News\Model\Article;
 use App\Domain\News\ValueObject\ArticleId;
 use App\Domain\News\ValueObject\ArticleTitle;
 use App\Domain\News\ValueObject\AuthorId;
+use App\Domain\SharedKernel\ValueObject\LocalizedText;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -46,6 +47,7 @@ final readonly class DoctrineArticleRepository implements ArticleRepositoryInter
         ?AuthorId $viewer,
         bool $canSeeUnpublished,
         ?bool $published,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,
@@ -62,6 +64,13 @@ final readonly class DoctrineArticleRepository implements ArticleRepositoryInter
 
         if (null !== $published) {
             $qb->andWhere('a.published = :published')->setParameter('published', $published);
+        }
+
+        if (null !== $search) {
+            $qb->andWhere($qb->expr()->orX(...array_map(
+                static fn (string $locale): string => sprintf("SEARCHABLE(TRANSLATION(a.title, '%s')) LIKE SEARCHABLE(:search)", $locale),
+                LocalizedText::SUPPORTED_LOCALES,
+            )))->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
         }
 
         foreach ($orderBy as $field => $direction) {
