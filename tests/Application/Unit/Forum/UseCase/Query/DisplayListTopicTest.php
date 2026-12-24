@@ -36,7 +36,7 @@ final class DisplayListTopicTest extends TestCase
         $this->assertNull($list->items[0]->initialPost, 'a list carries no initial post');
         $this->assertSame(2, $list->totalItems);
         $this->assertSame(1, $list->totalPages);
-        $this->assertSame(['categoryIds' => null, 'pinned' => null, 'closed' => null, 'page' => 2, 'itemsPerPage' => 10], $this->topics->lastListArguments);
+        $this->assertSame(['categoryIds' => null, 'pinned' => null, 'closed' => null, 'search' => null, 'page' => 2, 'itemsPerPage' => 10], $this->topics->lastListArguments);
         $this->assertCount(1, $this->authors->calls, 'one directory call for the whole page');
     }
 
@@ -45,7 +45,7 @@ final class DisplayListTopicTest extends TestCase
         $this->handler()->handle(new DisplayListTopicQuery(categoryId: ForumIds::GAMES));
 
         $this->assertSame(
-            ['categoryIds' => [ForumIds::GAMES], 'pinned' => null, 'closed' => null, 'page' => 1, 'itemsPerPage' => 30],
+            ['categoryIds' => [ForumIds::GAMES], 'pinned' => null, 'closed' => null, 'search' => null, 'page' => 1, 'itemsPerPage' => 30],
             $this->topics->lastListArguments,
         );
     }
@@ -55,7 +55,19 @@ final class DisplayListTopicTest extends TestCase
         $this->handler()->handle(new DisplayListTopicQuery(categoryId: ForumIds::GAMES, pinned: true, closed: false, includeSubcategories: true));
 
         $this->assertSame(
-            ['categoryIds' => [ForumIds::GAMES, ForumIds::PC, ForumIds::CONSOLES], 'pinned' => true, 'closed' => false, 'page' => 1, 'itemsPerPage' => 30],
+            ['categoryIds' => [ForumIds::GAMES, ForumIds::PC, ForumIds::CONSOLES], 'pinned' => true, 'closed' => false, 'search' => null, 'page' => 1, 'itemsPerPage' => 30],
+            $this->topics->lastListArguments,
+        );
+    }
+
+    public function testTheSearchIsTrimmedAndABlankOneIgnored(): void
+    {
+        $this->handler()->handle(new DisplayListTopicQuery(search: ' Café '));
+        $this->assertSame('Café', $this->topics->lastListArguments['search'] ?? null);
+
+        $this->handler()->handle(new DisplayListTopicQuery(search: '  '));
+        $this->assertSame(
+            ['categoryIds' => null, 'pinned' => null, 'closed' => null, 'search' => null, 'page' => 1, 'itemsPerPage' => 30],
             $this->topics->lastListArguments,
         );
     }
@@ -74,6 +86,7 @@ final class DisplayListTopicTest extends TestCase
         $this->assertStringStartsWith('forum-topic-list-', $query->cacheKey());
         $this->assertNotSame($query->cacheKey(), new DisplayListTopicQuery('1', '30', ForumIds::GAMES, true, false)->cacheKey());
         $this->assertNotSame($query->cacheKey(), new DisplayListTopicQuery('1', '30', ForumIds::GAMES, true, includeSubcategories: true)->cacheKey());
+        $this->assertNotSame($query->cacheKey(), new DisplayListTopicQuery('1', '30', ForumIds::GAMES, true, search: 'café')->cacheKey());
         $this->assertSame(3600, $query->cacheTtl());
         $this->assertSame(['forum-topics'], $query->cacheTags());
     }

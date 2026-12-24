@@ -84,10 +84,10 @@ final class InMemoryTopicRepository implements TopicRepositoryInterface
         return $topics;
     }
 
-    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, int $page, int $itemsPerPage): array
+    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, ?string $search, int $page, int $itemsPerPage): array
     {
         $categories = null !== $categoryIds ? array_map(static fn (CategoryId $id): string => $id->toString(), $categoryIds) : null;
-        $this->lastListArguments = ['categoryIds' => $categories, 'pinned' => $pinned, 'closed' => $closed, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
+        $this->lastListArguments = ['categoryIds' => $categories, 'pinned' => $pinned, 'closed' => $closed, 'search' => $search, 'page' => $page, 'itemsPerPage' => $itemsPerPage];
 
         $items = array_values(array_filter(
             $this->topics,

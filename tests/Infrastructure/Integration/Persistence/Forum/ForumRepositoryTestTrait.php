@@ -92,7 +92,7 @@ trait ForumRepositoryTestTrait
     /**
      * Ouvre un sujet et rend son identifiant.
      */
-    private function openTopic(string $categoryId, string $authorId = self::ALICE, string $at = '2026-12-20 10:00:00'): string
+    private function openTopic(string $categoryId, string $authorId = self::ALICE, string $at = '2026-12-20 10:00:00', string $title = 'Bienvenue sur le forum'): string
     {
         $topicId = $this->topics->nextIdentity();
         $postId = $this->posts->nextIdentity();
@@ -103,7 +103,7 @@ trait ForumRepositoryTestTrait
                 id: $topicId,
                 categoryId: CategoryId::fromString($categoryId),
                 authorId: AuthorId::fromString($authorId),
-                title: TopicTitle::fromString('Bienvenue sur le forum'),
+                title: TopicTitle::fromString($title),
                 slug: Slug::fromString('bienvenue-sur-le-forum'),
                 initialPostId: $postId,
                 now: $now,

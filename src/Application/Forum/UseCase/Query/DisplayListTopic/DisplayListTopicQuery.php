@@ -16,6 +16,7 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
      * @param bool|null   $pinned               `null` : épinglés ou non
      * @param bool|null   $closed               `null` : fermés ou non
      * @param bool        $includeSubcategories avec les sujets des sous-catégories de `$categoryId`
+     * @param string|null $search               dans le titre, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
@@ -24,6 +25,7 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
         public ?bool $pinned = null,
         public ?bool $closed = null,
         public bool $includeSubcategories = false,
+        public ?string $search = null,
     ) {
     }
 
@@ -36,6 +38,7 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
             'pinned' => $this->pinned,
             'closed' => $this->closed,
             'includeSubcategories' => $this->includeSubcategories,
+            'search' => $this->search,
         ]));
     }
 

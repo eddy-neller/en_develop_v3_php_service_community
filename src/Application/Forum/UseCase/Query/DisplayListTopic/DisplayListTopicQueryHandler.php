@@ -36,7 +36,16 @@ final readonly class DisplayListTopicQueryHandler implements QueryHandlerInterfa
     public function handle(DisplayListTopicQuery $query): TopicList
     {
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
-        $result = $this->topics->list($this->categoryIds($query->categoryId, $query->includeSubcategories), $query->pinned, $query->closed, $pagination->page, $pagination->itemsPerPage);
+        $search = trim($query->search ?? '');
+
+        $result = $this->topics->list(
+            categoryIds: $this->categoryIds($query->categoryId, $query->includeSubcategories),
+            pinned: $query->pinned,
+            closed: $query->closed,
+            search: '' !== $search ? $search : null,
+            page: $pagination->page,
+            itemsPerPage: $pagination->itemsPerPage,
+        );
 
         $lastPosts = $this->activity->lastPostsOfTopics(array_map(static fn (Topic $topic) => $topic->getId(), $result['items']));
         $authors = $this->authors->findByIds(ForumAuthorIds::of([...$result['items'], ...$lastPosts]));

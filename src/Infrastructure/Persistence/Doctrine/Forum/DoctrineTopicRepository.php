@@ -187,7 +187,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
         return $topics;
     }
 
-    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, int $page, int $itemsPerPage): array
+    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, ?string $search, int $page, int $itemsPerPage): array
     {
         $qb = $this->em->createQueryBuilder()
             ->select('t')
@@ -204,6 +204,11 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
 
         if (null !== $closed) {
             $qb->andWhere('t.closed = :closed')->setParameter('closed', $closed);
+        }
+
+        if (null !== $search) {
+            $qb->andWhere('SEARCHABLE(t.title) LIKE SEARCHABLE(:search)')
+                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
         }
 
         $totalItems = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();

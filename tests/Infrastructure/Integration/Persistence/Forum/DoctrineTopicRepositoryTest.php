@@ -17,6 +17,7 @@ use App\Domain\Forum\ValueObject\TopicModeration;
 use App\Domain\Forum\ValueObject\TopicTitle;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineTopicRepositoryTest extends KernelTestCase
@@ -211,8 +212,8 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         $pinned = $this->openTopic(self::MISC, at: '2026-12-20 06:00:00');
         $this->pin($pinned);
 
-        $all = $this->topics->list(null, null, null, 1, 10);
-        $page2 = $this->topics->list(null, null, null, 2, 3);
+        $all = $this->topics->list(null, null, null, null, 1, 10);
+        $page2 = $this->topics->list(null, null, null, null, 2, 3);
 
         $this->assertSame([$pinned, $revived, $recent, $old], $this->ids($all['items']));
         $this->assertSame(4, $all['totalItems']);
@@ -228,12 +229,39 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         $pinned = $this->openTopic(self::MISC);
         $this->pin($pinned);
 
-        $games = $this->topics->list([CategoryId::fromString(self::PC), CategoryId::fromString(self::CONSOLES)], null, null, 1, 10);
+        $games = $this->topics->list([CategoryId::fromString(self::PC), CategoryId::fromString(self::CONSOLES)], null, null, null, 1, 10);
 
         $this->assertEqualsCanonicalizing([$pc, $consoles], $this->ids($games['items']));
-        $this->assertSame([$pinned], $this->ids($this->topics->list(null, true, null, 1, 10)['items']));
-        $this->assertSame([], $this->topics->list(null, null, true, 1, 10)['items']);
-        $this->assertSame(3, $this->topics->list(null, null, false, 1, 10)['totalItems']);
+        $this->assertSame([$pinned], $this->ids($this->topics->list(null, true, null, null, 1, 10)['items']));
+        $this->assertSame([], $this->topics->list(null, null, true, null, 1, 10)['items']);
+        $this->assertSame(3, $this->topics->list(null, null, false, null, 1, 10)['totalItems']);
+    }
+
+    /**
+     * @param list<string> $expectedTitles
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheTitle(string $search, array $expectedTitles): void
+    {
+        $this->openTopic(self::PC, at: '2026-12-20 09:00:00', title: 'Café 100% Crème');
+        $this->openTopic(self::MISC, at: '2026-12-20 08:00:00', title: 'Le cafe du matin');
+        $this->openTopic(self::PC, at: '2026-12-20 07:00:00', title: 'Langage');
+
+        $result = $this->topics->list(null, null, null, $search, 1, 10);
+
+        $this->assertSame($expectedTitles, array_map(static fn (Topic $topic): string => $topic->getTitle()->toString(), $result['items']));
+        $this->assertSame(count($expectedTitles), $result['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'without the accents, whatever the case' => ['CAFE', ['Café 100% Crème', 'Le cafe du matin']];
+        yield 'with an accent the title lacks' => ['langàge', ['Langage']];
+        yield 'a percent sign is a character' => ['0% c', ['Café 100% Crème']];
+        yield 'nothing found' => ['l%e', []];
     }
 
     /**

@@ -68,10 +68,11 @@ interface TopicRepositoryInterface
      * @param list<CategoryId>|null $categoryIds `null` : tout le forum ; sinon, les sujets rangés dans l'une d'elles
      * @param bool|null             $pinned      `null` : épinglés ou non
      * @param bool|null             $closed      `null` : fermés ou non
+     * @param string|null           $search      texte à trouver dans le titre, sans casse ni accents obligatoires
      *
      * @return array{items: list<Topic>, totalItems: int, totalPages: int}
      */
-    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, int $page, int $itemsPerPage): array;
+    public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, ?string $search, int $page, int $itemsPerPage): array;
 
     /**
      * @return list<Topic>

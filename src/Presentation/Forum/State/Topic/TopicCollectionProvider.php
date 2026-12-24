@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Sans `category`, le fil « derniers sujets » de tout le forum ; avec, les sujets de cette
- * catégorie, et ceux de ses sous-catégories si `includeSubcategories=true`.
+ * catégorie, et ceux de ses sous-catégories si `includeSubcategories=true`. `q` cherche dans le titre.
  */
 final readonly class TopicCollectionProvider implements ProviderInterface
 {
@@ -38,6 +38,7 @@ final readonly class TopicCollectionProvider implements ProviderInterface
         }
 
         $category = $filters['category'] ?? null;
+        $search = $filters['q'] ?? null;
 
         $output = $this->queryBus->dispatch(new DisplayListTopicQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
@@ -46,6 +47,7 @@ final readonly class TopicCollectionProvider implements ProviderInterface
             pinned: $this->normalizeFlag($filters['pinned'] ?? null),
             closed: $this->normalizeFlag($filters['closed'] ?? null),
             includeSubcategories: true === $this->normalizeFlag($filters['includeSubcategories'] ?? null),
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

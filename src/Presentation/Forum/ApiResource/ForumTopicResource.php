@@ -35,7 +35,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - l'auteur est un identifiant de compte et son pseudo (`member`), `null` une fois le compte
  *   supprimé : le sujet reste ;
  * - la modération (ouvrir, fermer, épingler, désépingler) se fait en lot, par action nommée :
- *   `ForumTopicModerationResource`.
+ *   `ForumTopicModerationResource` ;
+ * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires.
  *
  * Un sujet fermé n'accepte plus aucune réponse, modérateur compris, jusqu'à sa réouverture.
  */
@@ -72,6 +73,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                     ),
                     new Model\Parameter(name: 'pinned', in: 'query', required: false, schema: ['type' => 'boolean']),
                     new Model\Parameter(name: 'closed', in: 'query', required: false, schema: ['type' => 'boolean']),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
+                    ),
                 ]
             ),
             paginationClientItemsPerPage: true,
