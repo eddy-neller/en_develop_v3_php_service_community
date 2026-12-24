@@ -28,12 +28,13 @@ use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 /**
- * Site du portfolio. Contrat repris de `/api/sites` de l'API en_develop_v2, à quatre écarts près :
+ * Site du portfolio. Contrat repris de `/api/sites` de l'API en_develop_v2, à cinq écarts près :
  *
  * - l'URL, sous `/api/community` ;
  * - les traductions : `role` et `description` se lisent dans la langue de `Accept-Language`
  *   (repli anglais), comme avant, mais s'**écrivent** en un objet par langue
  *   (`{"en": "…", "fr": "…"}`) au lieu d'une écriture par langue de requête ;
+ * - `date` est aussi dans la liste, que l'administrateur trie dessus ;
  * - le compteur de clics répond 204 sans corps ;
  * - `q` cherche dans le titre, sans casse ni accents obligatoires.
  *
@@ -195,7 +196,7 @@ final class SiteResource
     public string $url;
 
     /** Jour au format `Y-m-d`. */
-    #[Groups(['portfolio_site:item:read'])]
+    #[Groups(['portfolio_site:read'])]
     public string $date;
 
     /** Dans la langue de la requête, ou en anglais. */

@@ -35,7 +35,7 @@ final class SiteTest extends BaseTest
 
     private const array COLLECTION_SERIALIZATION = [
         // `imageUrl` est omis quand il est nul (`skip_null_values` d'API Platform).
-        'hasKey' => ['id', 'title', 'slug', 'nbClic', 'createdAt'],
+        'hasKey' => ['id', 'title', 'slug', 'date', 'nbClic', 'createdAt'],
         'hasNotKey' => ['url', 'role', 'description', 'technologie', 'published', 'translations', 'updatedAt'],
     ];
 
