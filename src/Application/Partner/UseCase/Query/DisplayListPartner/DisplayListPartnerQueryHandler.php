@@ -24,10 +24,13 @@ final readonly class DisplayListPartnerQueryHandler implements QueryHandlerInter
         $orderBy = [] !== $query->orderBy ? $query->orderBy : ['nbClic' => 'DESC'];
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
 
+        $search = trim($query->search ?? '');
+
         $result = $this->repository->list(
             viewer: null !== $query->viewerId ? PartnerOwnerId::fromString($query->viewerId) : null,
             canSeeUnpublished: $query->includeUnpublished,
             published: $query->published,
+            search: '' !== $search ? $search : null,
             orderBy: $orderBy,
             page: $pagination->page,
             itemsPerPage: $pagination->itemsPerPage,

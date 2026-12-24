@@ -19,6 +19,7 @@ final readonly class DisplayListPartnerQuery implements CacheableQueryInterface
      * @param bool|null                   $published          filtre appliqué à ce que le lecteur peut voir
      * @param string|null                 $viewerId           compte du lecteur : il voit aussi ses partenaires en attente
      * @param bool                        $includeUnpublished vrai pour un administrateur : il les voit tous
+     * @param string|null                 $search             dans le titre, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
@@ -27,6 +28,7 @@ final readonly class DisplayListPartnerQuery implements CacheableQueryInterface
         public ?bool $published = null,
         public ?string $viewerId = null,
         public bool $includeUnpublished = false,
+        public ?string $search = null,
     ) {
     }
 
@@ -40,6 +42,7 @@ final readonly class DisplayListPartnerQuery implements CacheableQueryInterface
             'itemsPerPage' => $this->itemsPerPage,
             'orderBy' => $orderBy,
             'published' => $this->published,
+            'search' => $this->search,
             // Les administrateurs voient tous la même liste : ils partagent leur entrée.
             'viewerId' => $this->includeUnpublished ? null : $this->viewerId,
             'includeUnpublished' => $this->includeUnpublished,

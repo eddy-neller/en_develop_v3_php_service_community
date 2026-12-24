@@ -220,6 +220,7 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
             viewer: null !== $viewer ? PartnerOwnerId::fromString($viewer) : null,
             canSeeUnpublished: $canSeeUnpublished,
             published: $published,
+            search: null,
             orderBy: ['title' => 'ASC'],
             page: 1,
             itemsPerPage: 10,
@@ -229,14 +230,41 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
         $this->assertSame(count($expectedTitles), $result['totalItems']);
     }
 
+    /**
+     * @param list<string> $expectedIds
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheTitle(string $search, array $expectedIds): void
+    {
+        $this->repository->add($this->partner(self::FIRST_ID, title: 'Café 100% Crème', slug: 'cafe-creme'));
+        $this->repository->add($this->partner(self::SECOND_ID, title: 'Boulangerie'));
+        $this->repository->add($this->partner(self::THIRD_ID, owner: self::ALICE, published: false, title: 'Cafe Alice'));
+
+        $result = $this->repository->list(null, false, null, $search, ['title' => 'ASC'], 1, 10);
+
+        $this->assertSame($expectedIds, $this->ids($result['items']));
+        $this->assertSame(count($expectedIds), $result['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'without the accents, published only' => ['CAFE', [self::FIRST_ID]];
+        yield 'with an accent the title lacks' => ['boulangérie', [self::SECOND_ID]];
+        yield 'a percent sign is a character' => ['0% c', [self::FIRST_ID]];
+        yield 'nothing found' => ['b%e', []];
+    }
+
     public function testListPaginatesWithATotalOrder(): void
     {
         foreach ([self::THIRD_ID, self::FIRST_ID, self::SECOND_ID] as $id) {
             $this->repository->add($this->partner($id));
         }
 
-        $firstPage = $this->repository->list(null, false, null, ['nbClic' => 'DESC'], 1, 2);
-        $secondPage = $this->repository->list(null, false, null, ['nbClic' => 'DESC'], 2, 2);
+        $firstPage = $this->repository->list(null, false, null, null, ['nbClic' => 'DESC'], 1, 2);
+        $secondPage = $this->repository->list(null, false, null, null, ['nbClic' => 'DESC'], 2, 2);
 
         $this->assertSame(3, $firstPage['totalItems']);
         $this->assertSame(2, $firstPage['totalPages']);
@@ -250,7 +278,7 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
         $this->repository->add($this->partner(self::SECOND_ID));
         $this->repository->incrementClickCount(PartnerId::fromString(self::SECOND_ID));
 
-        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($this->repository->list(null, false, null, ['nbClic' => 'DESC'], 1, 10)['items']));
+        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($this->repository->list(null, false, null, null, ['nbClic' => 'DESC'], 1, 10)['items']));
     }
 
     /**
@@ -290,6 +318,7 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
         bool $published = true,
         ?string $title = null,
         ?string $imageName = null,
+        ?string $slug = null,
     ): Partner {
         $title ??= 'Partner ' . substr($id, 0, 8);
         $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
@@ -298,7 +327,7 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
             id: PartnerId::fromString($id),
             ownerId: null !== $owner ? PartnerOwnerId::fromString($owner) : null,
             title: PartnerTitle::fromString($title),
-            slug: Slug::fromString(strtolower(str_replace(' ', '-', $title))),
+            slug: Slug::fromString($slug ?? strtolower(str_replace(' ', '-', $title))),
             url: PartnerUrl::fromString('https://www.cafe-creme.fr'),
             description: PartnerDescription::fromTranslations(['en' => 'A coffee shop.', 'fr' => 'Un café.']),
             published: $published,

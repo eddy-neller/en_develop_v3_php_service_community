@@ -36,6 +36,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   l'administrateur le change par le PATCH, comme il changeait `user` ;
  * - l'image est réservée à l'administrateur : l'ancienne API laissait tout membre remplacer celle
  *   de n'importe quel partenaire ;
+ * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires ;
  * - le compteur de clics répond 204 sans corps.
  *
  * Un partenaire en attente de publication n'existe que pour l'administrateur et pour le membre qui
@@ -121,6 +122,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         description: 'Filters what the caller may see: visitors only see published partners, members also see the ones they proposed, administrators see all of them.',
                         required: false,
                         schema: ['type' => 'boolean'],
+                    ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
                     ),
                 ]
             ),

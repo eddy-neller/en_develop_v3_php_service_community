@@ -46,6 +46,7 @@ final class PartnerCollectionProviderTest extends TestCase
                 // Dans l'ordre des champs triables, pas dans celui de la requête (CollectionParameterNormalizerTrait).
                 $this->assertSame(['title' => 'ASC', 'nbClic' => 'DESC'], $query->orderBy);
                 $this->assertFalse($query->published);
+                $this->assertSame('café', $query->search);
                 $this->assertSame(self::OTHER_ID, $query->viewerId);
                 $this->assertTrue($query->includeUnpublished);
 
@@ -58,6 +59,7 @@ final class PartnerCollectionProviderTest extends TestCase
                 'itemsPerPage' => '5',
                 'order' => ['title' => 'asc', 'nbClic' => 'desc', 'url' => 'asc'],
                 'published' => 'false',
+                'q' => 'café',
             ],
             'request' => $request,
         ]);
@@ -69,24 +71,25 @@ final class PartnerCollectionProviderTest extends TestCase
         $this->assertSame(2, $request->attributes->get('_total_pages'));
     }
 
-    public static function provideIgnoredPublishedFilters(): iterable
+    public static function provideIgnoredFilters(): iterable
     {
         yield 'absent' => [[]];
         yield 'not a boolean' => [['published' => 'maybe']];
-        yield 'not a string' => [['published' => ['true']]];
+        yield 'not a string' => [['published' => ['true'], 'q' => ['café']]];
     }
 
     /**
      * @param array<string, mixed> $filters
      */
-    #[DataProvider('provideIgnoredPublishedFilters')]
-    public function testProvideIgnoresAnInvalidPublishedFilter(array $filters): void
+    #[DataProvider('provideIgnoredFilters')]
+    public function testProvideIgnoresInvalidFilters(array $filters): void
     {
         $this->queryBus->expects($this->once())
             ->method('dispatch')
             ->willReturnCallback(function ($query): PartnerList {
                 $this->assertInstanceOf(DisplayListPartnerQuery::class, $query);
                 $this->assertNull($query->published);
+                $this->assertNull($query->search);
                 $this->assertNull($query->viewerId);
                 $this->assertFalse($query->includeUnpublished);
 

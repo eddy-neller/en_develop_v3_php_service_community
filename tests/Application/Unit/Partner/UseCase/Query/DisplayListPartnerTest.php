@@ -24,7 +24,7 @@ final class DisplayListPartnerTest extends TestCase
         $repository = $this->createMock(PartnerRepositoryInterface::class);
         $repository->expects($this->once())
             ->method('list')
-            ->with(null, false, null, ['nbClic' => 'DESC'], 1, 30)
+            ->with(null, false, null, null, ['nbClic' => 'DESC'], 1, 30)
             ->willReturn(['items' => [$this->createPartner(imageName: 'abc.png')], 'totalItems' => 1, 'totalPages' => 1]);
 
         $list = new DisplayListPartnerQueryHandler($repository)->handle(new DisplayListPartnerQuery());
@@ -44,6 +44,7 @@ final class DisplayListPartnerTest extends TestCase
                 $this->callback(static fn (PartnerOwnerId $viewer): bool => self::ALICE === $viewer->toString()),
                 true,
                 false,
+                'Café',
                 ['title' => 'ASC'],
                 2,
                 5,
@@ -57,9 +58,21 @@ final class DisplayListPartnerTest extends TestCase
             published: false,
             viewerId: self::ALICE,
             includeUnpublished: true,
+            search: ' Café ',
         ));
 
         $this->assertSame([], $list->items);
+    }
+
+    public function testABlankSearchIsIgnored(): void
+    {
+        $repository = $this->createMock(PartnerRepositoryInterface::class);
+        $repository->expects($this->once())
+            ->method('list')
+            ->with(null, false, null, null, ['nbClic' => 'DESC'], 1, 30)
+            ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
+
+        new DisplayListPartnerQueryHandler($repository)->handle(new DisplayListPartnerQuery(search: '  '));
     }
 
     public function testCacheKeyIsStableWhateverTheOrderOfSortFields(): void
@@ -80,9 +93,10 @@ final class DisplayListPartnerTest extends TestCase
             new DisplayListPartnerQuery(viewerId: self::ALICE)->cacheKey(),
             new DisplayListPartnerQuery(viewerId: self::BOB)->cacheKey(),
             new DisplayListPartnerQuery(includeUnpublished: true)->cacheKey(),
+            new DisplayListPartnerQuery(search: 'cafe')->cacheKey(),
         ];
 
-        $this->assertCount(4, array_unique($keys));
+        $this->assertCount(5, array_unique($keys));
         $this->assertSame(
             new DisplayListPartnerQuery(viewerId: self::ALICE, includeUnpublished: true)->cacheKey(),
             new DisplayListPartnerQuery(viewerId: self::BOB, includeUnpublished: true)->cacheKey(),

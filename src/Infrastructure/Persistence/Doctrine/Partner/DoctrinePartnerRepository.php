@@ -43,6 +43,7 @@ final readonly class DoctrinePartnerRepository implements PartnerRepositoryInter
         ?PartnerOwnerId $viewer,
         bool $canSeeUnpublished,
         ?bool $published,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,
@@ -59,6 +60,11 @@ final readonly class DoctrinePartnerRepository implements PartnerRepositoryInter
 
         if (null !== $published) {
             $qb->andWhere('p.published = :published')->setParameter('published', $published);
+        }
+
+        if (null !== $search) {
+            $qb->andWhere('SEARCHABLE(p.title) LIKE SEARCHABLE(:search)')
+                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
         }
 
         foreach ($orderBy as $field => $direction) {

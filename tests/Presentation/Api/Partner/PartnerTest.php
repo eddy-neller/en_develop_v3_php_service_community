@@ -137,6 +137,8 @@ final class PartnerTest extends BaseTest
         yield 'Owner' => [self::OWNER, [], [PartnerTestDataSeeder::PENDING_TITLE, ...$published]];
         yield 'Owner asking for pending ones' => [self::OWNER, ['published' => 'false'], [PartnerTestDataSeeder::PENDING_TITLE]];
         yield 'Administrator' => ['user_admin', [], [PartnerTestDataSeeder::ORPHAN_TITLE, PartnerTestDataSeeder::PENDING_TITLE, ...$published]];
+        yield 'Visitor searching for a pending one' => [null, ['q' => PartnerTestDataSeeder::PENDING_TITLE], []];
+        yield 'Owner searching for a pending one' => [self::OWNER, ['q' => strtoupper(PartnerTestDataSeeder::PENDING_TITLE)], [PartnerTestDataSeeder::PENDING_TITLE]];
         yield 'Administrator asking for pending ones' => [
             'user_admin',
             ['published' => 'false'],
