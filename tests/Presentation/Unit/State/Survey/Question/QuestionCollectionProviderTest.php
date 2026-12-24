@@ -29,6 +29,7 @@ final class QuestionCollectionProviderTest extends TestCase
                 $this->assertSame('5', $query->itemsPerPage);
                 $this->assertSame(['nbVote' => 'DESC'], $query->orderBy);
                 $this->assertFalse($query->published);
+                $this->assertSame('café', $query->search);
                 $this->assertTrue($query->includeUnpublished);
 
                 return new QuestionList([$this->createQuestionItem()], 6, 2);
@@ -39,7 +40,7 @@ final class QuestionCollectionProviderTest extends TestCase
             $this->createStub(Operation::class),
             [],
             [
-                'filters' => ['page' => '2', 'itemsPerPage' => '5', 'order' => ['nbVote' => 'desc', 'author' => 'asc'], 'published' => 'false'],
+                'filters' => ['page' => '2', 'itemsPerPage' => '5', 'order' => ['nbVote' => 'desc', 'author' => 'asc'], 'published' => 'false', 'q' => 'café'],
                 'request' => $request,
             ],
         );
@@ -73,12 +74,13 @@ final class QuestionCollectionProviderTest extends TestCase
             ->willReturnCallback(function ($query) use ($expected): QuestionList {
                 $this->assertInstanceOf(DisplayListQuestionQuery::class, $query);
                 $this->assertSame($expected, $query->published);
+                $this->assertNull($query->search);
                 $this->assertFalse($query->includeUnpublished);
 
                 return new QuestionList([], 0, 0);
             });
 
-        $filters = null === $value ? 'not an array' : ['published' => $value];
+        $filters = null === $value ? 'not an array' : ['published' => $value, 'q' => ['café']];
 
         $this->assertSame([], new QuestionCollectionProvider($queryBus, $this->presenter(), $this->reader())
             ->provide($this->createStub(Operation::class), [], ['filters' => $filters]));

@@ -94,6 +94,8 @@ final class SurveyTest extends BaseTest
         yield 'Member' => ['user_member', [], $published];
         yield 'Moderator' => ['user_moder', [], $published];
         yield 'Administrator' => ['user_admin', [], [SurveyTestDataSeeder::PENDING_TITLE, ...$published]];
+        yield 'Visitor searching for an unpublished one' => [null, ['q' => SurveyTestDataSeeder::PENDING_TITLE], []];
+        yield 'Administrator searching for an unpublished one' => ['user_admin', ['q' => strtoupper(SurveyTestDataSeeder::PENDING_TITLE)], [SurveyTestDataSeeder::PENDING_TITLE]];
         yield 'Administrator asking for unpublished ones' => ['user_admin', ['published' => 'false'], [SurveyTestDataSeeder::PENDING_TITLE]];
     }
 

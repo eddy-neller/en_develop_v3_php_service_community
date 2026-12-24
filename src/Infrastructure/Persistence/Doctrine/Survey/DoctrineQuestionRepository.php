@@ -57,14 +57,15 @@ final readonly class DoctrineQuestionRepository implements QuestionRepositoryInt
     public function list(
         bool $canSeeUnpublished,
         ?bool $published,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,
     ): array {
-        $count = $this->visibleQuestions($canSeeUnpublished, $published)->select('COUNT(q.id)');
+        $count = $this->visibleQuestions($canSeeUnpublished, $published, $search)->select('COUNT(q.id)');
         $totalItems = (int) $count->getQuery()->getSingleScalarResult();
 
-        $ids = $this->visibleQuestions($canSeeUnpublished, $published)
+        $ids = $this->visibleQuestions($canSeeUnpublished, $published, $search)
             ->select('q.id')
             ->addSelect(sprintf('(SELECT COUNT(a1.id) FROM %s a1 WHERE a1.question = q) AS HIDDEN answerCount', AnswerEntity::class))
             ->addSelect(sprintf('(SELECT SUM(a2.voteCount) FROM %s a2 WHERE a2.question = q) AS HIDDEN voteCount', AnswerEntity::class));
@@ -167,7 +168,7 @@ final readonly class DoctrineQuestionRepository implements QuestionRepositoryInt
         return $updated > 0;
     }
 
-    private function visibleQuestions(bool $canSeeUnpublished, ?bool $published): QueryBuilder
+    private function visibleQuestions(bool $canSeeUnpublished, ?bool $published, ?string $search): QueryBuilder
     {
         $qb = $this->em->createQueryBuilder()->from(QuestionEntity::class, 'q');
 
@@ -177,6 +178,11 @@ final readonly class DoctrineQuestionRepository implements QuestionRepositoryInt
 
         if (null !== $published) {
             $qb->andWhere('q.published = :published')->setParameter('published', $published);
+        }
+
+        if (null !== $search) {
+            $qb->andWhere('SEARCHABLE(q.title) LIKE SEARCHABLE(:search)')
+                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
         }
 
         return $qb;

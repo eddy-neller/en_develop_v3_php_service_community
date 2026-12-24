@@ -251,10 +251,37 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
         $this->repository->add($this->question(self::FIRST_ID, title: 'Published'));
         $this->repository->add($this->question(self::SECOND_ID, published: false, title: 'Pending'));
 
-        $result = $this->repository->list($canSeeUnpublished, $published, ['title' => 'ASC'], 1, 10);
+        $result = $this->repository->list($canSeeUnpublished, $published, null, ['title' => 'ASC'], 1, 10);
 
         $this->assertSame($expectedTitles, array_map(static fn (Question $question): string => $question->getTitle()->toString(), $result['items']));
         $this->assertSame(count($expectedTitles), $result['totalItems']);
+    }
+
+    /**
+     * @param list<string> $expectedIds
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheTitle(string $search, array $expectedIds): void
+    {
+        $this->repository->add($this->question(self::FIRST_ID, title: 'Café 100% Crème ?', slug: 'cafe-creme'));
+        $this->repository->add($this->question(self::SECOND_ID, title: 'Langage'));
+        $this->repository->add($this->question(self::THIRD_ID, published: false, title: 'Cafe en attente'));
+
+        $result = $this->repository->list(false, null, $search, ['title' => 'ASC'], 1, 10);
+
+        $this->assertSame($expectedIds, $this->ids($result['items']));
+        $this->assertSame(count($expectedIds), $result['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'without the accents, published only' => ['CAFE', [self::FIRST_ID]];
+        yield 'with an accent the title lacks' => ['langàge', [self::SECOND_ID]];
+        yield 'a percent sign is a character' => ['0% c', [self::FIRST_ID]];
+        yield 'nothing found' => ['l%e', []];
     }
 
     public function testListPaginatesWithATotalOrderAndLoadsTheAnswers(): void
@@ -264,8 +291,8 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
         }
         $this->em->clear();
 
-        $firstPage = $this->repository->list(false, null, ['published' => 'DESC'], 1, 2);
-        $secondPage = $this->repository->list(false, null, ['published' => 'DESC'], 2, 2);
+        $firstPage = $this->repository->list(false, null, null, ['published' => 'DESC'], 1, 2);
+        $secondPage = $this->repository->list(false, null, null, ['published' => 'DESC'], 2, 2);
 
         $this->assertSame(3, $firstPage['totalItems']);
         $this->assertSame(2, $firstPage['totalPages']);
@@ -278,7 +305,7 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
     {
         $this->repository->add($this->question(self::FIRST_ID));
 
-        $result = $this->repository->list(false, null, [], 3, 10);
+        $result = $this->repository->list(false, null, null, [], 3, 10);
 
         $this->assertSame([], $result['items']);
         $this->assertSame(1, $result['totalItems']);
@@ -290,8 +317,8 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
         $this->repository->add($this->question(self::SECOND_ID, votes: [2, 3]));
         $this->repository->add($this->question(self::THIRD_ID, answers: ['PHP', 'Python', 'Go', 'Rust']));
 
-        $this->assertSame([self::SECOND_ID, self::FIRST_ID, self::THIRD_ID], $this->ids($this->repository->list(false, null, ['nbVote' => 'DESC'], 1, 10)['items']));
-        $this->assertSame([self::SECOND_ID, self::FIRST_ID, self::THIRD_ID], $this->ids($this->repository->list(false, null, ['nbAnswer' => 'ASC'], 1, 10)['items']));
+        $this->assertSame([self::SECOND_ID, self::FIRST_ID, self::THIRD_ID], $this->ids($this->repository->list(false, null, null, ['nbVote' => 'DESC'], 1, 10)['items']));
+        $this->assertSame([self::SECOND_ID, self::FIRST_ID, self::THIRD_ID], $this->ids($this->repository->list(false, null, null, ['nbAnswer' => 'ASC'], 1, 10)['items']));
     }
 
     /**
@@ -347,6 +374,7 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
         ?string $title = null,
         array $answers = ['PHP', 'Python'],
         array $votes = [],
+        ?string $slug = null,
     ): Question {
         $title ??= 'Question ' . substr($id, 0, 8);
         $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
@@ -363,7 +391,7 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
         return Question::reconstitute(
             id: QuestionId::fromString($id),
             title: QuestionTitle::fromString($title),
-            slug: Slug::fromString(strtolower(str_replace(' ', '-', $title))),
+            slug: Slug::fromString($slug ?? strtolower(str_replace(' ', '-', $title))),
             published: $published,
             answers: $answerModels,
             createdAt: $createdAt,

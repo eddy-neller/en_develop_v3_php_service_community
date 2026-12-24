@@ -19,7 +19,7 @@ final class DisplayListQuestionTest extends TestCase
         $repository = $this->createMock(QuestionRepositoryInterface::class);
         $repository->expects($this->once())
             ->method('list')
-            ->with(false, null, ['createdAt' => 'DESC'], 1, 30)
+            ->with(false, null, null, ['createdAt' => 'DESC'], 1, 30)
             ->willReturn(['items' => [$this->createQuestion()], 'totalItems' => 1, 'totalPages' => 1]);
 
         $list = new DisplayListQuestionQueryHandler($repository)->handle(new DisplayListQuestionQuery());
@@ -36,7 +36,7 @@ final class DisplayListQuestionTest extends TestCase
         $repository = $this->createMock(QuestionRepositoryInterface::class);
         $repository->expects($this->once())
             ->method('list')
-            ->with(true, false, ['nbVote' => 'ASC'], 2, 5)
+            ->with(true, false, 'Café', ['nbVote' => 'ASC'], 2, 5)
             ->willReturn(['items' => [], 'totalItems' => 6, 'totalPages' => 2]);
 
         $list = new DisplayListQuestionQueryHandler($repository)->handle(new DisplayListQuestionQuery(
@@ -45,9 +45,21 @@ final class DisplayListQuestionTest extends TestCase
             orderBy: ['nbVote' => 'ASC'],
             published: false,
             includeUnpublished: true,
+            search: ' Café ',
         ));
 
         $this->assertSame([], $list->items);
         $this->assertSame(6, $list->totalItems);
+    }
+
+    public function testABlankSearchIsIgnored(): void
+    {
+        $repository = $this->createMock(QuestionRepositoryInterface::class);
+        $repository->expects($this->once())
+            ->method('list')
+            ->with(false, null, null, ['createdAt' => 'DESC'], 1, 30)
+            ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
+
+        new DisplayListQuestionQueryHandler($repository)->handle(new DisplayListQuestionQuery(search: '  '));
     }
 }

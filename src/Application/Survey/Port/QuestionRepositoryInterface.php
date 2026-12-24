@@ -23,6 +23,7 @@ interface QuestionRepositoryInterface
      *
      * @param bool                        $canSeeUnpublished vrai pour un administrateur : il voit tout
      * @param bool|null                   $published         filtre appliqué à ce que le lecteur voit ; `null` : publiées ou non
+     * @param string|null                 $search            texte à trouver dans le titre, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy           champs de `DisplayListQuestionQuery::SORT_FIELDS`
      *
      * @return array{items: list<Question>, totalItems: int, totalPages: int}
@@ -30,6 +31,7 @@ interface QuestionRepositoryInterface
     public function list(
         bool $canSeeUnpublished,
         ?bool $published,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,

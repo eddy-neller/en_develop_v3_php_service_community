@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les questions publiées, un administrateur les
- * voit toutes. `published` filtre ce que chacun voit.
+ * voit toutes. `published` et `q`, dans le titre, filtrent ce que chacun voit.
  */
 final readonly class QuestionCollectionProvider implements ProviderInterface
 {
@@ -39,12 +39,15 @@ final readonly class QuestionCollectionProvider implements ProviderInterface
             $filters = [];
         }
 
+        $search = $filters['q'] ?? null;
+
         $output = $this->queryBus->dispatch(new DisplayListQuestionQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListQuestionQuery::SORT_FIELDS),
             published: $this->normalizePublished($filters['published'] ?? null),
             includeUnpublished: $this->reader->isAdministrator(),
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

@@ -34,6 +34,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   aux visiteurs (`itemsPerPage` monte jusqu'à 100) ;
  * - le PATCH ne remplace que les champs envoyés : l'ancien remettait `published` à `false` quand le
  *   champ manquait ;
+ * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires ;
  * - les réponses sont figées dès le premier vote : les changer répond 409.
  *
  * Les lectures ne sont pas en cache : elles portent les votes (`DisplayQuestionQuery`).
@@ -100,6 +101,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         description: 'Filters what the caller may see: visitors only see published questions, administrators see all of them.',
                         required: false,
                         schema: ['type' => 'boolean'],
+                    ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
                     ),
                 ]
             ),

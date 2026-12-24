@@ -23,9 +23,12 @@ final readonly class DisplayListQuestionQueryHandler implements QueryHandlerInte
         $orderBy = [] !== $query->orderBy ? $query->orderBy : ['createdAt' => 'DESC'];
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
 
+        $search = trim($query->search ?? '');
+
         $result = $this->repository->list(
             canSeeUnpublished: $query->includeUnpublished,
             published: $query->published,
+            search: '' !== $search ? $search : null,
             orderBy: $orderBy,
             page: $pagination->page,
             itemsPerPage: $pagination->itemsPerPage,
