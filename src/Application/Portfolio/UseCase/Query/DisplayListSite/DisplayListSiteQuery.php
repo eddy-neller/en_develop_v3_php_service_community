@@ -18,6 +18,7 @@ final readonly class DisplayListSiteQuery implements CacheableQueryInterface
      * @param array<string, 'ASC'|'DESC'> $orderBy
      * @param bool|null                   $published          filtre demandé ; ignoré sans `$includeUnpublished`
      * @param bool                        $includeUnpublished vrai pour un administrateur
+     * @param string|null                 $search             dans le titre, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
@@ -25,6 +26,7 @@ final readonly class DisplayListSiteQuery implements CacheableQueryInterface
         public array $orderBy = [],
         public ?bool $published = null,
         public bool $includeUnpublished = false,
+        public ?string $search = null,
     ) {
     }
 
@@ -39,6 +41,7 @@ final readonly class DisplayListSiteQuery implements CacheableQueryInterface
             'orderBy' => $orderBy,
             'published' => $this->published,
             'includeUnpublished' => $this->includeUnpublished,
+            'search' => $this->search,
         ]));
     }
 

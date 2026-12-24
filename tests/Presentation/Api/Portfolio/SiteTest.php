@@ -140,6 +140,21 @@ final class SiteTest extends BaseTest
         self::assertFalse($unpublished->toArray()[0]['published']);
     }
 
+    public function testColSiteSearchesTheTitleAmongTheVisibleSites(): void
+    {
+        $visitor = $this->request(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => 'SITE 4']]);
+        $admin = $this->request(Request::METHOD_GET, self::URL_API_OPE, [
+            'auth_bearer' => $this->getToken($this->userAdmin),
+            'query' => ['q' => 'SITE 4'],
+        ]);
+        self::assertNotNull($visitor);
+        self::assertNotNull($admin);
+
+        self::assertSame([], $visitor->toArray());
+        self::assertSame(['Site 4'], array_column($admin->toArray(), 'title'));
+        self::assertSame('1', $admin->getHeaders()['x-total-count'][0]);
+    }
+
     public function testColSiteCanBeSortedByClicks(): void
     {
         $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, [

@@ -23,9 +23,12 @@ final readonly class DisplayListSiteQueryHandler implements QueryHandlerInterfac
         $orderBy = [] !== $query->orderBy ? $query->orderBy : ['date' => 'DESC'];
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
 
+        $search = trim($query->search ?? '');
+
         $result = $this->repository->list(
             // Un visiteur ne voit que les sites publiés, quel que soit le filtre qu'il envoie.
             published: $query->includeUnpublished ? $query->published : true,
+            search: '' !== $search ? $search : null,
             orderBy: $orderBy,
             page: $pagination->page,
             itemsPerPage: $pagination->itemsPerPage,

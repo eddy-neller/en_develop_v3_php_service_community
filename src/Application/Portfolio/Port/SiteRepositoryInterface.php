@@ -15,11 +15,12 @@ interface SiteRepositoryInterface
 
     /**
      * @param bool|null                   $published `null` : publiés ou non
+     * @param string|null                 $search    texte à trouver dans le titre, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy   champs de `DisplayListSiteQuery::SORT_FIELDS`
      *
      * @return array{items: list<Site>, totalItems: int, totalPages: int}
      */
-    public function list(?bool $published, array $orderBy, int $page, int $itemsPerPage): array;
+    public function list(?bool $published, ?string $search, array $orderBy, int $page, int $itemsPerPage): array;
 
     public function add(Site $site): void;
 

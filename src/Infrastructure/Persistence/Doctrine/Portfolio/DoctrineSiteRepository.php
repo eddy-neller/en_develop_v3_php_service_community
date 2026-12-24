@@ -39,7 +39,7 @@ final readonly class DoctrineSiteRepository implements SiteRepositoryInterface
         return SiteId::fromString($this->uuidGenerator->generate());
     }
 
-    public function list(?bool $published, array $orderBy, int $page, int $itemsPerPage): array
+    public function list(?bool $published, ?string $search, array $orderBy, int $page, int $itemsPerPage): array
     {
         $qb = $this->em->createQueryBuilder()
             ->select('s')
@@ -47,6 +47,11 @@ final readonly class DoctrineSiteRepository implements SiteRepositoryInterface
 
         if (null !== $published) {
             $qb->andWhere('s.published = :published')->setParameter('published', $published);
+        }
+
+        if (null !== $search) {
+            $qb->andWhere('SEARCHABLE(s.title) LIKE SEARCHABLE(:search)')
+                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
         }
 
         foreach ($orderBy as $field => $direction) {

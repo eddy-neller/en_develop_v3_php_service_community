@@ -20,6 +20,7 @@ use App\Infrastructure\Persistence\Doctrine\Portfolio\SiteEntity;
 use App\Infrastructure\Persistence\Doctrine\Portfolio\SiteMapper;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineSiteRepositoryTest extends KernelTestCase
@@ -171,15 +172,46 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
         }
         $this->repository->add($this->site('44444444-4444-4444-8444-444444444444', published: false));
 
-        $firstPage = $this->repository->list(true, ['date' => 'DESC'], 1, 2);
-        $secondPage = $this->repository->list(true, ['date' => 'DESC'], 2, 2);
+        $firstPage = $this->repository->list(true, null, ['date' => 'DESC'], 1, 2);
+        $secondPage = $this->repository->list(true, null, ['date' => 'DESC'], 2, 2);
 
         $this->assertSame(3, $firstPage['totalItems']);
         $this->assertSame(2, $firstPage['totalPages']);
         $this->assertSame([self::FIRST_ID, self::SECOND_ID], $this->ids($firstPage['items']));
         $this->assertSame([self::THIRD_ID], $this->ids($secondPage['items']));
-        $this->assertSame(4, $this->repository->list(null, [], 1, 10)['totalItems']);
-        $this->assertSame(1, $this->repository->list(false, [], 1, 10)['totalItems']);
+        $this->assertSame(4, $this->repository->list(null, null, [], 1, 10)['totalItems']);
+        $this->assertSame(1, $this->repository->list(false, null, [], 1, 10)['totalItems']);
+    }
+
+    /**
+     * @param list<string> $ids
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheTitle(?bool $published, string $search, array $ids): void
+    {
+        $this->repository->add($this->site(self::FIRST_ID, title: 'Théâtre 100% créole'));
+        $this->repository->add($this->site(self::SECOND_ID, published: false, title: 'Theatre_club'));
+        $this->repository->add($this->site(self::THIRD_ID, title: 'Concours outremer'));
+
+        $this->em->clear();
+
+        $found = $this->repository->list($published, $search, [], 1, 10);
+
+        $this->assertSame($ids, $this->ids($found['items']));
+        $this->assertSame(count($ids), $found['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{bool|null, string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'without the accents' => [null, 'THEATRE', [self::FIRST_ID, self::SECOND_ID]];
+        yield 'with an accent the title may lack' => [null, 'théÂtre', [self::FIRST_ID, self::SECOND_ID]];
+        yield 'among the published sites' => [true, 'theatre', [self::FIRST_ID]];
+        yield 'a percent sign is a character' => [null, '0% c', [self::FIRST_ID]];
+        yield 'so is an underscore' => [null, '_', [self::SECOND_ID]];
+        yield 'nothing' => [null, 'jazz', []];
     }
 
     public function testListOrdersByClicksAndTitle(): void
@@ -188,8 +220,8 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
         $this->repository->add($this->site(self::SECOND_ID, title: 'Alpha'));
         $this->repository->incrementClickCount(SiteId::fromString(self::FIRST_ID));
 
-        $this->assertSame([self::FIRST_ID, self::SECOND_ID], $this->ids($this->repository->list(null, ['nbClic' => 'DESC'], 1, 10)['items']));
-        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($this->repository->list(null, ['title' => 'ASC'], 1, 10)['items']));
+        $this->assertSame([self::FIRST_ID, self::SECOND_ID], $this->ids($this->repository->list(null, null, ['nbClic' => 'DESC'], 1, 10)['items']));
+        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($this->repository->list(null, null, ['title' => 'ASC'], 1, 10)['items']));
     }
 
     /**
@@ -231,7 +263,7 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
         return Site::reconstitute(
             id: SiteId::fromString($id),
             title: SiteTitle::fromString($title),
-            slug: Slug::fromString(strtolower(str_replace(' ', '-', $title))),
+            slug: Slug::fromString(strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $title), '-'))),
             url: SiteUrl::fromString('https://www.concours-outremer.org'),
             date: SiteDate::fromString('2011-03-31'),
             role: SiteRole::fromTranslations(['en' => 'Developer', 'fr' => 'Développeur']),

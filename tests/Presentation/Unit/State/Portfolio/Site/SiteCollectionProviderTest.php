@@ -52,6 +52,7 @@ final class SiteCollectionProviderTest extends TestCase
                 $this->assertSame(['title' => 'ASC', 'nbClic' => 'DESC'], $query->orderBy);
                 $this->assertFalse($query->published);
                 $this->assertTrue($query->includeUnpublished);
+                $this->assertSame('outremer', $query->search);
 
                 return new SiteList(items: [$this->createSiteItem(published: false)], totalItems: 6, totalPages: 2);
             });
@@ -62,6 +63,7 @@ final class SiteCollectionProviderTest extends TestCase
                 'itemsPerPage' => '5',
                 'order' => ['title' => 'asc', 'nbClic' => 'desc', 'url' => 'asc'],
                 'published' => 'false',
+                'q' => 'outremer',
             ],
             'request' => $request,
         ]);
@@ -97,6 +99,20 @@ final class SiteCollectionProviderTest extends TestCase
             });
 
         $this->assertSame([], $this->provider->provide($this->operation, [], ['filters' => $filters]));
+    }
+
+    public function testProvideIgnoresASearchThatIsNotAString(): void
+    {
+        $this->queryBus->expects($this->once())
+            ->method('dispatch')
+            ->willReturnCallback(function ($query): SiteList {
+                $this->assertInstanceOf(DisplayListSiteQuery::class, $query);
+                $this->assertNull($query->search);
+
+                return new SiteList(items: [], totalItems: 0, totalPages: 0);
+            });
+
+        $this->assertSame([], $this->provider->provide($this->operation, [], ['filters' => ['q' => ['outremer']]]));
     }
 
     public function testProvideKeepsOnlyKnownSortDirections(): void

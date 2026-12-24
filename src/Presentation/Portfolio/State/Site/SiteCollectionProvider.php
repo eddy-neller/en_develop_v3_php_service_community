@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les sites publiés, un administrateur les voit
- * tous et peut filtrer sur `published`.
+ * tous et peut filtrer sur `published`. `q` cherche dans le titre, pour l'un comme pour l'autre.
  */
 final readonly class SiteCollectionProvider implements ProviderInterface
 {
@@ -41,12 +41,15 @@ final readonly class SiteCollectionProvider implements ProviderInterface
             $filters = [];
         }
 
+        $search = $filters['q'] ?? null;
+
         $output = $this->queryBus->dispatch(new DisplayListSiteQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListSiteQuery::SORT_FIELDS),
             published: $this->normalizePublished($filters['published'] ?? null),
             includeUnpublished: $this->security->isGranted('ROLE_ADMIN'),
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

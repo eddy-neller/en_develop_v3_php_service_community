@@ -28,13 +28,14 @@ use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
 
 /**
- * Site du portfolio. Contrat repris de `/api/sites` de l'API en_develop_v2, à trois écarts près :
+ * Site du portfolio. Contrat repris de `/api/sites` de l'API en_develop_v2, à quatre écarts près :
  *
  * - l'URL, sous `/api/community` ;
  * - les traductions : `role` et `description` se lisent dans la langue de `Accept-Language`
  *   (repli anglais), comme avant, mais s'**écrivent** en un objet par langue
  *   (`{"en": "…", "fr": "…"}`) au lieu d'une écriture par langue de requête ;
- * - le compteur de clics répond 204 sans corps.
+ * - le compteur de clics répond 204 sans corps ;
+ * - `q` cherche dans le titre, sans casse ni accents obligatoires.
  *
  * Un visiteur ne voit que les sites publiés, y compris par leur identifiant ; un administrateur les
  * voit tous, avec `published` et les traductions complètes (`translations`).
@@ -118,6 +119,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         description: 'Administrators only: filter on publication. Ignored for visitors, who only see published sites.',
                         required: false,
                         schema: ['type' => 'boolean'],
+                    ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
                     ),
                 ]
             ),
