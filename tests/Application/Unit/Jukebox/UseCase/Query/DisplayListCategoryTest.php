@@ -37,6 +37,12 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame([], $this->titles($this->list(new DisplayListCategoryQuery(level: 1, parentId: JukeboxIds::JAZZ))));
     }
 
+    public function testHandleSearchesTheTitleWithinTheOtherFilters(): void
+    {
+        $this->assertSame(['Heavy'], $this->titles($this->list(new DisplayListCategoryQuery(search: ' HEA '))));
+        $this->assertSame([], $this->titles($this->list(new DisplayListCategoryQuery(level: 0, search: ' HEA '))));
+    }
+
     public function testHandleSortsOnComputedFields(): void
     {
         $byTotal = $this->list(new DisplayListCategoryQuery(orderBy: ['nbSongTotal' => 'DESC']));
@@ -68,6 +74,7 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame($first->cacheKey(), $second->cacheKey());
         $this->assertNotSame($first->cacheKey(), new DisplayListCategoryQuery(level: 0)->cacheKey());
         $this->assertNotSame(new DisplayListCategoryQuery(level: 0)->cacheKey(), new DisplayListCategoryQuery(parentId: JukeboxIds::ROCK)->cacheKey());
+        $this->assertNotSame($first->cacheKey(), new DisplayListCategoryQuery(orderBy: ['title' => 'ASC', 'level' => 'DESC'], search: 'a')->cacheKey());
         $this->assertStringStartsWith('jukebox-category-list-', $first->cacheKey());
         $this->assertSame(3600, $first->cacheTtl());
         $this->assertSame(['jukebox'], $first->cacheTags());

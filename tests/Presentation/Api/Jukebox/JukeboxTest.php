@@ -101,6 +101,7 @@ final class JukeboxTest extends BaseTest
         // Ex aequo (Metal et Heavy, deux morceaux chacune) : l'identifiant départage.
         yield 'By branch total' => [['order' => ['nbSongTotal' => 'desc']], ['Rock', 'Metal', 'Heavy', 'Jazz']];
         yield 'Deepest first' => [['order' => ['level' => 'desc']], ['Heavy', 'Metal', 'Rock', 'Jazz']];
+        yield 'By title' => [['q' => 'HEA'], ['Heavy']];
         yield 'Paginated' => [['itemsPerPage' => 3, 'page' => 2], ['Rock']];
     }
 

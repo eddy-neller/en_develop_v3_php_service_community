@@ -20,12 +20,12 @@ final class CategoryCollectionProviderTest extends TestCase
     {
         $queryBus = $this->createMock(QueryBusInterface::class);
         $queryBus->expects($this->once())->method('dispatch')
-            ->with(new DisplayListCategoryQuery('2', '10', ['nbSongTotal' => 'DESC'], 0, self::PARENT_ID))
+            ->with(new DisplayListCategoryQuery('2', '10', ['nbSongTotal' => 'DESC'], 0, self::PARENT_ID, 'art'))
             ->willReturn(new CategoryList([$this->categoryItem()], 11, 2));
         $request = new Request();
 
         $resources = new CategoryCollectionProvider($queryBus, $this->presenter())->provide($this->operation(), [], [
-            'filters' => ['page' => '2', 'itemsPerPage' => '10', 'order' => ['nbSongTotal' => 'desc', 'unknown' => 'asc'], 'level' => '0', 'parent' => self::PARENT_ID],
+            'filters' => ['page' => '2', 'itemsPerPage' => '10', 'order' => ['nbSongTotal' => 'desc', 'unknown' => 'asc'], 'level' => '0', 'parent' => self::PARENT_ID, 'q' => 'art'],
             'request' => $request,
         ]);
 
@@ -42,7 +42,7 @@ final class CategoryCollectionProviderTest extends TestCase
             ->willReturn(new CategoryList([], 0, 0));
         $provider = new CategoryCollectionProvider($queryBus, $this->presenter());
 
-        $this->assertSame([], $provider->provide($this->operation(), [], ['filters' => ['level' => '-1', 'parent' => '']]));
+        $this->assertSame([], $provider->provide($this->operation(), [], ['filters' => ['level' => '-1', 'parent' => '', 'q' => ['art']]]));
         $this->assertSame([], $provider->provide($this->operation(), [], ['filters' => 'not-an-array']));
     }
 }

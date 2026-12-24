@@ -82,6 +82,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         required: false,
                         schema: ['type' => 'string', 'format' => 'uuid'],
                     ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
+                    ),
                 ]
             ),
             paginationClientItemsPerPage: true,

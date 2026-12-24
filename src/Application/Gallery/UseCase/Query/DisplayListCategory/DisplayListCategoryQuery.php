@@ -18,6 +18,7 @@ final readonly class DisplayListCategoryQuery implements CacheableQueryInterface
      * @param array<string, 'ASC'|'DESC'> $orderBy
      * @param int|null                    $level    0 pour les catégories racines
      * @param string|null                 $parentId les sous-catégories directes de cette catégorie
+     * @param string|null                 $search   dans l'intitulé, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
@@ -25,6 +26,7 @@ final readonly class DisplayListCategoryQuery implements CacheableQueryInterface
         public array $orderBy = [],
         public ?int $level = null,
         public ?string $parentId = null,
+        public ?string $search = null,
     ) {
     }
 
@@ -39,6 +41,7 @@ final readonly class DisplayListCategoryQuery implements CacheableQueryInterface
             'orderBy' => $orderBy,
             'level' => $this->level,
             'parentId' => $this->parentId,
+            'search' => $this->search,
         ]));
     }
 

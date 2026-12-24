@@ -14,7 +14,7 @@ use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * `level` et `parent` filtrent ; une valeur qui n'est pas un entier positif, ou pas une chaîne,
+ * `level`, `parent` et `q` filtrent ; une valeur qui n'est pas un entier positif, ou pas une chaîne,
  * revient à ne pas filtrer, comme les autres paramètres de liste.
  */
 final readonly class CategoryCollectionProvider implements ProviderInterface
@@ -40,6 +40,7 @@ final readonly class CategoryCollectionProvider implements ProviderInterface
 
         $level = filter_var($filters['level'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         $parent = $filters['parent'] ?? null;
+        $search = $filters['q'] ?? null;
 
         $output = $this->queryBus->dispatch(new DisplayListCategoryQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
@@ -47,6 +48,7 @@ final readonly class CategoryCollectionProvider implements ProviderInterface
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListCategoryQuery::SORT_FIELDS),
             level: false === $level ? null : $level,
             parentId: is_string($parent) && '' !== $parent ? $parent : null,
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

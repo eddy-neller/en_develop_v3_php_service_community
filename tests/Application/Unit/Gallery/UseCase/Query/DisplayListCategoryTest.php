@@ -37,6 +37,12 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame([], $this->titles($this->list(new DisplayListCategoryQuery(level: 1, parentId: GalleryIds::NATURE))));
     }
 
+    public function testHandleSearchesTheTitleWithinTheOtherFilters(): void
+    {
+        $this->assertSame(['Oil'], $this->titles($this->list(new DisplayListCategoryQuery(search: ' oi '))));
+        $this->assertSame([], $this->titles($this->list(new DisplayListCategoryQuery(level: 0, search: ' oi '))));
+    }
+
     public function testHandleSortsOnComputedFields(): void
     {
         $byTotal = $this->list(new DisplayListCategoryQuery(orderBy: ['nbImageTotal' => 'DESC']));
@@ -68,6 +74,7 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame($first->cacheKey(), $second->cacheKey());
         $this->assertNotSame($first->cacheKey(), new DisplayListCategoryQuery(level: 0)->cacheKey());
         $this->assertNotSame(new DisplayListCategoryQuery(level: 0)->cacheKey(), new DisplayListCategoryQuery(parentId: GalleryIds::ART)->cacheKey());
+        $this->assertNotSame($first->cacheKey(), new DisplayListCategoryQuery(orderBy: ['title' => 'ASC', 'level' => 'DESC'], search: 'a')->cacheKey());
         $this->assertStringStartsWith('gallery-category-list-', $first->cacheKey());
         $this->assertSame(3600, $first->cacheTtl());
         $this->assertSame(['gallery'], $first->cacheTags());

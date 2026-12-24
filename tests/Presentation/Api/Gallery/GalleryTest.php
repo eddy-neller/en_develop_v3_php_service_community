@@ -103,6 +103,7 @@ final class GalleryTest extends BaseTest
         // Ex aequo (Painting et Oil, deux images chacune) : l'identifiant départage.
         yield 'By branch total' => [['order' => ['nbImageTotal' => 'desc']], ['Art', 'Painting', 'Oil', 'Nature']];
         yield 'Deepest first' => [['order' => ['level' => 'desc']], ['Oil', 'Painting', 'Art', 'Nature']];
+        yield 'By title' => [['q' => 'OIL'], ['Oil']];
         yield 'Paginated' => [['itemsPerPage' => 3, 'page' => 2], ['Painting']];
     }
 
