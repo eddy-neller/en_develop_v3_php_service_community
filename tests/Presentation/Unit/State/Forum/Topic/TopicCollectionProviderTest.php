@@ -43,12 +43,13 @@ final class TopicCollectionProviderTest extends TestCase
                 $this->assertSame(self::CATEGORY_ID, $query->categoryId);
                 $this->assertTrue($query->pinned);
                 $this->assertFalse($query->closed);
+                $this->assertTrue($query->includeSubcategories);
 
                 return new TopicList(items: [$this->createTopicItem(lastPost: $this->lastPost())], totalItems: 6, totalPages: 2);
             });
 
         $resources = new TopicCollectionProvider($this->queryBus, $this->presenter())->provide($this->operation, [], [
-            'filters' => ['page' => '2', 'itemsPerPage' => '5', 'category' => self::CATEGORY_ID, 'pinned' => 'true', 'closed' => '0'],
+            'filters' => ['page' => '2', 'itemsPerPage' => '5', 'category' => self::CATEGORY_ID, 'pinned' => 'true', 'closed' => '0', 'includeSubcategories' => 'true'],
             'request' => $request,
         ]);
 
@@ -67,7 +68,7 @@ final class TopicCollectionProviderTest extends TestCase
     {
         yield 'absent' => [[]];
         yield 'filters not an array' => ['invalid'];
-        yield 'empty category, unreadable flags' => [['category' => '', 'pinned' => 'maybe', 'closed' => ['1']]];
+        yield 'empty category, unreadable flags' => [['category' => '', 'pinned' => 'maybe', 'closed' => ['1'], 'includeSubcategories' => 'maybe']];
     }
 
     #[DataProvider('provideNoFilter')]
@@ -80,6 +81,7 @@ final class TopicCollectionProviderTest extends TestCase
                 $this->assertNull($query->categoryId);
                 $this->assertNull($query->pinned);
                 $this->assertNull($query->closed);
+                $this->assertFalse($query->includeSubcategories);
 
                 return new TopicList(items: [], totalItems: 0, totalPages: 0);
             });

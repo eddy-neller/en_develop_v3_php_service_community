@@ -19,8 +19,9 @@ use App\Domain\Forum\Model\Topic;
 use App\Domain\Forum\ValueObject\CategoryId;
 
 /**
- * Épinglés d'abord, puis du dernier message le plus récent au plus ancien. Dans une racine, ses
- * sujets et ceux de ses sous-catégories, comme Discourse : la racine se lit comme un tout.
+ * Épinglés d'abord, puis du dernier message le plus récent au plus ancien. Une catégorie donne les
+ * sujets qui y sont rangés directement ; `includeSubcategories` y ajoute ceux de ses
+ * sous-catégories, comme dans la galerie et le jukebox.
  */
 final readonly class DisplayListTopicQueryHandler implements QueryHandlerInterface
 {
@@ -35,7 +36,7 @@ final readonly class DisplayListTopicQueryHandler implements QueryHandlerInterfa
     public function handle(DisplayListTopicQuery $query): TopicList
     {
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
-        $result = $this->topics->list($this->categoryIds($query->categoryId), $query->pinned, $query->closed, $pagination->page, $pagination->itemsPerPage);
+        $result = $this->topics->list($this->categoryIds($query->categoryId, $query->includeSubcategories), $query->pinned, $query->closed, $pagination->page, $pagination->itemsPerPage);
 
         $lastPosts = $this->activity->lastPostsOfTopics(array_map(static fn (Topic $topic) => $topic->getId(), $result['items']));
         $authors = $this->authors->findByIds(ForumAuthorIds::of([...$result['items'], ...$lastPosts]));
@@ -52,7 +53,7 @@ final readonly class DisplayListTopicQueryHandler implements QueryHandlerInterfa
      *
      * @throws CategoryNotFoundException
      */
-    private function categoryIds(?string $categoryId): ?array
+    private function categoryIds(?string $categoryId, bool $includeSubcategories): ?array
     {
         if (null === $categoryId) {
             return null;
@@ -65,6 +66,6 @@ final readonly class DisplayListTopicQueryHandler implements QueryHandlerInterfa
             throw new CategoryNotFoundException();
         }
 
-        return array_map(CategoryId::fromString(...), [$id, ...$board->childrenOf($id)]);
+        return array_map(CategoryId::fromString(...), $includeSubcategories ? [$id, ...$board->childrenOf($id)] : [$id]);
     }
 }

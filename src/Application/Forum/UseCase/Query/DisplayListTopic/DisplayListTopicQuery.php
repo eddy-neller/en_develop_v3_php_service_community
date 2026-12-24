@@ -12,9 +12,10 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
     private const int CACHE_TTL_SECONDS = 3600;
 
     /**
-     * @param string|null $categoryId la catégorie **et ses sous-catégories** ; `null` : tout le forum, le fil « derniers sujets »
-     * @param bool|null   $pinned     `null` : épinglés ou non
-     * @param bool|null   $closed     `null` : fermés ou non
+     * @param string|null $categoryId           les sujets rangés directement dans la catégorie ; `null` : tout le forum, le fil « derniers sujets »
+     * @param bool|null   $pinned               `null` : épinglés ou non
+     * @param bool|null   $closed               `null` : fermés ou non
+     * @param bool        $includeSubcategories avec les sujets des sous-catégories de `$categoryId`
      */
     public function __construct(
         public ?string $page = null,
@@ -22,6 +23,7 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
         public ?string $categoryId = null,
         public ?bool $pinned = null,
         public ?bool $closed = null,
+        public bool $includeSubcategories = false,
     ) {
     }
 
@@ -33,6 +35,7 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
             'categoryId' => $this->categoryId,
             'pinned' => $this->pinned,
             'closed' => $this->closed,
+            'includeSubcategories' => $this->includeSubcategories,
         ]));
     }
 

@@ -40,12 +40,19 @@ final class DisplayListTopicTest extends TestCase
         $this->assertCount(1, $this->authors->calls, 'one directory call for the whole page');
     }
 
-    /**
-     * Comme Discourse : une racine se lit avec les sujets de ses sous-catégories.
-     */
-    public function testARootListsItsSubcategoriesTopicsToo(): void
+    public function testACategoryListsItsOwnTopicsOnly(): void
     {
-        $this->handler()->handle(new DisplayListTopicQuery(categoryId: ForumIds::GAMES, pinned: true, closed: false));
+        $this->handler()->handle(new DisplayListTopicQuery(categoryId: ForumIds::GAMES));
+
+        $this->assertSame(
+            ['categoryIds' => [ForumIds::GAMES], 'pinned' => null, 'closed' => null, 'page' => 1, 'itemsPerPage' => 30],
+            $this->topics->lastListArguments,
+        );
+    }
+
+    public function testARootListsItsSubcategoriesTopicsTooOnDemand(): void
+    {
+        $this->handler()->handle(new DisplayListTopicQuery(categoryId: ForumIds::GAMES, pinned: true, closed: false, includeSubcategories: true));
 
         $this->assertSame(
             ['categoryIds' => [ForumIds::GAMES, ForumIds::PC, ForumIds::CONSOLES], 'pinned' => true, 'closed' => false, 'page' => 1, 'itemsPerPage' => 30],
@@ -66,6 +73,7 @@ final class DisplayListTopicTest extends TestCase
 
         $this->assertStringStartsWith('forum-topic-list-', $query->cacheKey());
         $this->assertNotSame($query->cacheKey(), new DisplayListTopicQuery('1', '30', ForumIds::GAMES, true, false)->cacheKey());
+        $this->assertNotSame($query->cacheKey(), new DisplayListTopicQuery('1', '30', ForumIds::GAMES, true, includeSubcategories: true)->cacheKey());
         $this->assertSame(3600, $query->cacheTtl());
         $this->assertSame(['forum-topics'], $query->cacheTags());
     }

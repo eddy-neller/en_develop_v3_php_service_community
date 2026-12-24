@@ -14,8 +14,8 @@ use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Sans `category`, le fil « derniers sujets » de tout le forum ; avec, la catégorie et ses
- * sous-catégories.
+ * Sans `category`, le fil « derniers sujets » de tout le forum ; avec, les sujets de cette
+ * catégorie, et ceux de ses sous-catégories si `includeSubcategories=true`.
  */
 final readonly class TopicCollectionProvider implements ProviderInterface
 {
@@ -45,6 +45,7 @@ final readonly class TopicCollectionProvider implements ProviderInterface
             categoryId: is_string($category) && '' !== $category ? $category : null,
             pinned: $this->normalizeFlag($filters['pinned'] ?? null),
             closed: $this->normalizeFlag($filters['closed'] ?? null),
+            includeSubcategories: true === $this->normalizeFlag($filters['includeSubcategories'] ?? null),
         ));
 
         $request = $context['request'] ?? null;

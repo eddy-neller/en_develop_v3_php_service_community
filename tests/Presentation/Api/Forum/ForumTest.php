@@ -164,9 +164,11 @@ final class ForumTest extends BaseTest
         self::assertArrayNotHasKey('initialPost', $topics[1], 'a list carries no initial post');
     }
 
-    public function testColTopicOfARootIncludesItsSubcategoriesAndFilters(): void
+    public function testColTopicListsACategoryAloneOrWithItsSubcategoriesAndFilters(): void
     {
-        self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['category' => ForumTestDataSeeder::GAMES_ID]]), 'title'));
+        self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['category' => ForumTestDataSeeder::GAMES_ID]]));
+        self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['category' => ForumTestDataSeeder::PC_ID]]), 'title'));
+        self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['category' => ForumTestDataSeeder::GAMES_ID, 'includeSubcategories' => 'true']]), 'title'));
         self::assertSame(['Old news'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['closed' => 'true']]), 'title'));
         self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['pinned' => '1']]));
         $this->fails(Request::METHOD_GET, self::TOPICS, Response::HTTP_NOT_FOUND, ['query' => ['category' => self::UNKNOWN_ID]]);

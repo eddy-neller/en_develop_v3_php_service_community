@@ -59,9 +59,16 @@ use Symfony\Component\Serializer\Attribute\Groups;
                     new Model\Parameter(
                         name: 'category',
                         in: 'query',
-                        description: 'The topics of this category and of its subcategories. Without it, the latest topics of the whole forum.',
+                        description: 'Only the topics of this category. Without it, the latest topics of the whole forum.',
                         required: false,
                         schema: ['type' => 'string', 'format' => 'uuid'],
+                    ),
+                    new Model\Parameter(
+                        name: 'includeSubcategories',
+                        in: 'query',
+                        description: 'With `category`: the topics of its subcategories too.',
+                        required: false,
+                        schema: ['type' => 'boolean'],
                     ),
                     new Model\Parameter(name: 'pinned', in: 'query', required: false, schema: ['type' => 'boolean']),
                     new Model\Parameter(name: 'closed', in: 'query', required: false, schema: ['type' => 'boolean']),
