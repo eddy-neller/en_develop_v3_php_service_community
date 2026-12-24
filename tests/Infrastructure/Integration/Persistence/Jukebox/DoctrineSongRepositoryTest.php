@@ -13,6 +13,7 @@ use App\Domain\Jukebox\ValueObject\SongId;
 use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineSongRepositoryTest extends KernelTestCase
@@ -161,10 +162,10 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
         $this->em->clear();
         $order = ['title' => 'ASC'];
 
-        $all = $this->songs->list(null, false, $order, 1, 30);
-        $direct = $this->songs->list(CategoryId::fromString(self::METAL), false, $order, 1, 30);
-        $branch = $this->songs->list(CategoryId::fromString(self::METAL), true, $order, 1, 30);
-        $deep = $this->songs->list(CategoryId::fromString(self::ROCK), true, $order, 1, 30);
+        $all = $this->songs->list(null, false, null, $order, 1, 30);
+        $direct = $this->songs->list(CategoryId::fromString(self::METAL), false, null, $order, 1, 30);
+        $branch = $this->songs->list(CategoryId::fromString(self::METAL), true, null, $order, 1, 30);
+        $deep = $this->songs->list(CategoryId::fromString(self::ROCK), true, null, $order, 1, 30);
 
         $this->assertSame(['Heavy song', 'Jazz song', 'Nwobhm song', 'Rock song'], $this->titles($all['items']));
         $this->assertSame(4, $all['totalItems']);
@@ -172,6 +173,36 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
         $this->assertSame(['Heavy song', 'Nwobhm song'], $this->titles($branch['items']));
         $this->assertSame(['Heavy song', 'Nwobhm song', 'Rock song'], $this->titles($deep['items']));
         $this->assertSame(3, $deep['totalItems']);
+    }
+
+    /**
+     * @param list<string> $titles
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheTitle(string $search, array $titles): void
+    {
+        $this->songs->add($this->song(self::HEAVY, 'Céline Dion - Encore'));
+        $this->songs->add($this->song(self::ROCK, 'Celine - 100% Live'));
+        $this->songs->add($this->song(self::JAZZ, 'Snake_Case'));
+
+        $this->em->clear();
+
+        $found = $this->songs->list(null, false, $search, ['title' => 'ASC'], 1, 30);
+
+        $this->assertEqualsCanonicalizing($titles, $this->titles($found['items']));
+        $this->assertSame(count($titles), $found['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'without the accents' => ['CELINE', ['Celine - 100% Live', 'Céline Dion - Encore']];
+        yield 'with an accent the title may lack' => ['célÎne', ['Celine - 100% Live', 'Céline Dion - Encore']];
+        yield 'a percent sign is a character' => ['0% l', ['Celine - 100% Live']];
+        yield 'so is an underscore' => ['_', ['Snake_Case']];
+        yield 'nothing' => ['jazz', []];
     }
 
     public function testListSortsAndPaginates(): void
@@ -182,14 +213,14 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
 
         $this->em->clear();
 
-        $byCategory = $this->songs->list(null, false, ['category.title' => 'DESC', 'unknown' => 'ASC'], 1, 30);
-        $secondPage = $this->songs->list(null, false, ['title' => 'DESC'], 2, 2);
+        $byCategory = $this->songs->list(null, false, null, ['category.title' => 'DESC', 'unknown' => 'ASC'], 1, 30);
+        $secondPage = $this->songs->list(null, false, null, ['title' => 'DESC'], 2, 2);
 
         $this->assertSame(['Song A', 'Song C', 'Song B'], $this->titles($byCategory['items']));
         $this->assertSame(['Song A'], $this->titles($secondPage['items']));
         $this->assertSame(3, $secondPage['totalItems']);
         $this->assertSame(2, $secondPage['totalPages']);
-        $this->assertSame(1, $this->songs->list(null, false, [], 1, 0)['totalPages']);
+        $this->assertSame(1, $this->songs->list(null, false, null, [], 1, 0)['totalPages']);
     }
 
     public function testFindByOwner(): void

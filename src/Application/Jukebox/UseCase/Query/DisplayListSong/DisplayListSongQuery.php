@@ -17,6 +17,7 @@ final readonly class DisplayListSongQuery implements CacheableQueryInterface
     /**
      * @param array<string, 'ASC'|'DESC'> $orderBy
      * @param bool                        $includeSubcategories avec les morceaux de toute la branche sous `$categoryId`
+     * @param string|null                 $search               dans le titre, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
@@ -24,6 +25,7 @@ final readonly class DisplayListSongQuery implements CacheableQueryInterface
         public array $orderBy = [],
         public ?string $categoryId = null,
         public bool $includeSubcategories = false,
+        public ?string $search = null,
     ) {
     }
 
@@ -38,6 +40,7 @@ final readonly class DisplayListSongQuery implements CacheableQueryInterface
             'orderBy' => $orderBy,
             'categoryId' => $this->categoryId,
             'includeSubcategories' => $this->includeSubcategories,
+            'search' => $this->search,
         ]));
     }
 

@@ -14,8 +14,9 @@ use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * `category` filtre sur une catégorie, `includeSubcategories=true` l'étend à toute sa branche. Une
- * catégorie qui n'est pas un UUID répond 422, comme un identifiant mal formé ailleurs.
+ * `category` filtre sur une catégorie, `includeSubcategories=true` l'étend à toute sa branche, `q`
+ * cherche dans le titre. Une catégorie qui n'est pas un UUID répond 422, comme un identifiant mal
+ * formé ailleurs.
  */
 final readonly class SongCollectionProvider implements ProviderInterface
 {
@@ -38,12 +39,15 @@ final readonly class SongCollectionProvider implements ProviderInterface
             $filters = [];
         }
 
+        $search = $filters['q'] ?? null;
+
         $output = $this->queryBus->dispatch(new DisplayListSongQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListSongQuery::SORT_FIELDS),
             categoryId: $this->normalizeCategory($filters['category'] ?? null),
             includeSubcategories: true === filter_var($filters['includeSubcategories'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE),
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

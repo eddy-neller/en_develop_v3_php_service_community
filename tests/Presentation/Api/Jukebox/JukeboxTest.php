@@ -220,6 +220,8 @@ final class JukeboxTest extends BaseTest
         yield 'In the branch of Rock' => [['category' => JukeboxTestDataSeeder::ROCK, 'includeSubcategories' => 'true'], 3];
         yield 'Directly in Metal' => [['category' => JukeboxTestDataSeeder::METAL], 0];
         yield 'In the branch of Metal' => [['category' => JukeboxTestDataSeeder::METAL, 'includeSubcategories' => 'true'], 2];
+        yield 'By title' => [['q' => 'KILLER'], 1];
+        yield 'By title, in another category' => [['q' => 'killer', 'category' => JukeboxTestDataSeeder::ROCK], 0];
     }
 
     /**

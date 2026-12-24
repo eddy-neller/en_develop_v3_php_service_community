@@ -29,11 +29,12 @@ final class InMemorySongRepository implements SongRepositoryInterface
         return SongId::fromString($this->nextId);
     }
 
-    public function list(?CategoryId $category, bool $includeSubcategories, array $orderBy, int $page, int $itemsPerPage): array
+    public function list(?CategoryId $category, bool $includeSubcategories, ?string $search, array $orderBy, int $page, int $itemsPerPage): array
     {
         $this->lastListArguments = [
             'category' => $category?->toString(),
             'includeSubcategories' => $includeSubcategories,
+            'search' => $search,
             'orderBy' => $orderBy,
             'page' => $page,
             'itemsPerPage' => $itemsPerPage,

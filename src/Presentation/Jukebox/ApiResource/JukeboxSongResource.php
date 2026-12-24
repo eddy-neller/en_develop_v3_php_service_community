@@ -39,7 +39,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   seconde route, qui ne sert plus qu'à le remplacer ;
  * - `songUrl` pointe dans le bucket audio du service ;
  * - la catégorie est un identifiant (`categoryId`), plus une IRI ; la liste se filtre sur une
- *   catégorie (`category`), et sur toute sa branche avec `includeSubcategories=true` ;
+ *   catégorie (`category`), et sur toute sa branche avec `includeSubcategories=true` ; `q` cherche
+ *   dans le titre, sans casse ni accents obligatoires ;
  * - l'auteur est un identifiant de compte (`userAccountId`), montré à l'administrateur seul et
  *   effacé quand le compte est supprimé : le morceau reste, et n'est plus qu'à l'administrateur ;
  * - le compteur d'écoutes répond 204 sans corps ; la liste est paginée pour tous.
@@ -89,6 +90,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         description: 'With `category`: the songs of its whole branch.',
                         required: false,
                         schema: ['type' => 'boolean'],
+                    ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the title, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
                     ),
                 ]
             ),

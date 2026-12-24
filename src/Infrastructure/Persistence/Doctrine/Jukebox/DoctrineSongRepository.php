@@ -49,6 +49,7 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
     public function list(
         ?CategoryId $category,
         bool $includeSubcategories,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,
@@ -60,6 +61,11 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
         if ($category instanceof CategoryId) {
             $qb->andWhere('c.id IN (:categories)')
                 ->setParameter('categories', $includeSubcategories ? $this->branchIds($category) : [$category->toString()]);
+        }
+
+        if (null !== $search) {
+            $qb->andWhere('SEARCHABLE(s.title) LIKE SEARCHABLE(:search)')
+                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
         }
 
         $totalItems = (int) (clone $qb)->select('COUNT(s.id)')->getQuery()->getSingleScalarResult();

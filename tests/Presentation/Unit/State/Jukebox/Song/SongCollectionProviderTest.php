@@ -20,12 +20,12 @@ final class SongCollectionProviderTest extends TestCase
     {
         $queryBus = $this->createMock(QueryBusInterface::class);
         $queryBus->expects($this->once())->method('dispatch')
-            ->with(new DisplayListSongQuery('2', '10', ['category.title' => 'ASC'], self::CATEGORY_ID, true))
+            ->with(new DisplayListSongQuery('2', '10', ['category.title' => 'ASC'], self::CATEGORY_ID, true, 'law'))
             ->willReturn(new SongList([$this->songItem()], 11, 2));
         $request = new Request();
 
         $resources = new SongCollectionProvider($queryBus, $this->presenter())->provide($this->operation(), [], [
-            'filters' => ['page' => '2', 'itemsPerPage' => '10', 'order' => ['category.title' => 'asc'], 'category' => self::CATEGORY_ID, 'includeSubcategories' => 'true'],
+            'filters' => ['page' => '2', 'itemsPerPage' => '10', 'order' => ['category.title' => 'asc'], 'category' => self::CATEGORY_ID, 'includeSubcategories' => 'true', 'q' => 'law'],
             'request' => $request,
         ]);
 
@@ -42,7 +42,7 @@ final class SongCollectionProviderTest extends TestCase
             ->willReturn(new SongList([], 0, 0));
         $provider = new SongCollectionProvider($queryBus, $this->presenter());
 
-        $this->assertSame([], $provider->provide($this->operation(), [], ['filters' => ['category' => '', 'includeSubcategories' => 'maybe']]));
+        $this->assertSame([], $provider->provide($this->operation(), [], ['filters' => ['category' => '', 'includeSubcategories' => 'maybe', 'q' => ['law']]]));
         $this->assertSame([], $provider->provide($this->operation(), [], ['filters' => 'not-an-array']));
     }
 }

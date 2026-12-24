@@ -24,9 +24,12 @@ final readonly class DisplayListSongQueryHandler implements QueryHandlerInterfac
         $orderBy = [] !== $query->orderBy ? $query->orderBy : ['createdAt' => 'DESC'];
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
 
+        $search = trim($query->search ?? '');
+
         $result = $this->songs->list(
             category: null !== $query->categoryId ? CategoryId::fromString($query->categoryId) : null,
             includeSubcategories: $query->includeSubcategories,
+            search: '' !== $search ? $search : null,
             orderBy: $orderBy,
             page: $pagination->page,
             itemsPerPage: $pagination->itemsPerPage,

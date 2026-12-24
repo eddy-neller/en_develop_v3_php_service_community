@@ -17,6 +17,9 @@ doctrine:
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
+        dql:
+            string_functions:
+                SEARCHABLE: App\Infrastructure\Persistence\Doctrine\Function\SearchableFunction
         mappings:
             Infrastructure:
                 type: attribute

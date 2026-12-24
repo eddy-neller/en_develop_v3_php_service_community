@@ -22,6 +22,7 @@ interface SongRepositoryInterface
     /**
      * @param CategoryId|null             $category             `null` : tous les morceaux
      * @param bool                        $includeSubcategories avec les morceaux de toute la branche sous `$category`
+     * @param string|null                 $search               texte à trouver dans le titre, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy              champs de `DisplayListSongQuery::SORT_FIELDS`
      *
      * @return array{items: list<Song>, totalItems: int, totalPages: int}
@@ -29,6 +30,7 @@ interface SongRepositoryInterface
     public function list(
         ?CategoryId $category,
         bool $includeSubcategories,
+        ?string $search,
         array $orderBy,
         int $page,
         int $itemsPerPage,

@@ -28,19 +28,26 @@ final class DisplayListSongTest extends TestCase
         $this->assertSame(1, $list->totalItems);
         $this->assertSame(JukeboxIds::SONG, $list->items[0]->id);
         $this->assertSame(
-            ['category' => null, 'includeSubcategories' => false, 'orderBy' => ['createdAt' => 'DESC'], 'page' => 1, 'itemsPerPage' => 30],
+            ['category' => null, 'includeSubcategories' => false, 'search' => null, 'orderBy' => ['createdAt' => 'DESC'], 'page' => 1, 'itemsPerPage' => 30],
             $this->songs->lastListArguments,
         );
     }
 
-    public function testHandlePassesTheBranchFilterAndThePage(): void
+    public function testHandlePassesTheFiltersAndThePage(): void
     {
-        $this->handler()->handle(new DisplayListSongQuery('2', '10', ['nbListen' => 'DESC'], JukeboxIds::ROCK, true));
+        $this->handler()->handle(new DisplayListSongQuery('2', '10', ['nbListen' => 'DESC'], JukeboxIds::ROCK, true, ' Law '));
 
         $this->assertSame(
-            ['category' => JukeboxIds::ROCK, 'includeSubcategories' => true, 'orderBy' => ['nbListen' => 'DESC'], 'page' => 2, 'itemsPerPage' => 10],
+            ['category' => JukeboxIds::ROCK, 'includeSubcategories' => true, 'search' => 'Law', 'orderBy' => ['nbListen' => 'DESC'], 'page' => 2, 'itemsPerPage' => 10],
             $this->songs->lastListArguments,
         );
+    }
+
+    public function testHandleIgnoresABlankSearch(): void
+    {
+        $this->handler()->handle(new DisplayListSongQuery(search: '  '));
+
+        $this->assertNull($this->songs->lastListArguments['search'] ?? null);
     }
 
     public function testCacheKeyDependsOnTheFilters(): void
@@ -53,6 +60,7 @@ final class DisplayListSongTest extends TestCase
             new DisplayListSongQuery(categoryId: JukeboxIds::ROCK)->cacheKey(),
             new DisplayListSongQuery(categoryId: JukeboxIds::ROCK, includeSubcategories: true)->cacheKey(),
         );
+        $this->assertNotSame(new DisplayListSongQuery()->cacheKey(), new DisplayListSongQuery(search: 'law')->cacheKey());
         $this->assertStringStartsWith('jukebox-song-list-', $first->cacheKey());
         $this->assertSame(3600, $first->cacheTtl());
         $this->assertSame(['jukebox-songs'], $first->cacheTags());
