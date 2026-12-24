@@ -13,6 +13,8 @@ use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerDomainException;
+use App\Domain\Partner\Exception\PartnerImageEditDeniedException;
 use App\Domain\Partner\Exception\PartnerImageRequiredException;
 use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\Model\Partner;
@@ -329,6 +331,54 @@ final class PartnerTest extends TestCase
         $viewer = null !== $viewerId ? PartnerOwnerId::fromString($viewerId) : null;
 
         $this->assertSame($expected, $partner->isVisibleTo($viewer, $canSeeUnpublished));
+    }
+
+    /**
+     * @return iterable<string, array{bool, ?string, bool}>
+     */
+    public static function provideAllowedIllustrators(): iterable
+    {
+        yield 'pending, its owner' => [false, self::OWNER_ID, false];
+        yield 'pending, administrator' => [false, self::OTHER_ID, true];
+        yield 'published, administrator' => [true, self::OTHER_ID, true];
+    }
+
+    #[DataProvider('provideAllowedIllustrators')]
+    public function testTheOwnerOfAPendingPartnerAndAdministratorsReplaceItsImage(bool $published, ?string $editorId, bool $isAdministrator): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $this->reconstitutePartner(published: $published)->assertImageReplaceableBy($this->ownerId($editorId), $isAdministrator);
+    }
+
+    /**
+     * @return iterable<string, array{bool, ?string, ?string, class-string<PartnerDomainException>}>
+     */
+    public static function provideRefusedIllustrators(): iterable
+    {
+        yield 'published, its owner' => [true, self::OWNER_ID, self::OWNER_ID, PartnerImageEditDeniedException::class];
+        yield 'published, another member' => [true, self::OWNER_ID, self::OTHER_ID, PartnerImageEditDeniedException::class];
+        yield 'pending, another member' => [false, self::OWNER_ID, self::OTHER_ID, PartnerNotFoundException::class];
+        yield 'pending, anonymous' => [false, self::OWNER_ID, null, PartnerNotFoundException::class];
+        yield 'pending without owner, former owner' => [false, null, self::OWNER_ID, PartnerNotFoundException::class];
+    }
+
+    /**
+     * @param class-string<PartnerDomainException> $exception
+     */
+    #[DataProvider('provideRefusedIllustrators')]
+    public function testTheOthersDoNotReplaceTheImage(bool $published, ?string $ownerId, ?string $editorId, string $exception): void
+    {
+        $partner = $this->reconstitutePartner(ownerId: $ownerId, published: $published);
+
+        $this->expectException($exception);
+
+        $partner->assertImageReplaceableBy($this->ownerId($editorId), false);
+    }
+
+    private function ownerId(?string $id): ?PartnerOwnerId
+    {
+        return null !== $id ? PartnerOwnerId::fromString($id) : null;
     }
 
     private function createPartner(DateTimeImmutable $now): Partner

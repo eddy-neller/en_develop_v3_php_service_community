@@ -11,6 +11,7 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Presentation\Partner\ApiResource\PartnerResource;
 use App\Presentation\Partner\Dto\Partner\PartnerImageInput;
 use App\Presentation\Partner\Presenter\PartnerResourcePresenter;
+use App\Presentation\Partner\Security\PartnerReader;
 use App\Presentation\Shared\Adapter\SymfonyFileAdapter;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use App\Presentation\Shared\State\RequestLocaleTrait;
@@ -24,6 +25,7 @@ final readonly class PartnerImageProcessor implements ProcessorInterface
     public function __construct(
         private CommandBusInterface $commandBus,
         private PartnerResourcePresenter $presenter,
+        private PartnerReader $reader,
     ) {
     }
 
@@ -41,6 +43,8 @@ final readonly class PartnerImageProcessor implements ProcessorInterface
 
         $output = $this->commandBus->dispatch(new ReplacePartnerImageCommand(
             partnerId: $partnerId,
+            editorId: $this->reader->userAccountId(),
+            isAdministrator: $this->reader->isAdministrator(),
             imageFile: new SymfonyFileAdapter($data->imageFile),
         ));
 

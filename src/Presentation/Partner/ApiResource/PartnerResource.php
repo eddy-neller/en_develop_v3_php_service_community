@@ -147,7 +147,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             status: 200,
             openapi: new Model\Operation(
                 summary: 'Uploads the image of a Partner',
-                description: 'PNG or JPEG, at most 2 MB and 1280x960 pixels. Replaces the previous image.',
+                description: 'PNG or JPEG, at most 2 MB and 1280x960 pixels. Replaces the previous image. The owner may only do so while the partner is pending; the administrator, at any time.',
                 requestBody: new Model\RequestBody(
                     content: new ArrayObject([
                         'multipart/form-data' => [
@@ -166,7 +166,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 ),
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_ADMIN')",
+            security: "is_granted('IS_AUTHENTICATED_FULLY')",
             input: PartnerImageInput::class,
             read: false,
             name: self::PREFIX_NAME . 'image',

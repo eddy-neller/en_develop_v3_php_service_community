@@ -15,6 +15,7 @@ use App\Application\Shared\Port\FileInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Partner\Event\PartnerImageReplacedEvent;
 use App\Domain\Partner\Exception\InvalidPartnerImageException;
+use App\Domain\Partner\Exception\PartnerImageEditDeniedException;
 use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Tests\Application\Unit\Partner\PartnerFactoryTrait;
 use DateTimeImmutable;
@@ -26,6 +27,8 @@ final class ReplacePartnerImageTest extends TestCase
     use PartnerFactoryTrait;
 
     private const string PARTNER_ID = '550e8400-e29b-41d4-a716-446655440000';
+
+    private const string OWNER_ID = '550e8400-e29b-41d4-a716-446655440011';
 
     private PartnerRepositoryInterface&Stub $repository;
 
@@ -70,7 +73,7 @@ final class ReplacePartnerImageTest extends TestCase
             ->method('publishAll')
             ->with($this->callback(static fn (array $events): bool => 1 === count($events) && $events[0] instanceof PartnerImageReplacedEvent));
 
-        $item = $this->handler()->handle(new ReplacePartnerImageCommand(self::PARTNER_ID, $this->file));
+        $item = $this->handler()->handle($this->command());
 
         $this->assertSame('new.png', $item->imageName);
         $this->assertSame('new.png', $partner->getImageName());
@@ -84,7 +87,7 @@ final class ReplacePartnerImageTest extends TestCase
         $imageStorage->method('store')->willReturn('new.png');
         $imageStorage->expects($this->never())->method('remove');
 
-        $this->handler()->handle(new ReplacePartnerImageCommand(self::PARTNER_ID, $this->file));
+        $this->handler()->handle($this->command());
     }
 
     public function testHandleRejectsAnInvalidImageBeforeStoringIt(): void
@@ -99,7 +102,7 @@ final class ReplacePartnerImageTest extends TestCase
 
         $this->expectException(InvalidPartnerImageException::class);
 
-        $this->handler()->handle(new ReplacePartnerImageCommand(self::PARTNER_ID, $this->file));
+        $this->handler()->handle($this->command());
     }
 
     public function testHandleRemovesTheStoredImageWhenThePartnerIsMissing(): void
@@ -115,7 +118,40 @@ final class ReplacePartnerImageTest extends TestCase
 
         $this->expectException(PartnerNotFoundException::class);
 
-        $this->handler()->handle(new ReplacePartnerImageCommand(self::PARTNER_ID, $this->file));
+        $this->handler()->handle($this->command());
+    }
+
+    public function testHandleLetsTheOwnerIllustrateAPendingPartner(): void
+    {
+        $partner = $this->createPartner(published: false);
+        $this->repository->method('findById')->willReturn($partner);
+        $this->imageStorage->method('store')->willReturn('new.png');
+
+        $this->handler()->handle($this->command(isAdministrator: false));
+
+        $this->assertSame('new.png', $partner->getImageName());
+    }
+
+    public function testHandleRemovesTheStoredImageWhenTheOwnerMayNoLongerChangeIt(): void
+    {
+        $partner = $this->createPartner(imageName: 'old.png');
+        $this->repository = $this->createMock(PartnerRepositoryInterface::class);
+        $repository = $this->repository;
+        $repository->method('findById')->willReturn($partner);
+        $repository->expects($this->never())->method('save');
+        $this->imageStorage = $this->createMock(PartnerImageStorageInterface::class);
+        $imageStorage = $this->imageStorage;
+        $imageStorage->method('store')->willReturn('new.png');
+        $imageStorage->expects($this->once())->method('remove')->with('new.png');
+
+        $this->expectException(PartnerImageEditDeniedException::class);
+
+        $this->handler()->handle($this->command(isAdministrator: false));
+    }
+
+    private function command(bool $isAdministrator = true): ReplacePartnerImageCommand
+    {
+        return new ReplacePartnerImageCommand(self::PARTNER_ID, self::OWNER_ID, $isAdministrator, $this->file);
     }
 
     private function handler(): ReplacePartnerImageCommandHandler

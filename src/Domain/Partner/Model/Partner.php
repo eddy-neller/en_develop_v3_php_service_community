@@ -13,6 +13,7 @@ use App\Domain\Partner\Event\PartnerOwnerForgottenEvent;
 use App\Domain\Partner\Event\PartnerPublishedEvent;
 use App\Domain\Partner\Event\PartnerRevisedEvent;
 use App\Domain\Partner\Event\PartnerUnpublishedEvent;
+use App\Domain\Partner\Exception\PartnerImageEditDeniedException;
 use App\Domain\Partner\Exception\PartnerImageRequiredException;
 use App\Domain\Partner\Exception\PartnerNotFoundException;
 use App\Domain\Partner\ValueObject\PartnerDescription;
@@ -29,10 +30,11 @@ use LogicException;
  * Site partenaire, proposé par un membre.
  *
  * Un partenaire naît **non publié**, sans image et avec un propriétaire : le membre qui l'a
- * proposé. Ce propriétaire le voit avant sa publication, et rien de plus : corriger, publier,
- * illustrer et supprimer reviennent à l'administrateur, qui ne publie qu'un partenaire illustré. Si
- * le compte du propriétaire disparaît, le partenaire reste, sans propriétaire (`forgetOwner()`) ;
- * l'administrateur peut alors le confier à un autre compte (`changeOwner()`).
+ * proposé. Avant la publication, ce propriétaire le voit et l'illustre, et rien de plus : corriger,
+ * publier et supprimer reviennent à l'administrateur, qui ne publie qu'un partenaire illustré, et
+ * qui seul change l'image d'un partenaire publié (`assertImageReplaceableBy()`). Si le compte du
+ * propriétaire disparaît, le partenaire reste, sans propriétaire (`forgetOwner()`) ; l'administrateur
+ * peut alors le confier à un autre compte (`changeOwner()`).
  *
  * Le compteur de clics n'est jamais modifié ici : l'agrégat enregistre le clic (`recordClick()`), et
  * le repository incrémente le compteur par une requête atomique (`RecordPartnerClickCommandHandler`).
@@ -183,6 +185,25 @@ final class Partner
         $this->published = false;
         $this->touch($now);
         $this->recordEvent(new PartnerUnpublishedEvent($this->id, $now));
+    }
+
+    /**
+     * L'administrateur illustre tout partenaire ; le propriétaire, le sien tant qu'il est en attente :
+     * une image publiée a été validée, la changer échapperait à cette validation. Pour les autres, un
+     * partenaire en attente n'existe pas.
+     *
+     * @throws PartnerNotFoundException
+     * @throws PartnerImageEditDeniedException
+     */
+    public function assertImageReplaceableBy(?PartnerOwnerId $editor, bool $isAdministrator): void
+    {
+        if (!$this->isVisibleTo($editor, $isAdministrator)) {
+            throw new PartnerNotFoundException();
+        }
+
+        if ($this->published && !$isAdministrator) {
+            throw PartnerImageEditDeniedException::create();
+        }
     }
 
     /**

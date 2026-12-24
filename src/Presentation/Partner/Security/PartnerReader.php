@@ -8,7 +8,7 @@ use App\Application\Partner\ReadModel\PartnerItem;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * Qui lit les partenaires : un visiteur anonyme, un membre ou un administrateur.
+ * Qui lit les partenaires, ou en illustre un : un visiteur anonyme, un membre ou un administrateur.
  *
  * Les cas d'usage décident de ce qu'il **voit** (`Partner::isVisibleTo()`) ; il ne s'agit ici que
  * de leur dire qui il est, et de choisir les champs que le presenter lui montre.

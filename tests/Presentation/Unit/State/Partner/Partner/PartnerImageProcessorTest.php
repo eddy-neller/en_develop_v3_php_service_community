@@ -35,7 +35,8 @@ final class PartnerImageProcessorTest extends TestCase
         $this->operation = $this->createMock(Operation::class);
         $this->operation->expects($this->never())->method('getName');
 
-        $this->processor = new PartnerImageProcessor($this->commandBus, $this->presenter($this->reader(self::OTHER_ID, true)));
+        $reader = $this->reader(self::OTHER_ID, true);
+        $this->processor = new PartnerImageProcessor($this->commandBus, $this->presenter($reader), $reader);
     }
 
     public function testProcessAdaptsTheUploadAndDispatchesReplacePartnerImage(): void
@@ -47,6 +48,8 @@ final class PartnerImageProcessorTest extends TestCase
             ->willReturnCallback(function ($command): PartnerItem {
                 $this->assertInstanceOf(ReplacePartnerImageCommand::class, $command);
                 $this->assertSame(self::PARTNER_ID, $command->partnerId);
+                $this->assertSame(self::OTHER_ID, $command->editorId);
+                $this->assertTrue($command->isAdministrator);
                 $this->assertInstanceOf(SymfonyFileAdapter::class, $command->imageFile);
                 $this->assertSame(__FILE__, $command->imageFile->getPathname());
 

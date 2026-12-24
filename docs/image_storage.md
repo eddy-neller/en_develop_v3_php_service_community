@@ -34,8 +34,10 @@ PNG, GIF ou JPEG, 200 Kio, **exactement** 350x19. La suppression du compte chez 
 aussi l'objet, après le commit (`DeleteMemberCommandHandler`).
 
 L'image d'un partenaire suit exactement le trajet du portfolio, avec les mêmes bornes
-(`POST /api/community/partners/{id}/image`, ROLE_ADMIN), sous `partner/`. L'ancienne API laissait tout
-membre remplacer l'image de n'importe quel partenaire : ce n'est pas repris.
+(`POST /api/community/partners/{id}/image`), sous `partner/`. Le membre qui propose un partenaire
+l'illustre tant qu'il est en attente ; publié, l'administrateur seul en change l'image
+(`Partner::assertImageReplaceableBy()`). L'ancienne API laissait tout membre remplacer l'image de
+n'importe quel partenaire : ce n'est pas repris.
 
 L'image d'un article d'actualité suit le même trajet, avec les mêmes bornes
 (`POST /api/community/news/articles/{id}/image`, ROLE_MODERATEUR), sous `news/`. Le droit se décide

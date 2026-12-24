@@ -426,7 +426,6 @@ final class PartnerTest extends BaseTest
         $operations = [
             'Patch' => [Request::METHOD_PATCH, self::PENDING_ITEM],
             'Delete' => [Request::METHOD_DELETE, self::PENDING_ITEM],
-            'Image' => [Request::METHOD_POST, self::PENDING_ITEM . '/image'],
         ];
 
         foreach ($operations as $name => [$method, $uri]) {
@@ -437,15 +436,14 @@ final class PartnerTest extends BaseTest
     }
 
     /**
-     * Le propriétaire compris : une fois proposé, son partenaire ne lui appartient plus que pour le voir.
+     * Le propriétaire compris : une fois proposé, son partenaire ne lui appartient plus que pour le voir
+     * et l'illustrer.
      */
     #[DataProvider('provideAdministratorOperations')]
     public function testOnlyAnAdministratorTouchesAPartner(string $method, string $uri, array $options, int $code): void
     {
         $options += match ($method) {
             Request::METHOD_PATCH => ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => ['published' => true]],
-            // Sans corps multipart, la négociation de contenu répondrait 415 avant la sécurité.
-            Request::METHOD_POST => $this->imageUpload(base64_decode(self::PNG, true)),
             default => [],
         };
 
@@ -480,6 +478,32 @@ final class PartnerTest extends BaseTest
         self::assertMatchesRegularExpression('#^/uploads/images/community/partner/[a-z0-9]{32}\.png$#', $second);
         self::assertFalse(InMemoryPartnerImageStorage::has(basename($first)));
         self::assertTrue(InMemoryPartnerImageStorage::has(basename($second)));
+    }
+
+    public function testPostImageLetsTheOwnerIllustrateHisPendingPartner(): void
+    {
+        $item = $this->uploadImage(self::PENDING_ITEM, 'MEMBER');
+
+        self::assertFalse($item['published'] ?? null);
+        self::assertIsString($item['imageUrl'] ?? null);
+        self::assertTrue(InMemoryPartnerImageStorage::has(basename($item['imageUrl'])));
+    }
+
+    public static function provideRefusedImageUploads(): Generator
+    {
+        yield 'Without token' => [self::PENDING_ITEM, [], Response::HTTP_UNAUTHORIZED, null];
+        yield 'Pending, as another member' => [self::PENDING_ITEM, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MODER']], Response::HTTP_NOT_FOUND, 'Partner not found.'];
+        yield 'Published, as its owner' => [self::ITEM, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER']], Response::HTTP_FORBIDDEN, 'Only the administrator can change the image of a published partner.'];
+    }
+
+    #[DataProvider('provideRefusedImageUploads')]
+    public function testPostImageException(string $item, array $options, int $code, ?string $message): void
+    {
+        $this->testException(Request::METHOD_POST, $item . '/image', $options + $this->imageUpload(base64_decode(self::PNG, true)), [
+            'class' => ClientExceptionInterface::class,
+            'code' => $code,
+            'message' => $message,
+        ]);
     }
 
     public function testPostImageRejectsAFileThatIsNotAnImage(): void
@@ -548,10 +572,10 @@ final class PartnerTest extends BaseTest
     /**
      * @return array<string, mixed>
      */
-    private function uploadImage(string $item = self::ITEM): array
+    private function uploadImage(string $item = self::ITEM, string $as = 'ADMIN'): array
     {
         return $this->testSuccess(Request::METHOD_POST, $item . '/image', [
-            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS'][$as],
         ] + $this->imageUpload(base64_decode(self::PNG, true)), Response::HTTP_OK) ?? [];
     }
 
