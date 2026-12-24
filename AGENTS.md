@@ -82,7 +82,7 @@ Ne jamais lancer `composer`, `bin/console` ou `vendor/bin/*` directement sur l'h
 make install              # Build images, containers, vendors, clé publique JWT, init DB dev+test
 make reinstall            # Recrée les DB dev+test (migrations) sans rebuild
 make up / make down       # Docker up/down (down-hard pour prune images/volumes)
-make network              # Crée `en_shop_php_edge` et `en_shop_php_bus` si absents (idempotent, appelé par `up`)
+make network              # Crée `en_develop_v3_php_edge` et `en_develop_v3_php_bus` si absents (idempotent, appelé par `up`)
 make consume-user-events  # Dépile la file SQS des faits d'identity, dans `worker` (brique `aws_local` requise)
 make messenger-consume-async # Dépile le transport `async` (RabbitMQ du service ; rien n'y est routé)
 make jwt-public-key       # Copie la clé PUBLIQUE de ../service_identity (jamais la privée)
@@ -135,14 +135,14 @@ Ce service **valide** les tokens, il n'en émet pas. Même règle que service_sh
 front ──> gateway Kong :20800 ──> nginx (alias `service-community`) ──> app  (php-fpm:9000)
           (back_php/gateway)      │                                     worker (Messenger)
                                   │                                         │
-                                  └── réseau `en_shop_php_edge` ────────────┘
+                                  └── réseau `en_develop_v3_php_edge` ──────┘
                                                                         ├─ database (postgres)
                                                                         ├─ redis
                                                                         ├─ rabbitmq (transport `async`)
                                                                         └─ s3 (émulateur, dev seulement)
 
-worker ──> réseau `en_shop_php_bus` ──> aws_local : LocalStack (SNS + SQS), file `community-user-events`
-           (dev uniquement)             — en production, AWS, joint par l'egress normal
+worker ──> réseau `en_develop_v3_php_bus` ──> aws_local : LocalStack (SNS + SQS), file `community-user-events`
+           (dev uniquement)                   — en production, AWS, joint par l'egress normal
 ```
 
 Ports hôte : nginx **20920**, PostgreSQL 20922, Redis 20923, l'émulateur S3 20924 et RabbitMQ 20925 (administration 20926) (tous sauf nginx sur `127.0.0.1` seulement :
@@ -224,7 +224,7 @@ done
 Compter des **lignes** d'access log, pas des octets : le volume dépend de l'état des caches, le nombre
 de requêtes non.
 
-#### Le réseau `en_shop_php_edge`
+#### Le réseau `en_develop_v3_php_edge`
 
 Seul `nginx` le rejoint, sous l'**alias `service-community`** — que la passerelle visera. Un alias
 explicite est obligatoire : toutes les stacks ont un service nommé `nginx`, donc `nginx` y est ambigu.
@@ -235,7 +235,7 @@ par discipline, qu'aucun autre service ne joint cette base.
 Le réseau est `external` : c'est `make network` (idempotent, appelée par `make up`) qui le crée, pour
 que le service **démarre seul** sans dépendre de la passerelle.
 
-#### Le réseau `en_shop_php_bus`
+#### Le réseau `en_develop_v3_php_bus`
 
 Seul `worker` le rejoint, dans l'override, et liste `default` à côté — déclarer `networks:` remplace
 le rattachement implicite, et l'oublier couperait le worker de Postgres et de Redis. Ni `app`, ni
@@ -496,7 +496,7 @@ find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
 - [ ] Ni PCOV ni Composer dans l'étape `prod` du Dockerfile.
 - [ ] Aucun `container_name` sur `app`, `worker` ou `nginx` — ils doivent rester réplicables.
 - [ ] `app` et `worker` partagent la même image (ancre `&app_image`), jamais deux Dockerfile.
-- [ ] `nginx` joint `en_shop_php_edge` sous l'alias `service-community`, et **lui seul** y est rattaché.
+- [ ] `nginx` joint `en_develop_v3_php_edge` sous l'alias `service-community`, et **lui seul** y est rattaché.
 - [ ] `make up` fonctionne sans que la passerelle ait jamais tourné (le service démarre seul).
 - [ ] `session: false` dans `framework.yaml`, **y compris en test** : le service est sans état (JWT),
       une session écrirait sur le disque local d'une seule réplique.
@@ -504,7 +504,7 @@ find tests -name '*Test.php' | sort | comm -13 /tmp/phpunit_listed.txt -
 - [ ] Seule la clé **publique** de l'émetteur dans `config/jwt/` (hors `test/`) ; jamais `private.pem`
       ni `JWT_PASSPHRASE` hors de `when@test`.
 - [ ] Toute ressource API sous `routePrefix: '/community'`.
-- [ ] Seul `worker` rejoint `en_shop_php_bus`, et il liste `default` à côté.
+- [ ] Seul `worker` rejoint `en_develop_v3_php_bus`, et il liste `default` à côté.
 - [ ] Aucun message d'intégration n'implémente `DomainEventInterface`, aucun de leurs handlers ne
       déclare `sign: true`.
 - [ ] Aucune suite ne dépend de la brique `aws_local` : `USER_EVENTS_TRANSPORT_DSN=in-memory://` en test.

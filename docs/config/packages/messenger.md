@@ -160,10 +160,10 @@ vrais échecs, ceux qu'un humain doit voir.
 ### `async` — messages techniques
 
 ```yaml
-dsn: "%env(MESSENGER_TRANSPORT_DSN)%"   # amqp://…@rabbitmq:5672/en_shop_community/messages
+dsn: "%env(MESSENGER_TRANSPORT_DSN)%"   # amqp://…@rabbitmq:5672/en_develop_v3_community/messages
 ```
 
-RabbitMQ, **interne à ce service**, sur son propre vhost (`en_shop_community`) : des messages qui
+RabbitMQ, **interne à ce service**, sur son propre vhost (`en_develop_v3_community`) : des messages qui
 n'ont pas besoin d'être transactionnels, pour lesquels une file de tâches est l'outil adapté.
 **Aucun n'y est routé aujourd'hui** ; son consommateur (`messenger-consume-async`) tourne à vide.
 En environnement `test`, `.env.test` fixe cette variable à `in-memory://` : ni la suite ni la CI ne

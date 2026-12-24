@@ -189,7 +189,7 @@ identity :
 
 ```bash
 pub() {  # pub <eventId> <type> <occurredAt> <data-json>
-  docker exec en_shop_php_aws_local_localstack awslocal sns publish \
+  docker exec en_develop_v3_php_aws_local_localstack awslocal sns publish \
     --topic-arn arn:aws:sns:eu-west-3:000000000000:identity-user-events \
     --message "{\"id\":\"$1\",\"type\":\"$2\",\"version\":1,\"occurredAt\":\"$3\",\"data\":$4}"
 }

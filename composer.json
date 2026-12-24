@@ -1,6 +1,6 @@
 {
-    "name": "en-shop/service-community",
-    "description": "E.N Shop Service Community",
+    "name": "en-develop-v3/service-community",
+    "description": "E.N Develop v3 Service Community",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",

@@ -1,6 +1,6 @@
-# E.N Shop — service_community
+# E.N Develop v3 — service_community
 
-Service des **fonctionnalités communautaires** de la pile PHP d'E.N Shop : livre d'or, portfolio,
+Service des **fonctionnalités communautaires** de la pile PHP d'E.N Develop v3 : livre d'or, portfolio,
 partenaires, contact, sondages, jukebox, galerie, actualités, messagerie et forum, repris un à un de
 l'API `en_develop_v2`.
 

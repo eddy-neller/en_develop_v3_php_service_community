@@ -20,7 +20,7 @@ nginx ──> app (PHP-FPM)
 worker ─────┘
 ```
 
-`nginx` est le seul service rejoint au réseau externe `en_shop_php_edge`, dans l'override local. Il
+`nginx` est le seul service rejoint au réseau externe `en_develop_v3_php_edge`, dans l'override local. Il
 porte l'alias `service-community`, que Kong vise pour `/api/community`, `/uploads/images/community` et `/uploads/audio/community`. Les
 services de données restent sur le réseau Compose `default` : ni la passerelle ni les autres services
 ne peuvent les joindre.
@@ -28,7 +28,7 @@ ne peuvent les joindre.
 `community-nginx` est un alias privé sur `default`, réservé à un éventuel proxy interne. Il ne doit
 pas être confondu avec l'alias public `service-community` du réseau `edge`.
 
-Le `worker`, et lui seul, rejoint aussi le réseau externe `en_shop_php_bus`, dans l'override : c'est
+Le `worker`, et lui seul, rejoint aussi le réseau externe `en_develop_v3_php_bus`, dans l'override : c'est
 par lui qu'il joint la brique `aws_local` et consomme la file SQS `community-user-events`
 ([`integration_events.md`](integration_events.md)). Il liste `default` à côté, faute de quoi il
 perdrait Postgres et Redis. En production, il n'y a pas de réseau Docker à rejoindre : le bus est
@@ -40,7 +40,7 @@ AWS, joint par l'egress normal.
 |---|---|---|
 | `database` | PostgreSQL du bounded context Community, tous modules confondus | singleton avec volume `database_data` |
 | `redis` | cache de queries et verrous, dédiés à ce service | singleton avec volume `redis_data` |
-| `rabbitmq` | broker du transport Messenger `async`, vhost `en_shop_community` | singleton avec volume `rabbitmq_data` |
+| `rabbitmq` | broker du transport Messenger `async`, vhost `en_develop_v3_community` | singleton avec volume `rabbitmq_data` |
 | `app` | PHP-FPM, trafic HTTP | attend les trois dépendances saines |
 | `worker` | consommateurs de l'outbox `domain_events`, de la file SQS `user_events` et du transport `async` | même image que `app`, attend les mêmes dépendances |
 | `nginx` | proxy FastCGI vers les replicas `app` | attend `app` |
@@ -55,7 +55,7 @@ e-mails n'y passeront pas : ils iront au futur service Notification, par le bus 
 ## Une image, deux rôles
 
 `app` et `worker` réemploient la même ancre de build et la même image
-`en_shop_php_service_community_app:latest`. La variable `SUPERVISOR_ROLE` sélectionne les processus :
+`en_develop_v3_php_service_community_app:latest`. La variable `SUPERVISOR_ROLE` sélectionne les processus :
 
 - `web` démarre PHP-FPM ;
 - `worker` démarre deux consommateurs `domain_events`, un consommateur `user_events` — un seul,

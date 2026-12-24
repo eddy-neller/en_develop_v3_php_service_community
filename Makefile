@@ -7,7 +7,7 @@ help:
 	@printf "\e[1;30m To change the following variables please edit makefile.conf \e[0m\n";
 	@printf "\n \e[1;30m############################################################\e[0m\n\n"
 	@printf "\n"
-	@printf "\e[3m	Usage limited to : E.N Shop Service Community PHP \e[0m\n\n";
+	@printf "\e[3m	Usage limited to : E.N Develop v3 Service Community PHP \e[0m\n\n";
 	@printf "\n"
 	@printf "\e[33m	Usage:\e[0m";
 	@printf "   make [option]\n"
@@ -152,8 +152,8 @@ dc:
 ##   `aws_local` préserve la propriété « le service démarre seul » (cf. AGENTS.md).
 .PHONY: network
 network:
-	@docker network create en_shop_php_edge 2>/dev/null || true
-	@docker network create en_shop_php_bus 2>/dev/null || true
+	@docker network create en_develop_v3_php_edge 2>/dev/null || true
+	@docker network create en_develop_v3_php_bus 2>/dev/null || true
 
 ## Crée et demarre les containers (plusieurs instances de `app`)
 ##   Surcharge du nombre d'instances : make up APP_REPLICAS=4

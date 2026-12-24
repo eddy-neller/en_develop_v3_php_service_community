@@ -1,8 +1,8 @@
-name: en_shop_php_service_community
+name: en_develop_v3_php_service_community
 
 services:
   database:
-    container_name: en_shop_php_service_community_database
+    container_name: en_develop_v3_php_service_community_database
     restart: always
     build:
         context: ./docker/database
@@ -25,7 +25,7 @@ services:
       context: .
       dockerfile: ./docker/app/Dockerfile
       target: prod
-    image: &app_image en_shop_php_service_community_app:latest
+    image: &app_image en_develop_v3_php_service_community_app:latest
     depends_on:
       database:
         condition: service_healthy
@@ -68,7 +68,7 @@ services:
       - ./docker/nginx/conf.d:/etc/nginx/conf.d:rw
 
   redis:
-    container_name: en_shop_php_service_community_redis
+    container_name: en_develop_v3_php_service_community_redis
     restart: unless-stopped
     build:
       context: ./docker/redis
@@ -86,7 +86,7 @@ services:
   # route aujourd'hui : il est la pour les traitements lourds a venir, comme dans les deux autres
   # services. Un broker arrete ne tue pas le consommateur : `BrokerOutageTolerantTransport`.
   rabbitmq:
-    container_name: en_shop_php_service_community_rabbitmq
+    container_name: en_develop_v3_php_service_community_rabbitmq
     restart: unless-stopped
     build:
       context: ./docker/rabbitmq
