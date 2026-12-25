@@ -44,12 +44,13 @@ final class SignatureCollectionProviderTest extends TestCase
                 $this->assertSame('2', $query->page);
                 $this->assertSame('5', $query->itemsPerPage);
                 $this->assertSame(['createdAt' => 'ASC'], $query->orderBy);
+                $this->assertSame('café', $query->search);
 
                 return new SignatureList(items: [$this->createSignatureItem()], totalItems: 6, totalPages: 2);
             });
 
         $resources = $this->provider->provide($this->operation, [], [
-            'filters' => ['page' => '2', 'itemsPerPage' => '5', 'order' => ['createdAt' => 'asc', 'auteur' => 'desc']],
+            'filters' => ['page' => '2', 'itemsPerPage' => '5', 'order' => ['createdAt' => 'asc', 'auteur' => 'desc'], 'q' => 'café'],
             'request' => $request,
         ]);
 
@@ -73,5 +74,19 @@ final class SignatureCollectionProviderTest extends TestCase
             });
 
         $this->assertSame([], $this->provider->provide($this->operation, [], ['filters' => 'invalid']));
+    }
+
+    public function testProvideIgnoresASearchThatIsNotAString(): void
+    {
+        $this->queryBus->expects($this->once())
+            ->method('dispatch')
+            ->willReturnCallback(function ($query): SignatureList {
+                $this->assertInstanceOf(DisplayListSignatureQuery::class, $query);
+                $this->assertNull($query->search);
+
+                return new SignatureList(items: [], totalItems: 0, totalPages: 0);
+            });
+
+        $this->assertSame([], $this->provider->provide($this->operation, [], ['filters' => ['q' => ['café']]]));
     }
 }

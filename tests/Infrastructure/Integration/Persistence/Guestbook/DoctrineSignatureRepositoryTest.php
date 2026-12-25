@@ -14,6 +14,7 @@ use App\Infrastructure\Persistence\Doctrine\Guestbook\SignatureEntity;
 use App\Infrastructure\Persistence\Doctrine\Guestbook\SignatureMapper;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineSignatureRepositoryTest extends KernelTestCase
@@ -107,8 +108,8 @@ final class DoctrineSignatureRepositoryTest extends KernelTestCase
             $this->repository->add($this->signature($id, $sameSecond, $sameSecond));
         }
 
-        $firstPage = $this->repository->list(['createdAt' => 'DESC'], 1, 2);
-        $secondPage = $this->repository->list(['createdAt' => 'DESC'], 2, 2);
+        $firstPage = $this->repository->list(null, ['createdAt' => 'DESC'], 1, 2);
+        $secondPage = $this->repository->list(null, ['createdAt' => 'DESC'], 2, 2);
 
         $this->assertSame(3, $firstPage['totalItems']);
         $this->assertSame(2, $firstPage['totalPages']);
@@ -122,8 +123,36 @@ final class DoctrineSignatureRepositoryTest extends KernelTestCase
         $this->repository->add($this->signature(self::SECOND_ID, new DateTimeImmutable('2025-01-03 10:00:00')));
         $this->repository->add($this->signature(self::THIRD_ID, new DateTimeImmutable('2025-01-02 10:00:00')));
 
-        $this->assertSame([self::SECOND_ID, self::THIRD_ID, self::FIRST_ID], $this->ids($this->repository->list(['createdAt' => 'DESC'], 1, 10)['items']));
-        $this->assertSame([self::FIRST_ID, self::THIRD_ID, self::SECOND_ID], $this->ids($this->repository->list(['createdAt' => 'ASC'], 1, 10)['items']));
+        $this->assertSame([self::SECOND_ID, self::THIRD_ID, self::FIRST_ID], $this->ids($this->repository->list(null, ['createdAt' => 'DESC'], 1, 10)['items']));
+        $this->assertSame([self::FIRST_ID, self::THIRD_ID, self::SECOND_ID], $this->ids($this->repository->list(null, ['createdAt' => 'ASC'], 1, 10)['items']));
+    }
+
+    /**
+     * @param list<string> $expectedIds
+     */
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheAuthorAndTheMessage(string $search, array $expectedIds): void
+    {
+        $this->repository->add($this->signature(self::FIRST_ID, author: 'Zoé', message: 'Un café 100% crème'));
+        $this->repository->add($this->signature(self::SECOND_ID, author: 'Café Alice', message: 'Bravo'));
+        $this->repository->add($this->signature(self::THIRD_ID, author: 'Bob', message: 'Merci à Zoe'));
+
+        $result = $this->repository->list($search, ['createdAt' => 'ASC'], 1, 10);
+
+        $this->assertSame($expectedIds, $this->ids($result['items']));
+        $this->assertSame(count($expectedIds), $result['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'in either field, without the accents' => ['CAFE', [self::FIRST_ID, self::SECOND_ID]];
+        yield 'with an accent the message lacks' => ['zoé', [self::FIRST_ID, self::THIRD_ID]];
+        yield 'in the author only' => ['alice', [self::SECOND_ID]];
+        yield 'a percent sign is a character' => ['0% c', [self::FIRST_ID]];
+        yield 'nothing found' => ['b%o', []];
     }
 
     /**
@@ -161,13 +190,15 @@ final class DoctrineSignatureRepositoryTest extends KernelTestCase
         string $id,
         ?DateTimeImmutable $createdAt = null,
         ?DateTimeImmutable $updatedAt = null,
+        string $author = 'Eddy',
+        string $message = 'Bravo pour le site',
     ): Signature {
         $createdAt ??= new DateTimeImmutable('2025-01-01 10:00:00');
 
         return Signature::reconstitute(
             id: SignatureId::fromString($id),
-            author: SignatureAuthor::fromString('Eddy'),
-            message: SignatureMessage::fromString('Bravo pour le site'),
+            author: SignatureAuthor::fromString($author),
+            message: SignatureMessage::fromString($message),
             createdAt: $createdAt,
             updatedAt: $updatedAt ?? $createdAt,
         );

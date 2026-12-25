@@ -78,6 +78,13 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         style: 'deepObject',
                         explode: true,
                     ),
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the author and the message, whatever the case and with or without accents.',
+                        required: false,
+                        schema: ['type' => 'string'],
+                    ),
                 ]
             ),
             paginationClientItemsPerPage: true,

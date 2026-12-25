@@ -24,7 +24,10 @@ final readonly class DisplayListSignatureQueryHandler implements QueryHandlerInt
         $orderBy = [] !== $query->orderBy ? $query->orderBy : ['createdAt' => 'DESC'];
         $pagination = Pagination::fromRaw($query->page, $query->itemsPerPage);
 
+        $search = trim($query->search ?? '');
+
         $result = $this->repository->list(
+            search: '' !== $search ? $search : null,
             orderBy: $orderBy,
             page: $pagination->page,
             itemsPerPage: $pagination->itemsPerPage,

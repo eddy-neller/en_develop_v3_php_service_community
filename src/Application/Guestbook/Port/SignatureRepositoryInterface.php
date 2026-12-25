@@ -12,11 +12,12 @@ interface SignatureRepositoryInterface
     public function nextIdentity(): SignatureId;
 
     /**
+     * @param string|null                 $search  dans l'auteur ou le message, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy
      *
      * @return array{items: list<Signature>, totalItems: int, totalPages: int}
      */
-    public function list(array $orderBy, int $page, int $itemsPerPage): array;
+    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage): array;
 
     public function add(Signature $signature): void;
 

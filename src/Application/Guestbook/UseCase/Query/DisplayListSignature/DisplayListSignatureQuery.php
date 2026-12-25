@@ -16,11 +16,13 @@ final readonly class DisplayListSignatureQuery implements CacheableQueryInterfac
 
     /**
      * @param array<string, 'ASC'|'DESC'> $orderBy
+     * @param string|null                 $search  dans l'auteur et le message, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
         public ?string $itemsPerPage = null,
         public array $orderBy = [],
+        public ?string $search = null,
     ) {
     }
 
@@ -33,6 +35,7 @@ final readonly class DisplayListSignatureQuery implements CacheableQueryInterfac
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
             'orderBy' => $orderBy,
+            'search' => $this->search,
         ]));
     }
 

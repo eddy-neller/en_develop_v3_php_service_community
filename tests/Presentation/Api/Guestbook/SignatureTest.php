@@ -97,6 +97,22 @@ final class SignatureTest extends BaseTest
         self::assertSame(SignatureTestDataSeeder::ANCHOR_AUTHOR, $response->toArray()[0]['auteur']);
     }
 
+    #[DataProvider('provideSearches')]
+    public function testColSignatureSearchesTheAuthorAndTheMessage(string $search): void
+    {
+        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => $search]]);
+        self::assertNotNull($response);
+
+        self::assertSame([SignatureTestDataSeeder::NEWEST_AUTHOR], array_column($response->toArray(), 'auteur'));
+        self::assertSame('1', $response->getHeaders()['x-total-count'][0]);
+    }
+
+    public static function provideSearches(): Generator
+    {
+        yield 'Author' => [strtoupper(SignatureTestDataSeeder::NEWEST_AUTHOR)];
+        yield 'Message' => ['signature 7'];
+    }
+
     public function testGetSignature(): void
     {
         $this->testSuccess(Request::METHOD_GET, self::ITEM, [], Response::HTTP_OK, [

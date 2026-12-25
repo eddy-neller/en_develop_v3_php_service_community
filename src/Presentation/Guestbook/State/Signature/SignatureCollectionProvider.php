@@ -33,10 +33,13 @@ final readonly class SignatureCollectionProvider implements ProviderInterface
             $filters = [];
         }
 
+        $search = $filters['q'] ?? null;
+
         $output = $this->queryBus->dispatch(new DisplayListSignatureQuery(
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListSignatureQuery::SORT_FIELDS),
+            search: is_string($search) ? $search : null,
         ));
 
         $request = $context['request'] ?? null;

@@ -31,7 +31,7 @@ final class DisplayListSignatureTest extends TestCase
     {
         $this->repository->expects($this->once())
             ->method('list')
-            ->with(['createdAt' => 'DESC'], 1, 30)
+            ->with(null, ['createdAt' => 'DESC'], 1, 30)
             ->willReturn([
                 'items' => [$this->createSignature('550e8400-e29b-41d4-a716-446655440000')],
                 'totalItems' => 1,
@@ -46,18 +46,28 @@ final class DisplayListSignatureTest extends TestCase
         $this->assertSame(1, $list->totalPages);
     }
 
-    public function testHandlePassesOrderAndPaginationToTheRepository(): void
+    public function testHandlePassesSearchOrderAndPaginationToTheRepository(): void
     {
         $this->repository->expects($this->once())
             ->method('list')
-            ->with(['createdAt' => 'ASC'], 3, 2)
+            ->with('café', ['createdAt' => 'ASC'], 3, 2)
             ->willReturn(['items' => [], 'totalItems' => 4, 'totalPages' => 2]);
 
-        $list = $this->handler->handle(new DisplayListSignatureQuery(page: '3', itemsPerPage: '2', orderBy: ['createdAt' => 'ASC']));
+        $list = $this->handler->handle(new DisplayListSignatureQuery(page: '3', itemsPerPage: '2', orderBy: ['createdAt' => 'ASC'], search: ' café '));
 
         $this->assertSame([], $list->items);
         $this->assertSame(4, $list->totalItems);
         $this->assertSame(2, $list->totalPages);
+    }
+
+    public function testHandleIgnoresABlankSearch(): void
+    {
+        $this->repository->expects($this->once())
+            ->method('list')
+            ->with(null, ['createdAt' => 'DESC'], 1, 30)
+            ->willReturn(['items' => [], 'totalItems' => 0, 'totalPages' => 0]);
+
+        $this->assertSame([], $this->handler->handle(new DisplayListSignatureQuery(search: '  '))->items);
     }
 
     public function testQueryIsCachedUnderTheGuestbookTag(): void
@@ -70,7 +80,7 @@ final class DisplayListSignatureTest extends TestCase
         $this->assertSame(['guestbook-signatures'], $query->cacheTags());
     }
 
-    public function testCacheKeyDependsOnPaginationAndOrder(): void
+    public function testCacheKeyDependsOnPaginationOrderAndSearch(): void
     {
         $this->repository->expects($this->never())->method($this->anything());
         $base = new DisplayListSignatureQuery(page: '1', itemsPerPage: '10', orderBy: ['createdAt' => 'DESC']);
@@ -78,6 +88,7 @@ final class DisplayListSignatureTest extends TestCase
         $this->assertSame($base->cacheKey(), new DisplayListSignatureQuery(page: '1', itemsPerPage: '10', orderBy: ['createdAt' => 'DESC'])->cacheKey());
         $this->assertNotSame($base->cacheKey(), new DisplayListSignatureQuery(page: '2', itemsPerPage: '10', orderBy: ['createdAt' => 'DESC'])->cacheKey());
         $this->assertNotSame($base->cacheKey(), new DisplayListSignatureQuery(page: '1', itemsPerPage: '10', orderBy: ['createdAt' => 'ASC'])->cacheKey());
+        $this->assertNotSame($base->cacheKey(), new DisplayListSignatureQuery(page: '1', itemsPerPage: '10', orderBy: ['createdAt' => 'DESC'], search: 'café')->cacheKey());
     }
 
     private function createSignature(string $id): Signature

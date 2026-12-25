@@ -29,11 +29,16 @@ final readonly class DoctrineSignatureRepository implements SignatureRepositoryI
         return SignatureId::fromString($this->uuidGenerator->generate());
     }
 
-    public function list(array $orderBy, int $page, int $itemsPerPage): array
+    public function list(?string $search, array $orderBy, int $page, int $itemsPerPage): array
     {
         $qb = $this->em->createQueryBuilder()
             ->select('s')
             ->from(SignatureEntity::class, 's');
+
+        if (null !== $search) {
+            $qb->andWhere('SEARCHABLE(s.author) LIKE SEARCHABLE(:search) OR SEARCHABLE(s.message) LIKE SEARCHABLE(:search)')
+                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+        }
 
         foreach ($orderBy as $field => $direction) {
             if (isset(self::SORTABLE_FIELDS[$field])) {
