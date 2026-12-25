@@ -238,10 +238,12 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
      * @param list<string> $expectedIds
      */
     #[DataProvider('provideSearches')]
-    public function testListSearchesTheTitleInEveryLanguage(string $search, array $expectedIds): void
+    public function testListSearchesTheTitleAndTheContentInEveryLanguageAndTheAuthor(string $search, array $expectedIds): void
     {
-        $this->repository->add($this->article(self::FIRST_ID, title: 'Summer', french: 'Été 100% soleil'));
-        $this->repository->add($this->article(self::SECOND_ID, title: 'Cafe news', french: 'Le comptoir'));
+        $this->insertMember(self::ALICE, 'Zoé');
+        $this->insertMember(self::BOB, 'Gaston', 'deleted');
+        $this->repository->add($this->article(self::FIRST_ID, author: self::ALICE, title: 'Summer', french: 'Été 100% soleil'));
+        $this->repository->add($this->article(self::SECOND_ID, author: self::BOB, title: 'Cafe news', french: 'Le comptoir', content: ['en' => 'Open late.', 'fr' => 'Fermé à la Noël.']));
         $this->repository->add($this->article(self::THIRD_ID, author: self::ALICE, published: false, title: 'Summer draft'));
 
         $result = $this->repository->list(null, false, null, $search, ['title' => 'ASC'], 1, 10);
@@ -259,6 +261,10 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         yield 'in French, without the accents' => ['ETE', [self::FIRST_ID]];
         yield 'with an accent the title lacks' => ['CAFÉ', [self::SECOND_ID]];
         yield 'a percent sign is a character' => ['0% s', [self::FIRST_ID]];
+        yield 'in the English content' => ['open LATE', [self::SECOND_ID]];
+        yield 'in the French content, without the accents' => ['ferme a la noel', [self::SECOND_ID]];
+        yield 'the author, without the accents, published only' => ['zoe', [self::FIRST_ID]];
+        yield 'not a deleted author' => ['gaston', []];
         yield 'not the name of the language' => ['"en"', []];
     }
 
@@ -306,6 +312,18 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         $this->assertSame([], $unitOfWork->getEntityChangeSet($entity));
     }
 
+    private function insertMember(string $id, string $username, string $status = 'active'): void
+    {
+        $this->em->getConnection()->insert('member', [
+            'user_account_id' => $id,
+            'username' => $username,
+            'status' => $status,
+            'profile' => '{}',
+            'created_at' => '2026-01-01 10:00:00',
+            'updated_at' => '2026-01-01 10:00:00',
+        ]);
+    }
+
     /**
      * @param list<Article> $articles
      *
@@ -316,6 +334,9 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         return array_map(static fn (Article $article): string => $article->getId()->toString(), $articles);
     }
 
+    /**
+     * @param array<string, string> $content
+     */
     private function article(
         string $id,
         ?string $author = null,
@@ -323,6 +344,7 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
         ?string $title = null,
         ?string $imageName = null,
         ?string $french = null,
+        array $content = ['en' => 'The site is online.', 'fr' => 'Le site est en ligne.'],
     ): Article {
         $title ??= 'Article ' . substr($id, 0, 8);
         $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
@@ -332,7 +354,7 @@ final class DoctrineArticleRepositoryTest extends KernelTestCase
             authorId: null !== $author ? AuthorId::fromString($author) : null,
             title: ArticleTitle::fromTranslations(['en' => $title, 'fr' => $french ?? $title . ' en français']),
             slug: Slug::fromString(strtolower(str_replace(' ', '-', $title))),
-            content: ArticleContent::fromTranslations(['en' => 'The site is online.', 'fr' => 'Le site est en ligne.']),
+            content: ArticleContent::fromTranslations($content),
             published: $published,
             commentCount: 3,
             imageName: $imageName,

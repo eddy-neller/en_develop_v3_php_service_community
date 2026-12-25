@@ -20,7 +20,7 @@ final readonly class DisplayListArticleQuery implements CacheableQueryInterface
      * @param bool|null                   $published          filtre appliqué à ce que le lecteur peut voir
      * @param string|null                 $viewerId           compte du lecteur : il voit aussi ses articles en attente
      * @param bool                        $includeUnpublished vrai pour un administrateur : il les voit tous
-     * @param string|null                 $search             dans le titre, en toute langue, sans casse ni accents obligatoires
+     * @param string|null                 $search             dans le titre et le contenu, en toute langue, et le pseudo de l'auteur, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,

@@ -17,8 +17,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les articles publiés, un auteur y voit en plus
- * ses articles en attente, l'administrateur les voit tous. `published` et `q`, dans le titre,
- * filtrent ce que chacun voit.
+ * ses articles en attente, l'administrateur les voit tous. `published` et `q` (titre,
+ * contenu, pseudo de l'auteur) filtrent ce que chacun voit.
  */
 final readonly class ArticleCollectionProvider implements ProviderInterface
 {

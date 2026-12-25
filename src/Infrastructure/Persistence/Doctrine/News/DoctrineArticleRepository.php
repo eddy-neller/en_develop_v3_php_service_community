@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Doctrine\News;
 
 use App\Application\News\Port\ArticleRepositoryInterface;
+use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\News\Exception\ArticleNotFoundException;
 use App\Domain\News\Exception\ArticleTitleAlreadyUsedException;
 use App\Domain\News\Model\Article;
@@ -14,8 +15,10 @@ use App\Domain\News\ValueObject\AuthorId;
 use App\Domain\SharedKernel\ValueObject\LocalizedText;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\Member\MemberEntity;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 
 final readonly class DoctrineArticleRepository implements ArticleRepositoryInterface
@@ -67,10 +70,7 @@ final readonly class DoctrineArticleRepository implements ArticleRepositoryInter
         }
 
         if (null !== $search) {
-            $qb->andWhere($qb->expr()->orX(...array_map(
-                static fn (string $locale): string => sprintf("SEARCHABLE(TRANSLATION(a.title, '%s')) LIKE SEARCHABLE(:search)", $locale),
-                LocalizedText::SUPPORTED_LOCALES,
-            )))->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            $this->search($qb, $search);
         }
 
         foreach ($orderBy as $field => $direction) {
@@ -166,6 +166,31 @@ final readonly class DoctrineArticleRepository implements ArticleRepositoryInter
         }
 
         return false !== $this->em->getConnection()->fetchOne($sql . ' LIMIT 1', $parameters);
+    }
+
+    /**
+     * Le pseudo de l'auteur se lit dans la table des membres, comme dans
+     * `DoctrineNewsAuthorDirectory` : un membre supprimé n'est plus un auteur.
+     */
+    private function search(QueryBuilder $qb, string $search): void
+    {
+        $author = $this->em->createQueryBuilder()
+            ->select('m.userAccountId')
+            ->from(MemberEntity::class, 'm')
+            ->where('m.status = :active')
+            ->andWhere('SEARCHABLE(m.username) LIKE SEARCHABLE(:search)');
+
+        $matches = [$qb->expr()->in('a.authorId', $author->getDQL())];
+
+        foreach (LocalizedText::SUPPORTED_LOCALES as $locale) {
+            foreach (['a.title', 'a.content'] as $field) {
+                $matches[] = sprintf("SEARCHABLE(TRANSLATION(%s, '%s')) LIKE SEARCHABLE(:search)", $field, $locale);
+            }
+        }
+
+        $qb->andWhere($qb->expr()->orX(...$matches))
+            ->setParameter('active', MemberStatus::Active->value)
+            ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
     }
 
     /**
