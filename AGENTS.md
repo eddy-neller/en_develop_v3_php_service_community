@@ -380,6 +380,7 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `pres.state.portfolio` | `tests/Presentation/Unit/State/Portfolio` | non |
 | `pres.state.shared` | `tests/Presentation/Unit/State/Shared` | non |
 | `pres.state.survey` | `tests/Presentation/Unit/State/Survey` | non |
+| `pres.translations` | `tests/Presentation/Unit/ValidationTranslationsTest.php` | non |
 | `api.contact` | `tests/Presentation/Api/Contact` | **oui** |
 | `api.contact_form` | `tests/Presentation/Api/ContactForm` | **oui** |
 | `api.forum` | `tests/Presentation/Api/Forum` | **oui** |

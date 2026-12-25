@@ -186,6 +186,9 @@
         <testsuite name="pres.state.survey">
             <directory>tests/Presentation/Unit/State/Survey</directory>
         </testsuite>
+        <testsuite name="pres.translations">
+            <file>tests/Presentation/Unit/ValidationTranslationsTest.php</file>
+        </testsuite>
 
         <testsuite name="api.contact">
             <directory>tests/Presentation/Api/Contact</directory>
