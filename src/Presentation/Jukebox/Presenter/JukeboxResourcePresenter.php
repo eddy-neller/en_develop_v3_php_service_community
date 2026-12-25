@@ -10,19 +10,16 @@ use App\Application\Jukebox\ReadModel\CategoryRef;
 use App\Application\Jukebox\ReadModel\SongItem;
 use App\Presentation\Jukebox\ApiResource\JukeboxCategoryResource;
 use App\Presentation\Jukebox\ApiResource\JukeboxSongResource;
-use App\Presentation\Jukebox\Security\JukeboxReader;
 
 /**
  * L'URL publique d'un morceau se construit ici : elle dépend du déploiement, pas du morceau, et le
  * read model mis en cache n'en porte que le nom. La durée « MM:SS » aussi : seule `msDuration` est
- * stockée. L'auteur, lui, n'est montré qu'à l'administrateur : un champ laissé à `null` n'apparaît
- * pas dans la réponse.
+ * stockée.
  */
 final readonly class JukeboxResourcePresenter
 {
     public function __construct(
         private SongAudioUrlResolverInterface $audioUrlResolver,
-        private JukeboxReader $reader,
     ) {
     }
 
@@ -60,10 +57,6 @@ final readonly class JukeboxResourcePresenter
         $resource->nbListen = $song->listenCount;
         $resource->createdAt = $song->createdAt;
         $resource->updatedAt = $song->updatedAt;
-
-        if ($this->reader->isAdministrator()) {
-            $resource->userAccountId = $song->ownerId;
-        }
 
         return $resource;
     }

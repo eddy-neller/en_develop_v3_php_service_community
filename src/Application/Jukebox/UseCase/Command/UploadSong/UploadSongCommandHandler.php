@@ -18,10 +18,8 @@ use App\Domain\Jukebox\Model\Category;
 use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongFile;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use Exception;
-use LogicException;
 
 /**
  * Dépôt d'un morceau, fichier et catégorie ensemble : l'ancienne API créait d'abord un morceau sans
@@ -50,8 +48,6 @@ final readonly class UploadSongCommandHandler implements CommandHandlerInterface
 
     public function handle(UploadSongCommand $command): SongItem
     {
-        // La route est réservée aux modérateurs : un token sans `sub` est une erreur de configuration.
-        $ownerId = SongOwnerId::fromString($command->ownerId ?? throw new LogicException('A song needs an owner.'));
         $categoryId = CategoryId::fromString($command->categoryId);
         $audio = $this->audioReader->read($command->songFile);
         $title = $this->titleOf($command, $audio['title']);
@@ -60,7 +56,7 @@ final readonly class UploadSongCommandHandler implements CommandHandlerInterface
         $fileName = $this->audioStorage->store($command->songFile);
 
         try {
-            $song = $this->transactional->transactional(function () use ($ownerId, $categoryId, $title, $audio, $weight, $fileName): Song {
+            $song = $this->transactional->transactional(function () use ($categoryId, $title, $audio, $weight, $fileName): Song {
                 if (!$this->categories->findById($categoryId) instanceof Category) {
                     throw new CategoryNotFoundException('The category does not exist.');
                 }
@@ -68,7 +64,6 @@ final readonly class UploadSongCommandHandler implements CommandHandlerInterface
                 $song = Song::upload(
                     id: $this->songs->nextIdentity(),
                     categoryId: $categoryId,
-                    ownerId: $ownerId,
                     title: $title,
                     file: SongFile::of($fileName, $audio['msDuration'], $weight),
                     now: $this->clock->now(),

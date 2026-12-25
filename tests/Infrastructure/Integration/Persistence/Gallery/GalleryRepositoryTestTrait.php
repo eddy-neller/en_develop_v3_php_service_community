@@ -11,7 +11,6 @@ use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\CategoryTitle;
 use App\Domain\Gallery\ValueObject\ImageFile;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\RamseyUuidGenerator;
 use App\Infrastructure\Persistence\Doctrine\Gallery\CategoryMapper;
@@ -43,8 +42,6 @@ trait GalleryRepositoryTestTrait
     private const string PORTRAIT = '44444444-4444-4444-8444-444444444444';
 
     private const string NATURE = '55555555-5555-4555-8555-555555555555';
-
-    private const string OWNER = '66666666-6666-4666-8666-666666666666';
 
     private EntityManagerInterface $em;
 
@@ -90,7 +87,6 @@ trait GalleryRepositoryTestTrait
         return Image::upload(
             id: null === $id ? $this->images->nextIdentity() : ImageId::fromString($id),
             categoryId: CategoryId::fromString($categoryId),
-            ownerId: ImageOwnerId::fromString(self::OWNER),
             file: ImageFile::of($name, 1280, 960, 204800),
             now: new DateTimeImmutable('2026-12-18 10:00:00'),
         );

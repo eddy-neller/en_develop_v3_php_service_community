@@ -8,14 +8,11 @@ use App\Domain\Jukebox\Event\SongDeletedEvent;
 use App\Domain\Jukebox\Event\SongFileReplacedEvent;
 use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Jukebox\Event\SongMovedEvent;
-use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
 use App\Domain\Jukebox\Event\SongUploadedEvent;
-use App\Domain\Jukebox\Exception\JukeboxSongEditDeniedException;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongFile;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use App\Domain\SharedKernel\Event\DomainEventTrait;
 use DateTimeImmutable;
@@ -39,7 +36,6 @@ final class Song
     private function __construct(
         private readonly SongId $id,
         private CategoryId $categoryId,
-        private ?SongOwnerId $ownerId,
         private SongTitle $title,
         private SongFile $file,
         private readonly int $listenCount,
@@ -51,7 +47,6 @@ final class Song
     public static function upload(
         SongId $id,
         CategoryId $categoryId,
-        SongOwnerId $ownerId,
         SongTitle $title,
         SongFile $file,
         DateTimeImmutable $now,
@@ -59,7 +54,6 @@ final class Song
         $song = new self(
             id: $id,
             categoryId: $categoryId,
-            ownerId: $ownerId,
             title: $title,
             file: $file,
             listenCount: 0,
@@ -75,7 +69,6 @@ final class Song
     public static function reconstitute(
         SongId $id,
         CategoryId $categoryId,
-        ?SongOwnerId $ownerId,
         SongTitle $title,
         SongFile $file,
         int $listenCount,
@@ -89,32 +82,12 @@ final class Song
         return new self(
             id: $id,
             categoryId: $categoryId,
-            ownerId: $ownerId,
             title: $title,
             file: $file,
             listenCount: $listenCount,
             createdAt: $createdAt,
             updatedAt: $updatedAt,
         );
-    }
-
-    /**
-     * L'administrateur retouche tous les morceaux, un modérateur seulement les siens. Un morceau
-     * dont l'auteur a disparu n'est plus qu'à l'administrateur.
-     *
-     * @throws JukeboxSongEditDeniedException
-     */
-    public function assertEditableBy(?SongOwnerId $editor, bool $isAdministrator): void
-    {
-        if ($isAdministrator) {
-            return;
-        }
-
-        if ($editor instanceof SongOwnerId && $this->ownerId instanceof SongOwnerId && $this->ownerId->equals($editor)) {
-            return;
-        }
-
-        throw JukeboxSongEditDeniedException::create();
     }
 
     /**
@@ -159,21 +132,6 @@ final class Song
     }
 
     /**
-     * Le compte de l'auteur a été supprimé chez `service_identity` : le lien s'efface, le morceau
-     * reste. Rejoué (le bus livre au moins une fois), il ne fait rien.
-     */
-    public function forgetOwner(DateTimeImmutable $now): void
-    {
-        if (!$this->ownerId instanceof SongOwnerId) {
-            return;
-        }
-
-        $this->ownerId = null;
-        $this->touch($now);
-        $this->recordEvent(new SongOwnerForgottenEvent($this->id, $now));
-    }
-
-    /**
      * Un visiteur écoute le morceau. Ni le compteur ni `updatedAt` ne changent ici : le compteur est
      * écrit par le repository, et une écoute ne révise pas le morceau.
      */
@@ -195,11 +153,6 @@ final class Song
     public function getCategoryId(): CategoryId
     {
         return $this->categoryId;
-    }
-
-    public function getOwnerId(): ?SongOwnerId
-    {
-        return $this->ownerId;
     }
 
     public function getTitle(): SongTitle

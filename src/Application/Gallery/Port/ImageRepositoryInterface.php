@@ -8,7 +8,6 @@ use App\Domain\Gallery\Exception\CategoryNotFoundException;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 
 /**
  * Chaque écriture d'image tient à jour, dans la même transaction, le nombre d'images de sa
@@ -47,11 +46,6 @@ interface ImageRepositoryInterface
     public function delete(Image $image): void;
 
     public function findById(ImageId $id): ?Image;
-
-    /**
-     * @return list<Image>
-     */
-    public function findByOwner(ImageOwnerId $ownerId): array;
 
     /**
      * Ajoute une vue, en une seule requête atomique.

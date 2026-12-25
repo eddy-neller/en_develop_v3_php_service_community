@@ -13,7 +13,6 @@ use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Jukebox\Exception\SongNotFoundException;
 use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 
 final readonly class DeleteSongCommandHandler implements CommandHandlerInterface
 {
@@ -29,16 +28,14 @@ final readonly class DeleteSongCommandHandler implements CommandHandlerInterface
     public function handle(DeleteSongCommand $command): void
     {
         $songId = SongId::fromString($command->songId);
-        $editorId = null !== $command->editorId ? SongOwnerId::fromString($command->editorId) : null;
 
-        $fileName = $this->transactional->transactional(function () use ($command, $songId, $editorId): string {
+        $fileName = $this->transactional->transactional(function () use ($songId): string {
             $song = $this->songs->findById($songId);
 
             if (!$song instanceof Song) {
                 throw new SongNotFoundException();
             }
 
-            $song->assertEditableBy($editorId, $command->isAdministrator);
             $song->delete($this->clock->now());
 
             $this->songs->delete($song);

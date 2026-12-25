@@ -8,7 +8,6 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Application\Jukebox\UseCase\Command\DeleteSong\DeleteSongCommand;
 use App\Application\Shared\CQRS\Command\CommandBusInterface;
-use App\Presentation\Jukebox\Security\JukeboxReader;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
 
@@ -16,7 +15,6 @@ final readonly class SongDeleteProcessor implements ProcessorInterface
 {
     public function __construct(
         private CommandBusInterface $commandBus,
-        private JukeboxReader $reader,
     ) {
     }
 
@@ -30,8 +28,6 @@ final readonly class SongDeleteProcessor implements ProcessorInterface
 
         $this->commandBus->dispatch(new DeleteSongCommand(
             songId: $songId,
-            editorId: $this->reader->userAccountId(),
-            isAdministrator: $this->reader->isAdministrator(),
         ));
     }
 }

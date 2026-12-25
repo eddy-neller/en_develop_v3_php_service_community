@@ -10,11 +10,9 @@ use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
 use App\Infrastructure\Adapter\Storage\Jukebox\S3SongAudioStorage;
 use App\Infrastructure\Persistence\Doctrine\Jukebox\CategoryEntity;
 use App\Infrastructure\Persistence\Doctrine\Jukebox\SongEntity;
-use App\Infrastructure\Symfony\DataFixtures\dev\Member\MemberFixtures;
 use DateTimeImmutable;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
-use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory;
@@ -43,13 +41,12 @@ use Symfony\Component\Finder\SplFileInfo;
  * chargement en nommant le fichier.
  *
  * Chaque morceau est déposé sous un nom dérivé de son chemin : un rechargement réécrit les mêmes
- * objets au lieu d'en accumuler. Un morceau sur cinq n'a plus d'auteur, comme après la suppression
- * de son compte.
+ * objets au lieu d'en accumuler.
  *
  * Le compteur `song_count` n'est jamais écrit par l'entité (c'est le repository des morceaux qui le
  * tient) : la fixture, qui persiste les entités sans passer par lui, le recalcule à la fin.
  */
-final class JukeboxFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
+final class JukeboxFixtures extends Fixture implements FixtureGroupInterface
 {
     private const string ASSET_DIR = '/assets/songs';
 
@@ -69,14 +66,12 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
     public function load(ObjectManager $manager): void
     {
         $faker = Factory::create('fr_FR');
-        $owners = MemberFixtures::userAccountIds();
         $files = $this->files();
         $categories = $this->categories($manager, $faker, $files);
         $this->category($manager, $faker, self::EMPTY_CATEGORY, null);
 
-        foreach ($files as $rank => $file) {
-            $ownerId = 1 === $rank % 5 ? null : $owners[$rank % count($owners)];
-            $this->song($manager, $faker, $categories[$file->getRelativePath()], $file, $ownerId);
+        foreach ($files as $file) {
+            $this->song($manager, $faker, $categories[$file->getRelativePath()], $file);
         }
 
         $manager->flush();
@@ -84,11 +79,6 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
         $this->entityManager->getConnection()->executeStatement(
             'UPDATE jukebox_category c SET song_count = (SELECT COUNT(*) FROM jukebox_song s WHERE s.category_id = c.id)',
         );
-    }
-
-    public function getDependencies(): array
-    {
-        return [MemberFixtures::class];
     }
 
     public static function getGroups(): array
@@ -167,7 +157,7 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
         return $category;
     }
 
-    private function song(ObjectManager $manager, Generator $faker, CategoryEntity $category, SplFileInfo $file, ?string $ownerId): void
+    private function song(ObjectManager $manager, Generator $faker, CategoryEntity $category, SplFileInfo $file): void
     {
         $path = $file->getPathname();
         $weight = $file->getSize();
@@ -192,7 +182,6 @@ final class JukeboxFixtures extends Fixture implements DependentFixtureInterface
         $song = new SongEntity();
         $song->setId(Uuid::uuid4());
         $song->setCategory($category);
-        $song->setOwnerId(null === $ownerId ? null : Uuid::fromString($ownerId));
         $song->setTitle(SongTitle::fromFileName($file->getFilename())->toString());
         $song->setFileName($fileName);
         $song->setMsDuration((int) round((float) $playtime * 1000));

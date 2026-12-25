@@ -11,7 +11,6 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Presentation\Gallery\ApiResource\GalleryImageResource;
 use App\Presentation\Gallery\Dto\Image\ImageFileInput;
 use App\Presentation\Gallery\Presenter\GalleryResourcePresenter;
-use App\Presentation\Gallery\Security\GalleryReader;
 use App\Presentation\Shared\Adapter\SymfonyFileAdapter;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
@@ -22,7 +21,6 @@ final readonly class ImageFileProcessor implements ProcessorInterface
     public function __construct(
         private CommandBusInterface $commandBus,
         private GalleryResourcePresenter $presenter,
-        private GalleryReader $reader,
     ) {
     }
 
@@ -40,8 +38,6 @@ final readonly class ImageFileProcessor implements ProcessorInterface
 
         return $this->presenter->toImageResource($this->commandBus->dispatch(new ReplaceImageFileCommand(
             imageId: $imageId,
-            editorId: $this->reader->userAccountId(),
-            isAdministrator: $this->reader->isAdministrator(),
             imageFile: new SymfonyFileAdapter($data->imageFile),
         )));
     }

@@ -29,7 +29,7 @@ final class SongUploadProcessorTest extends TestCase
     }
 
     #[DataProvider('provideTitles')]
-    public function testProcessMakesTheCallerTheAuthorAndPassesTheClientFileName(?string $title, ?string $expectedTitle): void
+    public function testProcessPassesTheClientFileName(?string $title, ?string $expectedTitle): void
     {
         $input = new SongUploadInput();
         $input->songFile = $this->uploadedFile();
@@ -40,7 +40,6 @@ final class SongUploadProcessorTest extends TestCase
         $commandBus->expects($this->once())->method('dispatch')
             ->willReturnCallback(function (object $command) use ($expectedTitle) {
                 $this->assertInstanceOf(UploadSongCommand::class, $command);
-                $this->assertSame(self::USER_ID, $command->ownerId);
                 $this->assertSame(self::CATEGORY_ID, $command->categoryId);
                 $this->assertSame($expectedTitle, $command->title);
                 $this->assertSame('Get Wild.mp3', $command->fileName);
@@ -48,7 +47,7 @@ final class SongUploadProcessorTest extends TestCase
                 return $this->songItem();
             });
 
-        $resource = new SongUploadProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID))->process($input, $this->operation());
+        $resource = new SongUploadProcessor($commandBus, $this->presenter())->process($input, $this->operation());
 
         $this->assertSame(self::SONG_ID, $resource->id);
     }
@@ -60,7 +59,7 @@ final class SongUploadProcessorTest extends TestCase
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
-        $processor = new SongUploadProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID));
+        $processor = new SongUploadProcessor($commandBus, $this->presenter());
         $withoutCategory = new SongUploadInput();
         $withoutCategory->songFile = $this->uploadedFile();
 

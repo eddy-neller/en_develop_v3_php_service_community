@@ -15,12 +15,12 @@ final class SongDeleteProcessorTest extends TestCase
 {
     use JukeboxStateTestTrait;
 
-    public function testProcessPassesTheEditor(): void
+    public function testProcessDeletesTheSong(): void
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
-        $commandBus->expects($this->once())->method('dispatch')->with(new DeleteSongCommand(self::SONG_ID, self::USER_ID, false));
+        $commandBus->expects($this->once())->method('dispatch')->with(new DeleteSongCommand(self::SONG_ID));
 
-        new SongDeleteProcessor($commandBus, $this->reader(self::USER_ID))->process(null, $this->operation(), ['id' => self::SONG_ID]);
+        new SongDeleteProcessor($commandBus)->process(null, $this->operation(), ['id' => self::SONG_ID]);
     }
 
     /**
@@ -32,6 +32,6 @@ final class SongDeleteProcessorTest extends TestCase
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
 
-        $this->assertInvalidInput(fn () => new SongDeleteProcessor($commandBus, $this->reader())->process(null, $this->operation(), $uriVariables));
+        $this->assertInvalidInput(fn () => new SongDeleteProcessor($commandBus)->process(null, $this->operation(), $uriVariables));
     }
 }

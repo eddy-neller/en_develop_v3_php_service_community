@@ -24,17 +24,17 @@ final class ImagePatchProcessorTest extends TestCase
 
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->once())->method('dispatch')
-            ->with(new MoveImageCommand(self::IMAGE_ID, self::USER_ID, false, self::CATEGORY_ID))
+            ->with(new MoveImageCommand(self::IMAGE_ID, self::CATEGORY_ID))
             ->willReturn($this->imageItem());
 
-        new ImagePatchProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID))->process($input, $this->operation(), ['id' => self::IMAGE_ID]);
+        new ImagePatchProcessor($commandBus, $this->presenter())->process($input, $this->operation(), ['id' => self::IMAGE_ID]);
     }
 
     public function testProcessRefusesAnInputWithoutCategory(): void
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
-        $processor = new ImagePatchProcessor($commandBus, $this->presenter(), $this->reader());
+        $processor = new ImagePatchProcessor($commandBus, $this->presenter());
 
         $this->assertInvalidInput(fn () => $processor->process(new stdClass(), $this->operation(), ['id' => self::IMAGE_ID]));
         $this->assertInvalidInput(fn () => $processor->process(new ImagePatchInput(), $this->operation(), ['id' => self::IMAGE_ID]));
@@ -51,6 +51,6 @@ final class ImagePatchProcessorTest extends TestCase
         $input = new ImagePatchInput();
         $input->categoryId = self::CATEGORY_ID;
 
-        $this->assertInvalidInput(fn () => new ImagePatchProcessor($commandBus, $this->presenter(), $this->reader())->process($input, $this->operation(), $uriVariables));
+        $this->assertInvalidInput(fn () => new ImagePatchProcessor($commandBus, $this->presenter())->process($input, $this->operation(), $uriVariables));
     }
 }

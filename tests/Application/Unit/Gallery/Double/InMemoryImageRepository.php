@@ -8,7 +8,6 @@ use App\Application\Gallery\Port\ImageRepositoryInterface;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 
 /**
  * Images en mémoire, pour les cas d'usage. Le filtre de branche et le tri appartiennent à la
@@ -60,14 +59,6 @@ final class InMemoryImageRepository implements ImageRepositoryInterface
     public function findById(ImageId $id): ?Image
     {
         return $this->images[$id->toString()] ?? null;
-    }
-
-    public function findByOwner(ImageOwnerId $ownerId): array
-    {
-        return array_values(array_filter(
-            $this->images,
-            static fn (Image $image): bool => $image->getOwnerId()?->equals($ownerId) ?? false,
-        ));
     }
 
     public function incrementViewCount(ImageId $id): bool

@@ -8,7 +8,6 @@ use App\Application\Gallery\UseCase\Command\MoveImage\MoveImageCommand;
 use App\Application\Gallery\UseCase\Command\MoveImage\MoveImageCommandHandler;
 use App\Domain\Gallery\Event\ImageMovedEvent;
 use App\Domain\Gallery\Exception\CategoryNotFoundException;
-use App\Domain\Gallery\Exception\GalleryImageEditDeniedException;
 use App\Domain\Gallery\Exception\ImageNotFoundException;
 use App\Tests\Application\Unit\Gallery\GalleryIds;
 use App\Tests\Application\Unit\Gallery\GalleryTestTrait;
@@ -23,23 +22,14 @@ final class MoveImageTest extends TestCase
         $this->setUpGallery();
     }
 
-    public function testTheOwnerMovesTheImage(): void
+    public function testHandleMovesTheImage(): void
     {
         $this->storeImage();
 
-        $item = $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, GalleryIds::MODERATOR, false, GalleryIds::NATURE));
+        $item = $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, GalleryIds::NATURE));
 
         $this->assertSame(GalleryIds::NATURE, $item->categoryId);
         $this->assertSame([ImageMovedEvent::class], $this->eventBus->publishedClasses());
-    }
-
-    public function testAnotherModeratorIsDenied(): void
-    {
-        $this->storeImage();
-
-        $this->expectException(GalleryImageEditDeniedException::class);
-
-        $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, GalleryIds::OTHER_MODERATOR, false, GalleryIds::NATURE));
     }
 
     public function testAnUnknownCategoryIsRefused(): void
@@ -48,14 +38,14 @@ final class MoveImageTest extends TestCase
 
         $this->expectException(CategoryNotFoundException::class);
 
-        $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, null, true, GalleryIds::UNKNOWN));
+        $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, GalleryIds::UNKNOWN));
     }
 
     public function testAnUnknownImageIsRefused(): void
     {
         $this->expectException(ImageNotFoundException::class);
 
-        $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, null, true, GalleryIds::NATURE));
+        $this->handler()->handle(new MoveImageCommand(GalleryIds::IMAGE, GalleryIds::NATURE));
     }
 
     private function handler(): MoveImageCommandHandler

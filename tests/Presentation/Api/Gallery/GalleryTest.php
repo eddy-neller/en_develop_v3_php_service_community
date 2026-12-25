@@ -6,8 +6,6 @@ namespace App\Tests\Presentation\Api\Gallery;
 
 use App\Application\Gallery\Port\CategoryRepositoryInterface;
 use App\Application\Gallery\Port\ImageRepositoryInterface;
-use App\Application\Gallery\UseCase\Command\ForgetGalleryImageOwner\ForgetGalleryImageOwnerCommand;
-use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Tests\Infrastructure\Double\Storage\InMemoryGalleryImageStorage;
 use App\Tests\Presentation\Api\BaseTest;
@@ -22,8 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Contrat de `/api/gallery` de l'API en_develop_v2, aux écarts près que décrivent
  * `GalleryCategoryResource` et `GalleryImageResource`.
  *
- * `user_moder` a déposé les images du jeu de données (`GalleryTestDataSeeder`), `user_moder_1` est
- * un autre modérateur.
+ * Lire est public ; toute écriture est réservée à l'administrateur (`user_admin`).
  */
 final class GalleryTest extends BaseTest
 {
@@ -32,8 +29,6 @@ final class GalleryTest extends BaseTest
     private const string IMAGES = self::URL_API . 'community/gallery/images';
 
     private const string UNKNOWN = '1a2b3c4d-0099-4a00-8000-000000000099';
-
-    private const string AUTHOR = 'user_moder';
 
     private const string MERGE_PATCH = 'application/merge-patch+json';
 
@@ -61,7 +56,7 @@ final class GalleryTest extends BaseTest
             throw new RuntimeException('Gallery test data services not found.');
         }
 
-        new GalleryTestDataSeeder($categories, $images, $transactional)->seed($this->userIdOf(self::AUTHOR));
+        new GalleryTestDataSeeder($categories, $images, $transactional)->seed();
         $this->getManager()->clear();
     }
 
@@ -243,15 +238,12 @@ final class GalleryTest extends BaseTest
         self::assertSame(204800, $list[0]['weight'], 'a gallery card shows the file size');
     }
 
-    public function testAnImageShowsItsAuthorToTheAdministratorOnly(): void
+    public function testAVisitorReadsAnImage(): void
     {
-        $visitor = $this->ok(Request::METHOD_GET, $this->image(GalleryTestDataSeeder::OIL_IMAGE));
-        $admin = $this->ok(Request::METHOD_GET, $this->image(GalleryTestDataSeeder::OIL_IMAGE), [], 'user_admin');
+        $image = $this->ok(Request::METHOD_GET, $this->image(GalleryTestDataSeeder::OIL_IMAGE));
 
-        self::assertSame('/uploads/images/community/gallery/' . GalleryTestDataSeeder::OIL_IMAGE_NAME, $visitor['imageUrl']);
-        self::assertSame([1280, 960, 204800, 0], [$visitor['width'], $visitor['height'], $visitor['weight'], $visitor['nbView']]);
-        self::assertArrayNotHasKey('userAccountId', $visitor);
-        self::assertSame($this->userIdOf(self::AUTHOR), $admin['userAccountId']);
+        self::assertSame('/uploads/images/community/gallery/' . GalleryTestDataSeeder::OIL_IMAGE_NAME, $image['imageUrl']);
+        self::assertSame([1280, 960, 204800, 0], [$image['width'], $image['height'], $image['weight'], $image['nbView']]);
     }
 
     public function testAnUnknownImageIsNotFound(): void
@@ -262,9 +254,9 @@ final class GalleryTest extends BaseTest
 
     // ---- Images : écriture ----
 
-    public function testAModeratorUploadsAnImageAndTheCategoryCountsIt(): void
+    public function testTheAdministratorUploadsAnImageAndTheCategoryCountsIt(): void
     {
-        $uploaded = $this->ok(Request::METHOD_POST, self::IMAGES, $this->upload(GalleryTestDataSeeder::NATURE), 'user_moder_1', Response::HTTP_CREATED);
+        $uploaded = $this->ok(Request::METHOD_POST, self::IMAGES, $this->upload(GalleryTestDataSeeder::NATURE), 'user_admin', Response::HTTP_CREATED);
 
         self::assertSame(GalleryTestDataSeeder::NATURE, $uploaded['categoryId']);
         self::assertSame([1, 1, 0], [$uploaded['width'], $uploaded['height'], $uploaded['nbView']]);
@@ -279,9 +271,10 @@ final class GalleryTest extends BaseTest
     {
         yield 'Without token' => [null, GalleryTestDataSeeder::NATURE, self::PNG, Response::HTTP_UNAUTHORIZED];
         yield 'As member' => ['user_member', GalleryTestDataSeeder::NATURE, self::PNG, Response::HTTP_FORBIDDEN];
-        yield 'Not an image' => ['user_moder', GalleryTestDataSeeder::NATURE, null, Response::HTTP_UNPROCESSABLE_ENTITY];
-        yield 'Without category' => ['user_moder', null, self::PNG, Response::HTTP_UNPROCESSABLE_ENTITY];
-        yield 'Unknown category' => ['user_moder', self::UNKNOWN, self::PNG, Response::HTTP_NOT_FOUND];
+        yield 'As moderator' => ['user_moder', GalleryTestDataSeeder::NATURE, self::PNG, Response::HTTP_FORBIDDEN];
+        yield 'Not an image' => ['user_admin', GalleryTestDataSeeder::NATURE, null, Response::HTTP_UNPROCESSABLE_ENTITY];
+        yield 'Without category' => ['user_admin', null, self::PNG, Response::HTTP_UNPROCESSABLE_ENTITY];
+        yield 'Unknown category' => ['user_admin', self::UNKNOWN, self::PNG, Response::HTTP_NOT_FOUND];
     }
 
     #[DataProvider('provideRefusedUploads')]
@@ -291,9 +284,9 @@ final class GalleryTest extends BaseTest
         self::assertSame(0, InMemoryGalleryImageStorage::count(), 'a refused upload leaves nothing in the bucket');
     }
 
-    public function testTheAuthorReplacesTheFileAndTheOldOneIsRemoved(): void
+    public function testTheAdministratorReplacesTheFileAndTheOldOneIsRemoved(): void
     {
-        $first = $this->ok(Request::METHOD_POST, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . '/image', $this->upload(), self::AUTHOR);
+        $first = $this->ok(Request::METHOD_POST, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . '/image', $this->upload(), 'user_admin');
         $second = $this->ok(Request::METHOD_POST, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . '/image', $this->upload(), 'user_admin');
 
         self::assertNotSame($first['imageUrl'], $second['imageUrl']);
@@ -301,15 +294,15 @@ final class GalleryTest extends BaseTest
         self::assertTrue(InMemoryGalleryImageStorage::has(basename($second['imageUrl'])));
     }
 
-    public static function provideEditsByAnotherModerator(): Generator
+    public static function provideAdministratorEdits(): Generator
     {
         yield 'Replace the file' => [Request::METHOD_POST, '/image'];
         yield 'Move' => [Request::METHOD_PATCH, ''];
         yield 'Delete' => [Request::METHOD_DELETE, ''];
     }
 
-    #[DataProvider('provideEditsByAnotherModerator')]
-    public function testAnotherModeratorCannotEditTheImage(string $method, string $suffix): void
+    #[DataProvider('provideAdministratorEdits')]
+    public function testAModeratorCannotEditTheImage(string $method, string $suffix): void
     {
         $options = match ($method) {
             Request::METHOD_POST => $this->upload(),
@@ -317,7 +310,7 @@ final class GalleryTest extends BaseTest
             default => [],
         };
 
-        $this->fails($method, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . $suffix, Response::HTTP_FORBIDDEN, $options, 'user_moder_1', 'Only the administrator or the moderator who uploaded this image can change it.');
+        $this->fails($method, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . $suffix, Response::HTTP_FORBIDDEN, $options, 'user_moder');
         self::assertSame(0, InMemoryGalleryImageStorage::count(), 'a refused replacement leaves nothing in the bucket');
     }
 
@@ -326,7 +319,7 @@ final class GalleryTest extends BaseTest
         $moved = $this->ok(Request::METHOD_PATCH, $this->image(GalleryTestDataSeeder::OIL_IMAGE), [
             'headers' => ['Content-Type' => self::MERGE_PATCH],
             'json' => ['categoryId' => GalleryTestDataSeeder::NATURE],
-        ], self::AUTHOR);
+        ], 'user_admin');
 
         self::assertSame(GalleryTestDataSeeder::NATURE, $moved['categoryId']);
         self::assertSame(1, $this->ok(Request::METHOD_GET, $this->category(GalleryTestDataSeeder::OIL))['nbImage']);
@@ -334,11 +327,11 @@ final class GalleryTest extends BaseTest
         self::assertSame(2, $this->ok(Request::METHOD_GET, $this->category(GalleryTestDataSeeder::ART))['nbImageTotal']);
     }
 
-    public function testTheAuthorDeletesTheImageAndItsFile(): void
+    public function testTheAdministratorDeletesTheImageAndItsFile(): void
     {
-        $replaced = $this->ok(Request::METHOD_POST, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . '/image', $this->upload(), self::AUTHOR);
+        $replaced = $this->ok(Request::METHOD_POST, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . '/image', $this->upload(), 'user_admin');
 
-        $this->ok(Request::METHOD_DELETE, $this->image(GalleryTestDataSeeder::OIL_IMAGE), [], self::AUTHOR, Response::HTTP_NO_CONTENT);
+        $this->ok(Request::METHOD_DELETE, $this->image(GalleryTestDataSeeder::OIL_IMAGE), [], 'user_admin', Response::HTTP_NO_CONTENT);
 
         self::assertFalse(InMemoryGalleryImageStorage::has(basename($replaced['imageUrl'])));
         $this->fails(Request::METHOD_GET, $this->image(GalleryTestDataSeeder::OIL_IMAGE), Response::HTTP_NOT_FOUND);
@@ -349,23 +342,6 @@ final class GalleryTest extends BaseTest
     {
         $this->ok(Request::METHOD_PATCH, $this->image(GalleryTestDataSeeder::OIL_IMAGE) . '/increment', ['headers' => ['Content-Type' => self::MERGE_PATCH]], null, Response::HTTP_NO_CONTENT);
         $this->fails(Request::METHOD_PATCH, $this->image(self::UNKNOWN) . '/increment', Response::HTTP_NOT_FOUND, ['headers' => ['Content-Type' => self::MERGE_PATCH]]);
-    }
-
-    /**
-     * Ce que fait le handler de `identity.user.deleted` : l'image reste, sans auteur, et son ancien
-     * auteur ne peut plus la retoucher.
-     */
-    public function testAnImageWhoseAuthorWasDeletedOnlyBelongsToTheAdministrator(): void
-    {
-        $commandBus = self::getContainer()->get(CommandBusInterface::class);
-        self::assertInstanceOf(CommandBusInterface::class, $commandBus);
-        $commandBus->dispatch(new ForgetGalleryImageOwnerCommand($this->userIdOf(self::AUTHOR)));
-
-        $admin = $this->ok(Request::METHOD_GET, $this->image(GalleryTestDataSeeder::OIL_IMAGE), [], 'user_admin');
-        self::assertArrayNotHasKey('userAccountId', $admin);
-
-        $this->fails(Request::METHOD_DELETE, $this->image(GalleryTestDataSeeder::OIL_IMAGE), Response::HTTP_FORBIDDEN, [], self::AUTHOR);
-        $this->ok(Request::METHOD_DELETE, $this->image(GalleryTestDataSeeder::OIL_IMAGE), [], 'user_admin', Response::HTTP_NO_CONTENT);
     }
 
     // ---- Outils ----

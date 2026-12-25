@@ -10,7 +10,6 @@ use App\Domain\Gallery\Exception\ImageNotFoundException;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -138,21 +137,6 @@ final readonly class DoctrineImageRepository implements ImageRepositoryInterface
         $entity = $this->em->find(ImageEntity::class, $id->toString());
 
         return $entity instanceof ImageEntity ? $this->mapper->toDomain($entity) : null;
-    }
-
-    public function findByOwner(ImageOwnerId $ownerId): array
-    {
-        /** @var list<ImageEntity> $entities */
-        $entities = $this->em->createQueryBuilder()
-            ->select('i')
-            ->from(ImageEntity::class, 'i')
-            ->where('i.ownerId = :owner')
-            ->setParameter('owner', $ownerId->toString())
-            ->orderBy('i.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        return array_map($this->mapper->toDomain(...), $entities);
     }
 
     /**

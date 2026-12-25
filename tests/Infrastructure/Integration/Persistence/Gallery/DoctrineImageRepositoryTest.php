@@ -10,7 +10,6 @@ use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageFile;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -37,7 +36,6 @@ final class DoctrineImageRepositoryTest extends KernelTestCase
 
         $this->assertInstanceOf(Image::class, $image);
         $this->assertSame(self::OIL, $image->getCategoryId()->toString());
-        $this->assertSame(self::OWNER, $image->getOwnerId()?->toString());
         $this->assertTrue($image->getFile()->equals(ImageFile::of('abc.jpg', 1280, 960, 204800)));
         $this->assertSame(0, $image->getViewCount());
         $this->assertSame(1, $this->imageCount(self::OIL));
@@ -185,14 +183,6 @@ final class DoctrineImageRepositoryTest extends KernelTestCase
         $this->assertSame(1, $this->images->list(null, false, [], 1, 0)['totalPages']);
     }
 
-    public function testFindByOwner(): void
-    {
-        $this->images->add($this->image(self::OIL, id: self::IMAGE_ID));
-
-        $this->assertCount(1, $this->images->findByOwner(ImageOwnerId::fromString(self::OWNER)));
-        $this->assertSame([], $this->images->findByOwner(ImageOwnerId::fromString(self::UNKNOWN)));
-    }
-
     /**
      * Les vues s'ajoutent en base ; une sauvegarde d'une image lue avant ne les efface pas.
      */
@@ -205,14 +195,14 @@ final class DoctrineImageRepositoryTest extends KernelTestCase
         $this->assertTrue($this->images->incrementViewCount(ImageId::fromString(self::IMAGE_ID)));
         $this->assertTrue($this->images->incrementViewCount(ImageId::fromString(self::IMAGE_ID)));
         $this->assertFalse($this->images->incrementViewCount(ImageId::fromString(self::UNKNOWN)));
-        $image->forgetOwner(new DateTimeImmutable());
+        $image->replaceFile(ImageFile::of('def.png', 640, 480, 1024), new DateTimeImmutable());
         $this->images->save($image);
         $this->em->clear();
 
         $saved = $this->images->findById(ImageId::fromString(self::IMAGE_ID));
         $this->assertInstanceOf(Image::class, $saved);
         $this->assertSame(2, $saved->getViewCount());
-        $this->assertNull($saved->getOwnerId());
+        $this->assertSame('def.png', $saved->getFile()->getName());
     }
 
     /**

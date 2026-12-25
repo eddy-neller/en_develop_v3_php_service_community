@@ -15,7 +15,6 @@ use App\Domain\Jukebox\Exception\InvalidJukeboxSongException;
 use App\Domain\Jukebox\Exception\InvalidSongTitleException;
 use App\Tests\Application\Unit\Jukebox\JukeboxIds;
 use App\Tests\Application\Unit\Jukebox\JukeboxTestTrait;
-use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
@@ -43,11 +42,10 @@ final class UploadSongTest extends TestCase
         $storage->expects($this->once())->method('store')->with($this->file)->willReturn('new.mp3');
         $storage->expects($this->never())->method('remove');
 
-        $item = $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::MODERATOR, JukeboxIds::HEAVY, $this->file, 'Without You'));
+        $item = $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::HEAVY, $this->file, 'Without You'));
 
         $this->assertSame($this->songs->nextId, $item->id);
         $this->assertSame(JukeboxIds::HEAVY, $item->categoryId);
-        $this->assertSame(JukeboxIds::MODERATOR, $item->ownerId);
         $this->assertSame('Without You', $item->title);
         $this->assertSame('new.mp3', $item->fileName);
         $this->assertSame([267960, 4738643, 0], [$item->msDuration, $item->weight, $item->listenCount]);
@@ -73,7 +71,7 @@ final class UploadSongTest extends TestCase
         $storage = $this->createStub(SongAudioStorageInterface::class);
         $storage->method('store')->willReturn('new.mp3');
 
-        $item = $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::MODERATOR, JukeboxIds::HEAVY, $this->file, $title, $fileName));
+        $item = $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::HEAVY, $this->file, $title, $fileName));
 
         $this->assertSame($expected, $item->title);
     }
@@ -85,7 +83,7 @@ final class UploadSongTest extends TestCase
 
         $this->expectException(InvalidSongTitleException::class);
 
-        $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::MODERATOR, JukeboxIds::HEAVY, $this->file));
+        $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::HEAVY, $this->file));
     }
 
     public function testHandleRemovesTheStoredFileWhenTheCategoryIsUnknown(): void
@@ -97,7 +95,7 @@ final class UploadSongTest extends TestCase
         $this->expectException(CategoryNotFoundException::class);
         $this->expectExceptionMessage('The category does not exist.');
 
-        $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::MODERATOR, JukeboxIds::UNKNOWN, $this->file, 'Without You'));
+        $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::UNKNOWN, $this->file, 'Without You'));
     }
 
     public function testHandleRejectsAnInvalidFileBeforeStoringIt(): void
@@ -109,18 +107,7 @@ final class UploadSongTest extends TestCase
 
         $this->expectException(InvalidJukeboxSongException::class);
 
-        $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::MODERATOR, JukeboxIds::HEAVY, $this->file, 'Without You'));
-    }
-
-    public function testHandleNeedsAnOwner(): void
-    {
-        $storage = $this->createMock(SongAudioStorageInterface::class);
-        $storage->expects($this->never())->method('store');
-
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('A song needs an owner.');
-
-        $this->handler($storage)->handle(new UploadSongCommand(null, JukeboxIds::HEAVY, $this->file, 'Without You'));
+        $this->handler($storage)->handle(new UploadSongCommand(JukeboxIds::HEAVY, $this->file, 'Without You'));
     }
 
     private function handler(SongAudioStorageInterface $storage): UploadSongCommandHandler

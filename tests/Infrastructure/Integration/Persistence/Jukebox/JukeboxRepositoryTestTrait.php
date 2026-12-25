@@ -11,7 +11,6 @@ use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\CategoryTitle;
 use App\Domain\Jukebox\ValueObject\SongFile;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\RamseyUuidGenerator;
@@ -44,8 +43,6 @@ trait JukeboxRepositoryTestTrait
     private const string NWOBHM = '44444444-4444-4444-8444-444444444444';
 
     private const string JAZZ = '55555555-5555-4555-8555-555555555555';
-
-    private const string OWNER = '66666666-6666-4666-8666-666666666666';
 
     private EntityManagerInterface $em;
 
@@ -91,7 +88,6 @@ trait JukeboxRepositoryTestTrait
         return Song::upload(
             id: null === $id ? $this->songs->nextIdentity() : SongId::fromString($id),
             categoryId: CategoryId::fromString($categoryId),
-            ownerId: SongOwnerId::fromString(self::OWNER),
             title: SongTitle::fromString($title),
             file: SongFile::of('abc.mp3', 245000, 4738643),
             now: new DateTimeImmutable('2026-12-18 10:00:00'),

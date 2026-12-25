@@ -19,7 +19,6 @@ use Ramsey\Uuid\UuidInterface;
  */
 #[ORM\Table(name: 'gallery_image')]
 #[ORM\Index(name: 'GalleryImageCategoryIdx', columns: ['category_id'])]
-#[ORM\Index(name: 'GalleryImageOwnerIdx', columns: ['owner_id'])]
 #[ORM\Entity]
 class ImageEntity
 {
@@ -30,9 +29,6 @@ class ImageEntity
     #[ORM\ManyToOne(targetEntity: CategoryEntity::class)]
     #[ORM\JoinColumn(name: 'category_id', nullable: false, onDelete: 'RESTRICT')]
     private CategoryEntity $category;
-
-    #[ORM\Column(type: 'uuid', nullable: true)]
-    private ?UuidInterface $ownerId = null;
 
     #[ORM\Column(type: Types::STRING, length: 255)]
     private string $imageName;
@@ -81,16 +77,6 @@ class ImageEntity
     public function setCategory(CategoryEntity $category): void
     {
         $this->category = $category;
-    }
-
-    public function getOwnerId(): ?UuidInterface
-    {
-        return $this->ownerId;
-    }
-
-    public function setOwnerId(?UuidInterface $ownerId): void
-    {
-        $this->ownerId = $ownerId;
     }
 
     public function getImageName(): string

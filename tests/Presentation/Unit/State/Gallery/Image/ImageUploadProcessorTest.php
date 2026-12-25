@@ -16,7 +16,7 @@ final class ImageUploadProcessorTest extends TestCase
 {
     use GalleryStateTestTrait;
 
-    public function testProcessMakesTheCallerTheAuthor(): void
+    public function testProcessUploadsTheImage(): void
     {
         $input = new ImageUploadInput();
         $input->imageFile = $this->uploadedFile();
@@ -26,13 +26,12 @@ final class ImageUploadProcessorTest extends TestCase
         $commandBus->expects($this->once())->method('dispatch')
             ->willReturnCallback(function (object $command) {
                 $this->assertInstanceOf(UploadImageCommand::class, $command);
-                $this->assertSame(self::USER_ID, $command->ownerId);
                 $this->assertSame(self::CATEGORY_ID, $command->categoryId);
 
                 return $this->imageItem();
             });
 
-        $resource = new ImageUploadProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID))->process($input, $this->operation());
+        $resource = new ImageUploadProcessor($commandBus, $this->presenter())->process($input, $this->operation());
 
         $this->assertSame(self::IMAGE_ID, $resource->id);
     }
@@ -44,7 +43,7 @@ final class ImageUploadProcessorTest extends TestCase
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
-        $processor = new ImageUploadProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID));
+        $processor = new ImageUploadProcessor($commandBus, $this->presenter());
         $withoutCategory = new ImageUploadInput();
         $withoutCategory->imageFile = $this->uploadedFile();
 

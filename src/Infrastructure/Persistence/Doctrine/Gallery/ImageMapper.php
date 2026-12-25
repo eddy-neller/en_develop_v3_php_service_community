@@ -8,7 +8,6 @@ use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageFile;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 
@@ -21,12 +20,9 @@ final readonly class ImageMapper
 
     public function toDomain(ImageEntity $entity): Image
     {
-        $ownerId = $entity->getOwnerId();
-
         return Image::reconstitute(
             id: ImageId::fromString($entity->getId()->toString()),
             categoryId: CategoryId::fromString($entity->getCategory()->getId()->toString()),
-            ownerId: $ownerId instanceof \Ramsey\Uuid\UuidInterface ? ImageOwnerId::fromString($ownerId->toString()) : null,
             file: ImageFile::of($entity->getImageName(), $entity->getWidth(), $entity->getHeight(), $entity->getWeight()),
             viewCount: $entity->getViewCount(),
             createdAt: $entity->getCreatedAt(),
@@ -53,8 +49,6 @@ final readonly class ImageMapper
             $entity->setCategory($this->em->getReference(CategoryEntity::class, Uuid::fromString($categoryId)));
         }
 
-        $ownerId = $image->getOwnerId();
-        $entity->setOwnerId($ownerId instanceof ImageOwnerId ? Uuid::fromString($ownerId->toString()) : null);
         $file = $image->getFile();
         $entity->setImageName($file->getName());
         $entity->setWidth($file->getWidth());

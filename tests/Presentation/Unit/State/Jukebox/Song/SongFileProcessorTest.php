@@ -17,7 +17,7 @@ final class SongFileProcessorTest extends TestCase
 {
     use JukeboxStateTestTrait;
 
-    public function testProcessPassesTheEditor(): void
+    public function testProcessReplacesTheFile(): void
     {
         $input = new SongFileInput();
         $input->songFile = $this->uploadedFile();
@@ -26,19 +26,19 @@ final class SongFileProcessorTest extends TestCase
         $commandBus->expects($this->once())->method('dispatch')
             ->willReturnCallback(function (object $command) {
                 $this->assertInstanceOf(ReplaceSongFileCommand::class, $command);
-                $this->assertSame([self::SONG_ID, self::USER_ID, true], [$command->songId, $command->editorId, $command->isAdministrator]);
+                $this->assertSame(self::SONG_ID, $command->songId);
 
                 return $this->songItem();
             });
 
-        new SongFileProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID, true))->process($input, $this->operation(), ['id' => self::SONG_ID]);
+        new SongFileProcessor($commandBus, $this->presenter())->process($input, $this->operation(), ['id' => self::SONG_ID]);
     }
 
     public function testProcessRefusesAnInputWithoutFile(): void
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
-        $processor = new SongFileProcessor($commandBus, $this->presenter(), $this->reader());
+        $processor = new SongFileProcessor($commandBus, $this->presenter());
 
         $this->assertInvalidInput(fn () => $processor->process(new stdClass(), $this->operation(), ['id' => self::SONG_ID]));
         $this->assertInvalidInput(fn () => $processor->process(new SongFileInput(), $this->operation(), ['id' => self::SONG_ID]));
@@ -55,6 +55,6 @@ final class SongFileProcessorTest extends TestCase
         $input = new SongFileInput();
         $input->songFile = $this->uploadedFile();
 
-        $this->assertInvalidInput(fn () => new SongFileProcessor($commandBus, $this->presenter(), $this->reader())->process($input, $this->operation(), $uriVariables));
+        $this->assertInvalidInput(fn () => new SongFileProcessor($commandBus, $this->presenter())->process($input, $this->operation(), $uriVariables));
     }
 }

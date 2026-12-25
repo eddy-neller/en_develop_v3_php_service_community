@@ -11,7 +11,6 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Presentation\Gallery\ApiResource\GalleryImageResource;
 use App\Presentation\Gallery\Dto\Image\ImagePatchInput;
 use App\Presentation\Gallery\Presenter\GalleryResourcePresenter;
-use App\Presentation\Gallery\Security\GalleryReader;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
 
@@ -20,7 +19,6 @@ final readonly class ImagePatchProcessor implements ProcessorInterface
     public function __construct(
         private CommandBusInterface $commandBus,
         private GalleryResourcePresenter $presenter,
-        private GalleryReader $reader,
     ) {
     }
 
@@ -38,8 +36,6 @@ final readonly class ImagePatchProcessor implements ProcessorInterface
 
         return $this->presenter->toImageResource($this->commandBus->dispatch(new MoveImageCommand(
             imageId: $imageId,
-            editorId: $this->reader->userAccountId(),
-            isAdministrator: $this->reader->isAdministrator(),
             categoryId: $data->categoryId,
         )));
     }

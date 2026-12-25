@@ -10,13 +10,10 @@ use App\Application\Jukebox\ReadModel\CategoryItem;
 use App\Application\Jukebox\ReadModel\CategoryRef;
 use App\Application\Jukebox\ReadModel\SongItem;
 use App\Presentation\Jukebox\Presenter\JukeboxResourcePresenter;
-use App\Presentation\Jukebox\Security\JukeboxReader;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use DateTimeImmutable;
 use LogicException;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 trait JukeboxStateTestTrait
 {
@@ -25,8 +22,6 @@ trait JukeboxStateTestTrait
     private const string PARENT_ID = '550e8400-e29b-41d4-a716-446655440002';
 
     private const string SONG_ID = '550e8400-e29b-41d4-a716-446655440003';
-
-    private const string USER_ID = '550e8400-e29b-41d4-a716-446655440004';
 
     private function categoryItem(): CategoryItem
     {
@@ -51,7 +46,6 @@ trait JukeboxStateTestTrait
         return new SongItem(
             id: self::SONG_ID,
             categoryId: self::CATEGORY_ID,
-            ownerId: self::USER_ID,
             title: 'TM Network - Get Wild',
             fileName: 'abc.mp3',
             msDuration: 238837,
@@ -62,31 +56,12 @@ trait JukeboxStateTestTrait
         );
     }
 
-    /**
-     * Sans argument, un visiteur anonyme.
-     */
-    private function reader(?string $userAccountId = null, bool $isAdministrator = false): JukeboxReader
-    {
-        $user = null;
-
-        if (null !== $userAccountId) {
-            $user = $this->createStub(UserInterface::class);
-            $user->method('getUserIdentifier')->willReturn($userAccountId);
-        }
-
-        $security = $this->createStub(Security::class);
-        $security->method('getUser')->willReturn($user);
-        $security->method('isGranted')->willReturn($isAdministrator);
-
-        return new JukeboxReader($security);
-    }
-
-    private function presenter(?JukeboxReader $reader = null): JukeboxResourcePresenter
+    private function presenter(): JukeboxResourcePresenter
     {
         $resolver = $this->createStub(SongAudioUrlResolverInterface::class);
         $resolver->method('resolve')->willReturnCallback(static fn (string $name): string => '/uploads/audio/community/jukebox/' . $name);
 
-        return new JukeboxResourcePresenter($resolver, $reader ?? $this->reader());
+        return new JukeboxResourcePresenter($resolver);
     }
 
     /**

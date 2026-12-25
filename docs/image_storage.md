@@ -46,12 +46,11 @@ les siens seulement, et un refus (403) retire l'objet déposé pour rien. La sup
 retire son image après le commit.
 
 Une image de la galerie est, elle, **son propre fichier** : `POST /api/community/gallery/images`
-(multipart, `imageFile` et `categoryId`, ROLE_MODERATEUR) dépose l'objet sous `gallery/` avant la
+(multipart, `imageFile` et `categoryId`, ROLE_ADMIN) dépose l'objet sous `gallery/` avant la
 transaction qui crée l'image, et le retire si elle échoue. PNG ou JPEG, 5 Mio, 2560x1920 au plus ;
 le validateur rend aussi les dimensions, que l'image garde avec le poids du fichier. Remplacer le
 fichier (`POST /gallery/images/{id}/image`) ou supprimer l'image retire l'ancien objet après le
-commit, comme pour un site. Ces deux gestes sont réservés à l'administrateur et au modérateur qui a
-déposé l'image.
+commit, comme pour un site. Tous ces gestes sont réservés à l'administrateur.
 
 - **Nom** : 32 caractères aléatoires et une extension dérivée du MIME vérifié. Aucun nom fourni par
   le client n'atteint le bucket.
@@ -77,7 +76,7 @@ déposé l'image.
 Un morceau suit le trajet d'une image de la galerie, avec un autre lecteur et un autre bucket :
 
 ```text
-POST /api/community/jukebox/songs             (multipart : songFile, categoryId, title ; ROLE_MODERATEUR)
+POST /api/community/jukebox/songs             (multipart : songFile, categoryId, title ; ROLE_ADMIN)
   └─ UploadSongCommandHandler
        ├─ SongAudioReaderInterface::read()       getID3 : MP3, 10 Mio, durée et tags
        ├─ titre : celui envoyé, sinon les tags (« artiste - titre »), sinon le nom du fichier

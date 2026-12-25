@@ -8,7 +8,6 @@ use App\Application\Jukebox\Port\SongRepositoryInterface;
 use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 
 /**
  * Morceaux en mémoire, pour les cas d'usage. Le filtre de branche et le tri appartiennent à la
@@ -61,14 +60,6 @@ final class InMemorySongRepository implements SongRepositoryInterface
     public function findById(SongId $id): ?Song
     {
         return $this->songs[$id->toString()] ?? null;
-    }
-
-    public function findByOwner(SongOwnerId $ownerId): array
-    {
-        return array_values(array_filter(
-            $this->songs,
-            static fn (Song $song): bool => $song->getOwnerId()?->equals($ownerId) ?? false,
-        ));
     }
 
     public function incrementListenCount(SongId $id): bool

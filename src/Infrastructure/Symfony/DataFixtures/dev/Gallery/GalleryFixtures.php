@@ -8,11 +8,9 @@ use App\Infrastructure\Adapter\Slug\SymfonySlugGenerator;
 use App\Infrastructure\Adapter\Storage\Gallery\S3GalleryImageStorage;
 use App\Infrastructure\Persistence\Doctrine\Gallery\CategoryEntity;
 use App\Infrastructure\Persistence\Doctrine\Gallery\ImageEntity;
-use App\Infrastructure\Symfony\DataFixtures\dev\Member\MemberFixtures;
 use DateTimeImmutable;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
-use Doctrine\Common\DataFixtures\DependentFixtureInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory;
@@ -36,17 +34,14 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * sous-catégorie : son compteur direct est à zéro, son total de branche non.
  *
  * Chaque image est déposée sous un nom dérivé de son fichier : un rechargement réécrit les mêmes
- * objets au lieu d'en accumuler. Les dernières n'ont plus d'auteur, comme après la suppression de
- * son compte.
+ * objets au lieu d'en accumuler.
  *
  * Le compteur `image_count` n'est jamais écrit par l'entité (c'est le repository d'images qui le
  * tient) : la fixture, qui persiste les entités sans passer par lui, le recalcule à la fin.
  */
-final class GalleryFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
+final class GalleryFixtures extends Fixture implements FixtureGroupInterface
 {
     private const string ASSET_DIR = '/assets/images/gallery/';
-
-    private const int IMAGES_WITHOUT_OWNER = 4;
 
     /**
      * Intitulé => [préfixe des fichiers, sous-catégories].
@@ -112,11 +107,6 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
         );
     }
 
-    public function getDependencies(): array
-    {
-        return [MemberFixtures::class];
-    }
-
     public static function getGroups(): array
     {
         return ['dev'];
@@ -143,7 +133,6 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
 
     private function images(ObjectManager $manager, Generator $faker): void
     {
-        $owners = MemberFixtures::userAccountIds();
         $visuals = [];
 
         foreach (array_keys($this->categories) as $prefix) {
@@ -156,7 +145,7 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
             throw new RuntimeException('The gallery fixtures need the visuals of assets/images/gallery/.');
         }
 
-        foreach ($visuals as $rank => [$prefix, $visual]) {
+        foreach ($visuals as [$prefix, $visual]) {
             $size = getimagesize($visual);
             $weight = filesize($visual);
 
@@ -166,12 +155,10 @@ final class GalleryFixtures extends Fixture implements DependentFixtureInterface
 
             $imageName = md5(basename($visual)) . '.jpg';
             $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-1 year', '-1 day'));
-            $withoutOwner = $rank >= count($visuals) - self::IMAGES_WITHOUT_OWNER;
 
             $image = new ImageEntity();
             $image->setId(Uuid::uuid4());
             $image->setCategory($this->categories[$prefix]);
-            $image->setOwnerId($withoutOwner ? null : Uuid::fromString($owners[$rank % count($owners)]));
             $image->setImageName($imageName);
             $image->setWidth($size[0]);
             $image->setHeight($size[1]);

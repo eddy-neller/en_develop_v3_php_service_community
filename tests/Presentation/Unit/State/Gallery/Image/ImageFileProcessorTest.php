@@ -17,7 +17,7 @@ final class ImageFileProcessorTest extends TestCase
 {
     use GalleryStateTestTrait;
 
-    public function testProcessPassesTheEditor(): void
+    public function testProcessReplacesTheFile(): void
     {
         $input = new ImageFileInput();
         $input->imageFile = $this->uploadedFile();
@@ -26,19 +26,19 @@ final class ImageFileProcessorTest extends TestCase
         $commandBus->expects($this->once())->method('dispatch')
             ->willReturnCallback(function (object $command) {
                 $this->assertInstanceOf(ReplaceImageFileCommand::class, $command);
-                $this->assertSame([self::IMAGE_ID, self::USER_ID, true], [$command->imageId, $command->editorId, $command->isAdministrator]);
+                $this->assertSame(self::IMAGE_ID, $command->imageId);
 
                 return $this->imageItem();
             });
 
-        new ImageFileProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID, true))->process($input, $this->operation(), ['id' => self::IMAGE_ID]);
+        new ImageFileProcessor($commandBus, $this->presenter())->process($input, $this->operation(), ['id' => self::IMAGE_ID]);
     }
 
     public function testProcessRefusesAnInputWithoutFile(): void
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
-        $processor = new ImageFileProcessor($commandBus, $this->presenter(), $this->reader());
+        $processor = new ImageFileProcessor($commandBus, $this->presenter());
 
         $this->assertInvalidInput(fn () => $processor->process(new stdClass(), $this->operation(), ['id' => self::IMAGE_ID]));
         $this->assertInvalidInput(fn () => $processor->process(new ImageFileInput(), $this->operation(), ['id' => self::IMAGE_ID]));
@@ -55,6 +55,6 @@ final class ImageFileProcessorTest extends TestCase
         $input = new ImageFileInput();
         $input->imageFile = $this->uploadedFile();
 
-        $this->assertInvalidInput(fn () => new ImageFileProcessor($commandBus, $this->presenter(), $this->reader())->process($input, $this->operation(), $uriVariables));
+        $this->assertInvalidInput(fn () => new ImageFileProcessor($commandBus, $this->presenter())->process($input, $this->operation(), $uriVariables));
     }
 }

@@ -10,7 +10,6 @@ use App\Domain\Jukebox\Event\SongMovedEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
 use App\Domain\Jukebox\Exception\CategoryNotFoundException;
 use App\Domain\Jukebox\Exception\InvalidSongTitleException;
-use App\Domain\Jukebox\Exception\JukeboxSongEditDeniedException;
 use App\Domain\Jukebox\Exception\SongNotFoundException;
 use App\Tests\Application\Unit\Jukebox\JukeboxIds;
 use App\Tests\Application\Unit\Jukebox\JukeboxTestTrait;
@@ -25,33 +24,33 @@ final class UpdateSongTest extends TestCase
         $this->setUpJukebox();
     }
 
-    public function testTheOwnerMovesTheSong(): void
+    public function testHandleMovesTheSong(): void
     {
         $this->storeSong();
 
-        $item = $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, JukeboxIds::MODERATOR, false, categoryId: JukeboxIds::JAZZ));
+        $item = $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, categoryId: JukeboxIds::JAZZ));
 
         $this->assertSame(JukeboxIds::JAZZ, $item->categoryId);
         $this->assertSame('Get Wild', $item->title);
         $this->assertSame([SongMovedEvent::class], $this->eventBus->publishedClasses());
     }
 
-    public function testTheOwnerRenamesTheSongWithoutMovingIt(): void
+    public function testHandleRenamesTheSongWithoutMovingIt(): void
     {
         $this->storeSong();
 
-        $item = $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, JukeboxIds::MODERATOR, false, title: 'Get Wild (Second Version)'));
+        $item = $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, title: 'Get Wild (Second Version)'));
 
         $this->assertSame('Get Wild (Second Version)', $item->title);
         $this->assertSame(JukeboxIds::HEAVY, $item->categoryId);
         $this->assertSame([SongRenamedEvent::class], $this->eventBus->publishedClasses());
     }
 
-    public function testTheAdministratorRenamesAndMovesAnySong(): void
+    public function testHandleRenamesAndMovesTheSong(): void
     {
-        $this->storeSong(null);
+        $this->storeSong();
 
-        $item = $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, null, true, 'Without You', JukeboxIds::ROCK));
+        $item = $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, 'Without You', JukeboxIds::ROCK));
 
         $this->assertSame(['Without You', JukeboxIds::ROCK], [$item->title, $item->categoryId]);
         $this->assertSame([SongRenamedEvent::class, SongMovedEvent::class], $this->eventBus->publishedClasses());
@@ -61,16 +60,7 @@ final class UpdateSongTest extends TestCase
     {
         $this->expectException(InvalidSongTitleException::class);
 
-        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::UNKNOWN, null, true, 'A'));
-    }
-
-    public function testAnotherModeratorIsDenied(): void
-    {
-        $this->storeSong();
-
-        $this->expectException(JukeboxSongEditDeniedException::class);
-
-        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, JukeboxIds::OTHER_MODERATOR, false, categoryId: JukeboxIds::JAZZ));
+        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::UNKNOWN, 'A'));
     }
 
     public function testAnUnknownCategoryIsRefused(): void
@@ -79,14 +69,14 @@ final class UpdateSongTest extends TestCase
 
         $this->expectException(CategoryNotFoundException::class);
 
-        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, null, true, categoryId: JukeboxIds::UNKNOWN));
+        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, categoryId: JukeboxIds::UNKNOWN));
     }
 
     public function testAnUnknownSongIsRefused(): void
     {
         $this->expectException(SongNotFoundException::class);
 
-        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, null, true, categoryId: JukeboxIds::JAZZ));
+        $this->handler()->handle(new UpdateSongCommand(JukeboxIds::SONG, categoryId: JukeboxIds::JAZZ));
     }
 
     private function handler(): UpdateSongCommandHandler

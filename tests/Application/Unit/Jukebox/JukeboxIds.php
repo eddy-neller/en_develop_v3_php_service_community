@@ -20,8 +20,4 @@ final class JukeboxIds
     public const string UNKNOWN = '550e8400-e29b-41d4-a716-446655440404';
 
     public const string SONG = '660e8400-e29b-41d4-a716-446655440001';
-
-    public const string MODERATOR = '770e8400-e29b-41d4-a716-446655440001';
-
-    public const string OTHER_MODERATOR = '770e8400-e29b-41d4-a716-446655440002';
 }

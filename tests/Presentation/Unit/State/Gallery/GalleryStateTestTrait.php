@@ -10,13 +10,10 @@ use App\Application\Gallery\ReadModel\CategoryItem;
 use App\Application\Gallery\ReadModel\CategoryRef;
 use App\Application\Gallery\ReadModel\ImageItem;
 use App\Presentation\Gallery\Presenter\GalleryResourcePresenter;
-use App\Presentation\Gallery\Security\GalleryReader;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use DateTimeImmutable;
 use LogicException;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 trait GalleryStateTestTrait
 {
@@ -25,8 +22,6 @@ trait GalleryStateTestTrait
     private const string PARENT_ID = '550e8400-e29b-41d4-a716-446655440002';
 
     private const string IMAGE_ID = '550e8400-e29b-41d4-a716-446655440003';
-
-    private const string USER_ID = '550e8400-e29b-41d4-a716-446655440004';
 
     private function categoryItem(): CategoryItem
     {
@@ -51,7 +46,6 @@ trait GalleryStateTestTrait
         return new ImageItem(
             id: self::IMAGE_ID,
             categoryId: self::CATEGORY_ID,
-            ownerId: self::USER_ID,
             imageName: 'abc.jpg',
             width: 1280,
             height: 960,
@@ -62,31 +56,12 @@ trait GalleryStateTestTrait
         );
     }
 
-    /**
-     * Sans argument, un visiteur anonyme.
-     */
-    private function reader(?string $userAccountId = null, bool $isAdministrator = false): GalleryReader
-    {
-        $user = null;
-
-        if (null !== $userAccountId) {
-            $user = $this->createStub(UserInterface::class);
-            $user->method('getUserIdentifier')->willReturn($userAccountId);
-        }
-
-        $security = $this->createStub(Security::class);
-        $security->method('getUser')->willReturn($user);
-        $security->method('isGranted')->willReturn($isAdministrator);
-
-        return new GalleryReader($security);
-    }
-
-    private function presenter(?GalleryReader $reader = null): GalleryResourcePresenter
+    private function presenter(): GalleryResourcePresenter
     {
         $resolver = $this->createStub(GalleryImageUrlResolverInterface::class);
         $resolver->method('resolve')->willReturnCallback(static fn (string $name): string => '/uploads/images/community/gallery/' . $name);
 
-        return new GalleryResourcePresenter($resolver, $reader ?? $this->reader());
+        return new GalleryResourcePresenter($resolver);
     }
 
     /**

@@ -8,7 +8,6 @@ use App\Domain\Jukebox\Exception\CategoryNotFoundException;
 use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 
 /**
  * Chaque écriture de morceau tient à jour, dans la même transaction, le nombre de morceaux de sa
@@ -49,11 +48,6 @@ interface SongRepositoryInterface
     public function delete(Song $song): void;
 
     public function findById(SongId $id): ?Song;
-
-    /**
-     * @return list<Song>
-     */
-    public function findByOwner(SongOwnerId $ownerId): array;
 
     /**
      * Ajoute une écoute, en une seule requête atomique.

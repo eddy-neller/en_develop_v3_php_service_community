@@ -14,7 +14,6 @@ use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\CategoryTitle;
 use App\Domain\Jukebox\ValueObject\SongFile;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Tests\Application\Unit\Jukebox\Double\InMemoryCategoryRepository;
@@ -66,12 +65,11 @@ trait JukeboxTestTrait
         );
     }
 
-    private function storeSong(?string $ownerId = JukeboxIds::MODERATOR, string $categoryId = JukeboxIds::HEAVY): Song
+    private function storeSong(string $categoryId = JukeboxIds::HEAVY): Song
     {
         $song = Song::reconstitute(
             id: SongId::fromString(JukeboxIds::SONG),
             categoryId: CategoryId::fromString($categoryId),
-            ownerId: null === $ownerId ? null : SongOwnerId::fromString($ownerId),
             title: SongTitle::fromString('Get Wild'),
             file: SongFile::of('old.mp3', 238837, 1934944),
             listenCount: 7,

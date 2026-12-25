@@ -10,7 +10,6 @@ use App\Application\Gallery\UseCase\Command\ReplaceImageFile\ReplaceImageFileCom
 use App\Application\Gallery\UseCase\Command\ReplaceImageFile\ReplaceImageFileCommandHandler;
 use App\Application\Shared\Port\FileInterface;
 use App\Domain\Gallery\Event\ImageFileReplacedEvent;
-use App\Domain\Gallery\Exception\GalleryImageEditDeniedException;
 use App\Domain\Gallery\Exception\ImageNotFoundException;
 use App\Tests\Application\Unit\Gallery\GalleryIds;
 use App\Tests\Application\Unit\Gallery\GalleryTestTrait;
@@ -30,42 +29,19 @@ final class ReplaceImageFileTest extends TestCase
         $this->file = $file;
     }
 
-    public function testTheOwnerReplacesTheFileAndTheOldOneIsRemovedAfterwards(): void
+    public function testHandleReplacesTheFileAndTheOldOneIsRemovedAfterwards(): void
     {
         $this->storeImage();
         $storage = $this->createMock(GalleryImageStorageInterface::class);
         $storage->method('store')->willReturn('new.png');
         $storage->expects($this->once())->method('remove')->with('old.jpg');
 
-        $item = $this->handler($storage)->handle(new ReplaceImageFileCommand(GalleryIds::IMAGE, GalleryIds::MODERATOR, false, $this->file));
+        $item = $this->handler($storage)->handle(new ReplaceImageFileCommand(GalleryIds::IMAGE, $this->file));
 
         $this->assertSame('new.png', $item->imageName);
         $this->assertSame([640, 480, 1024], [$item->width, $item->height, $item->weight]);
         $this->assertSame(7, $item->viewCount);
         $this->assertSame([ImageFileReplacedEvent::class], $this->eventBus->publishedClasses());
-    }
-
-    public function testTheAdministratorReplacesAnyFile(): void
-    {
-        $this->storeImage(null);
-        $storage = $this->createStub(GalleryImageStorageInterface::class);
-        $storage->method('store')->willReturn('new.png');
-
-        $item = $this->handler($storage)->handle(new ReplaceImageFileCommand(GalleryIds::IMAGE, null, true, $this->file));
-
-        $this->assertSame('new.png', $item->imageName);
-    }
-
-    public function testAnotherModeratorIsDeniedAndTheNewFileIsRemoved(): void
-    {
-        $this->storeImage();
-        $storage = $this->createMock(GalleryImageStorageInterface::class);
-        $storage->method('store')->willReturn('new.png');
-        $storage->expects($this->once())->method('remove')->with('new.png');
-
-        $this->expectException(GalleryImageEditDeniedException::class);
-
-        $this->handler($storage)->handle(new ReplaceImageFileCommand(GalleryIds::IMAGE, GalleryIds::OTHER_MODERATOR, false, $this->file));
     }
 
     public function testAnUnknownImageRemovesTheNewFile(): void
@@ -76,7 +52,7 @@ final class ReplaceImageFileTest extends TestCase
 
         $this->expectException(ImageNotFoundException::class);
 
-        $this->handler($storage)->handle(new ReplaceImageFileCommand(GalleryIds::IMAGE, GalleryIds::MODERATOR, false, $this->file));
+        $this->handler($storage)->handle(new ReplaceImageFileCommand(GalleryIds::IMAGE, $this->file));
     }
 
     private function handler(GalleryImageStorageInterface $storage): ReplaceImageFileCommandHandler

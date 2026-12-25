@@ -17,7 +17,6 @@ use App\Domain\Jukebox\Model\Category;
 use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 
 /**
@@ -40,18 +39,16 @@ final readonly class UpdateSongCommandHandler implements CommandHandlerInterface
     public function handle(UpdateSongCommand $command): SongItem
     {
         $songId = SongId::fromString($command->songId);
-        $editorId = null !== $command->editorId ? SongOwnerId::fromString($command->editorId) : null;
         $title = null !== $command->title ? SongTitle::fromString($command->title) : null;
         $categoryId = null !== $command->categoryId ? CategoryId::fromString($command->categoryId) : null;
 
-        $song = $this->transactional->transactional(function () use ($command, $songId, $editorId, $title, $categoryId): Song {
+        $song = $this->transactional->transactional(function () use ($songId, $title, $categoryId): Song {
             $song = $this->songs->findById($songId);
 
             if (!$song instanceof Song) {
                 throw new SongNotFoundException();
             }
 
-            $song->assertEditableBy($editorId, $command->isAdministrator);
             $now = $this->clock->now();
 
             if ($title instanceof SongTitle) {

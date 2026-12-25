@@ -10,7 +10,6 @@ use App\Domain\Jukebox\Exception\SongNotFoundException;
 use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
@@ -144,21 +143,6 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
         $entity = $this->em->find(SongEntity::class, $id->toString());
 
         return $entity instanceof SongEntity ? $this->mapper->toDomain($entity) : null;
-    }
-
-    public function findByOwner(SongOwnerId $ownerId): array
-    {
-        /** @var list<SongEntity> $entities */
-        $entities = $this->em->createQueryBuilder()
-            ->select('s')
-            ->from(SongEntity::class, 's')
-            ->where('s.ownerId = :owner')
-            ->setParameter('owner', $ownerId->toString())
-            ->orderBy('s.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-
-        return array_map($this->mapper->toDomain(...), $entities);
     }
 
     /**

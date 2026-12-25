@@ -16,13 +16,11 @@ use App\Domain\Gallery\Exception\ImageNotFoundException;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\ImageFile;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use Exception;
 
 /**
  * Même trajet que le dépôt : le nouveau fichier part dans le bucket avant la transaction, et en est
- * retiré si elle échoue — droit refusé compris. L'ancien n'est supprimé qu'une fois le changement
- * validé.
+ * retiré si elle échoue. L'ancien n'est supprimé qu'une fois le changement validé.
  */
 final readonly class ReplaceImageFileCommandHandler implements CommandHandlerInterface
 {
@@ -39,21 +37,19 @@ final readonly class ReplaceImageFileCommandHandler implements CommandHandlerInt
     public function handle(ReplaceImageFileCommand $command): ImageItem
     {
         $imageId = ImageId::fromString($command->imageId);
-        $editorId = null !== $command->editorId ? ImageOwnerId::fromString($command->editorId) : null;
         $dimensions = $this->imageValidator->validate($command->imageFile);
         $weight = $command->imageFile->getSize();
         $imageName = $this->imageStorage->store($command->imageFile);
 
         try {
             $replacement = $this->transactional->transactional(
-                function () use ($command, $imageId, $editorId, $dimensions, $weight, $imageName): array {
+                function () use ($imageId, $dimensions, $weight, $imageName): array {
                     $image = $this->images->findById($imageId);
 
                     if (!$image instanceof Image) {
                         throw new ImageNotFoundException();
                     }
 
-                    $image->assertEditableBy($editorId, $command->isAdministrator);
                     $previousImageName = $image->getFile()->getName();
                     $image->replaceFile(ImageFile::of($imageName, $dimensions['width'], $dimensions['height'], $weight), $this->clock->now());
                     $this->images->save($image);

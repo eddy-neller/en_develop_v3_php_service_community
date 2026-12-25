@@ -10,15 +10,13 @@ use DateTimeImmutable;
 /**
  * Le read model porte le **nom** du fichier dans le bucket, et la Presentation en construit l'URL
  * publique : une URL absolue dépend du déploiement, et mise en cache, elle survivrait à un
- * changement d'hôte public. Même raison pour l'auteur : il est là pour tous, la Presentation ne le
- * montre qu'à l'administrateur, et une même entrée de cache sert tout le monde.
+ * changement d'hôte public.
  */
 final readonly class ImageItem
 {
     public function __construct(
         public string $id,
         public string $categoryId,
-        public ?string $ownerId,
         public string $imageName,
         public int $width,
         public int $height,
@@ -36,7 +34,6 @@ final readonly class ImageItem
         return new self(
             id: $image->getId()->toString(),
             categoryId: $image->getCategoryId()->toString(),
-            ownerId: $image->getOwnerId()?->toString(),
             imageName: $file->getName(),
             width: $file->getWidth(),
             height: $file->getHeight(),

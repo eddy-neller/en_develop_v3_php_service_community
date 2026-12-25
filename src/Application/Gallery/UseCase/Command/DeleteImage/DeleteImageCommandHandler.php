@@ -13,7 +13,6 @@ use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Gallery\Exception\ImageNotFoundException;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 
 final readonly class DeleteImageCommandHandler implements CommandHandlerInterface
 {
@@ -29,16 +28,14 @@ final readonly class DeleteImageCommandHandler implements CommandHandlerInterfac
     public function handle(DeleteImageCommand $command): void
     {
         $imageId = ImageId::fromString($command->imageId);
-        $editorId = null !== $command->editorId ? ImageOwnerId::fromString($command->editorId) : null;
 
-        $imageName = $this->transactional->transactional(function () use ($command, $imageId, $editorId): string {
+        $imageName = $this->transactional->transactional(function () use ($imageId): string {
             $image = $this->images->findById($imageId);
 
             if (!$image instanceof Image) {
                 throw new ImageNotFoundException();
             }
 
-            $image->assertEditableBy($editorId, $command->isAdministrator);
             $image->delete($this->clock->now());
 
             $this->images->delete($image);

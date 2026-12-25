@@ -18,9 +18,7 @@ use App\Domain\Gallery\Model\Category;
 use App\Domain\Gallery\Model\Image;
 use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageFile;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use Exception;
-use LogicException;
 
 /**
  * Dépôt d'une image, fichier et catégorie ensemble : l'ancienne API créait d'abord une image sans
@@ -46,15 +44,13 @@ final readonly class UploadImageCommandHandler implements CommandHandlerInterfac
 
     public function handle(UploadImageCommand $command): ImageItem
     {
-        // La route est réservée aux modérateurs : un token sans `sub` est une erreur de configuration.
-        $ownerId = ImageOwnerId::fromString($command->ownerId ?? throw new LogicException('An image needs an owner.'));
         $categoryId = CategoryId::fromString($command->categoryId);
         $dimensions = $this->imageValidator->validate($command->imageFile);
         $weight = $command->imageFile->getSize();
         $imageName = $this->imageStorage->store($command->imageFile);
 
         try {
-            $image = $this->transactional->transactional(function () use ($ownerId, $categoryId, $dimensions, $weight, $imageName): Image {
+            $image = $this->transactional->transactional(function () use ($categoryId, $dimensions, $weight, $imageName): Image {
                 if (!$this->categories->findById($categoryId) instanceof Category) {
                     throw new CategoryNotFoundException('The category does not exist.');
                 }
@@ -62,7 +58,6 @@ final readonly class UploadImageCommandHandler implements CommandHandlerInterfac
                 $image = Image::upload(
                     id: $this->images->nextIdentity(),
                     categoryId: $categoryId,
-                    ownerId: $ownerId,
                     file: ImageFile::of($imageName, $dimensions['width'], $dimensions['height'], $weight),
                     now: $this->clock->now(),
                 );

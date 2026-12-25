@@ -25,10 +25,10 @@ final class SongPatchProcessorTest extends TestCase
 
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->once())->method('dispatch')
-            ->with(new UpdateSongCommand(self::SONG_ID, self::USER_ID, false, 'Get Wild', self::CATEGORY_ID))
+            ->with(new UpdateSongCommand(self::SONG_ID, 'Get Wild', self::CATEGORY_ID))
             ->willReturn($this->songItem());
 
-        new SongPatchProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID))->process($input, $this->operation(), ['id' => self::SONG_ID]);
+        new SongPatchProcessor($commandBus, $this->presenter())->process($input, $this->operation(), ['id' => self::SONG_ID]);
     }
 
     /**
@@ -41,10 +41,10 @@ final class SongPatchProcessorTest extends TestCase
 
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->once())->method('dispatch')
-            ->with(new UpdateSongCommand(self::SONG_ID, self::USER_ID, true, 'Get Wild'))
+            ->with(new UpdateSongCommand(self::SONG_ID, 'Get Wild'))
             ->willReturn($this->songItem());
 
-        new SongPatchProcessor($commandBus, $this->presenter(), $this->reader(self::USER_ID, true))->process($input, $this->operation(), ['id' => self::SONG_ID]);
+        new SongPatchProcessor($commandBus, $this->presenter())->process($input, $this->operation(), ['id' => self::SONG_ID]);
     }
 
     public function testProcessRefusesAnotherInput(): void
@@ -52,7 +52,7 @@ final class SongPatchProcessorTest extends TestCase
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
 
-        $this->assertInvalidInput(fn () => new SongPatchProcessor($commandBus, $this->presenter(), $this->reader())->process(new stdClass(), $this->operation(), ['id' => self::SONG_ID]));
+        $this->assertInvalidInput(fn () => new SongPatchProcessor($commandBus, $this->presenter())->process(new stdClass(), $this->operation(), ['id' => self::SONG_ID]));
     }
 
     /**
@@ -64,6 +64,6 @@ final class SongPatchProcessorTest extends TestCase
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
 
-        $this->assertInvalidInput(fn () => new SongPatchProcessor($commandBus, $this->presenter(), $this->reader())->process(new SongPatchInput(), $this->operation(), $uriVariables));
+        $this->assertInvalidInput(fn () => new SongPatchProcessor($commandBus, $this->presenter())->process(new SongPatchInput(), $this->operation(), $uriVariables));
     }
 }

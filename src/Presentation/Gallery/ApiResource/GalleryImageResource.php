@@ -36,12 +36,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   sert plus qu'à le remplacer ;
  * - la catégorie est un identifiant (`categoryId`), plus une IRI ; la liste se filtre sur une
  *   catégorie (`category`), et sur toute sa branche avec `includeSubcategories=true` ;
- * - l'auteur est un identifiant de compte (`userAccountId`), montré à l'administrateur seul et
- *   effacé quand le compte est supprimé : l'image reste, et n'est plus qu'à l'administrateur ;
  * - le compteur de vues répond 204 sans corps ; la liste est paginée pour tous.
  *
- * Déposer est réservé aux modérateurs ; retoucher, déplacer et supprimer, à l'administrateur et au
- * modérateur qui a déposé l'image (403 pour les autres).
+ * Toute écriture est réservée à l'administrateur, comme celle des catégories ; seul le compteur
+ * de vues reste ouvert à tous.
  */
 #[ApiResource(
     shortName: 'GalleryImage',
@@ -116,7 +114,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 ),
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             input: ImageUploadInput::class,
             name: self::PREFIX_NAME . 'post',
             processor: ImageUploadProcessor::class,
@@ -146,7 +144,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 ),
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             input: ImageFileInput::class,
             read: false,
             name: self::PREFIX_NAME . 'image',
@@ -159,7 +157,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 summary: 'Moves an image to another category',
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             input: ImagePatchInput::class,
             read: false,
             name: self::PREFIX_NAME . 'patch',
@@ -172,7 +170,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             openapi: new Model\Operation(
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             output: false,
             read: false,
             name: self::PREFIX_NAME . 'delete',
@@ -224,10 +222,6 @@ final class GalleryImageResource
 
     #[Groups(['gallery_image:read'])]
     public int $nbView;
-
-    /** Compte de l'auteur, pour l'administrateur seulement ; absent si le compte a été supprimé. */
-    #[Groups(['gallery_image:read'])]
-    public ?string $userAccountId = null;
 
     #[Groups(['gallery_image:read'])]
     public DateTimeImmutable $createdAt;

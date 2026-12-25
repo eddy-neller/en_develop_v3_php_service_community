@@ -52,7 +52,6 @@ use App\Domain\Gallery\Event\CategoryRevisedEvent;
 use App\Domain\Gallery\Event\ImageDeletedEvent;
 use App\Domain\Gallery\Event\ImageFileReplacedEvent;
 use App\Domain\Gallery\Event\ImageMovedEvent;
-use App\Domain\Gallery\Event\ImageOwnerForgottenEvent;
 use App\Domain\Gallery\Event\ImageUploadedEvent;
 use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Gallery\ValueObject\CategoryId;
@@ -69,7 +68,6 @@ use App\Domain\Jukebox\Event\SongDeletedEvent;
 use App\Domain\Jukebox\Event\SongFileReplacedEvent;
 use App\Domain\Jukebox\Event\SongListenedEvent;
 use App\Domain\Jukebox\Event\SongMovedEvent;
-use App\Domain\Jukebox\Event\SongOwnerForgottenEvent;
 use App\Domain\Jukebox\Event\SongRenamedEvent;
 use App\Domain\Jukebox\Event\SongUploadedEvent;
 use App\Domain\Jukebox\ValueObject\CategoryId as JukeboxCategoryId;
@@ -168,7 +166,6 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'image uploaded' => [new ImageUploadedEvent($image, $now)];
         yield 'image file replaced' => [new ImageFileReplacedEvent($image, $now)];
         yield 'image moved' => [new ImageMovedEvent($image, $category, $other, $now)];
-        yield 'image owner forgotten' => [new ImageOwnerForgottenEvent($image, $now)];
         yield 'image deleted' => [new ImageDeletedEvent($image, $now)];
     }
 
@@ -256,7 +253,6 @@ final class DomainEventCacheTagsTest extends TestCase
         yield 'song renamed' => [new SongRenamedEvent($song, $now)];
         yield 'song file replaced' => [new SongFileReplacedEvent($song, $now)];
         yield 'song moved' => [new SongMovedEvent($song, $category, $other, $now)];
-        yield 'song owner forgotten' => [new SongOwnerForgottenEvent($song, $now)];
         yield 'song deleted' => [new SongDeletedEvent($song, $now)];
     }
 

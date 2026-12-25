@@ -13,7 +13,6 @@ use App\Domain\Gallery\Event\ImageDeletedEvent;
 use App\Domain\Gallery\Event\ImageDomainEventInterface;
 use App\Domain\Gallery\Event\ImageFileReplacedEvent;
 use App\Domain\Gallery\Event\ImageMovedEvent;
-use App\Domain\Gallery\Event\ImageOwnerForgottenEvent;
 use App\Domain\Gallery\Event\ImageUploadedEvent;
 use App\Domain\Gallery\Event\ImageViewedEvent;
 use App\Domain\Gallery\ValueObject\CategoryId;
@@ -103,7 +102,6 @@ final class GalleryDomainEventTest extends TestCase
         yield 'deleted' => [static fn (ImageId $id, DateTimeImmutable $at): ImageDomainEventInterface => new ImageDeletedEvent($id, $at), 'community.gallery.image.deleted'];
         yield 'file replaced' => [static fn (ImageId $id, DateTimeImmutable $at): ImageDomainEventInterface => new ImageFileReplacedEvent($id, $at), 'community.gallery.image.file_replaced'];
         yield 'moved' => [static fn (ImageId $id, DateTimeImmutable $at): ImageDomainEventInterface => new ImageMovedEvent($id, CategoryId::fromString(self::CATEGORY_ID), CategoryId::fromString(self::PARENT_ID), $at), 'community.gallery.image.moved'];
-        yield 'owner forgotten' => [static fn (ImageId $id, DateTimeImmutable $at): ImageDomainEventInterface => new ImageOwnerForgottenEvent($id, $at), 'community.gallery.image.owner_forgotten'];
         yield 'uploaded' => [static fn (ImageId $id, DateTimeImmutable $at): ImageDomainEventInterface => new ImageUploadedEvent($id, $at), 'community.gallery.image.uploaded'];
         yield 'viewed' => [static fn (ImageId $id, DateTimeImmutable $at): ImageDomainEventInterface => new ImageViewedEvent($id, $at), 'community.gallery.image.viewed'];
     }

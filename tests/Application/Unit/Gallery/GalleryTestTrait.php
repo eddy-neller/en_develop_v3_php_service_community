@@ -14,7 +14,6 @@ use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\CategoryTitle;
 use App\Domain\Gallery\ValueObject\ImageFile;
 use App\Domain\Gallery\ValueObject\ImageId;
-use App\Domain\Gallery\ValueObject\ImageOwnerId;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Tests\Application\Unit\Gallery\Double\InMemoryCategoryRepository;
 use App\Tests\Application\Unit\Gallery\Double\InMemoryImageRepository;
@@ -65,12 +64,11 @@ trait GalleryTestTrait
         );
     }
 
-    private function storeImage(?string $ownerId = GalleryIds::MODERATOR, string $categoryId = GalleryIds::OIL): Image
+    private function storeImage(string $categoryId = GalleryIds::OIL): Image
     {
         $image = Image::reconstitute(
             id: ImageId::fromString(GalleryIds::IMAGE),
             categoryId: CategoryId::fromString($categoryId),
-            ownerId: null === $ownerId ? null : ImageOwnerId::fromString($ownerId),
             file: ImageFile::of('old.jpg', 1280, 960, 204800),
             viewCount: 7,
             createdAt: new DateTimeImmutable('2026-01-01 10:00:00'),

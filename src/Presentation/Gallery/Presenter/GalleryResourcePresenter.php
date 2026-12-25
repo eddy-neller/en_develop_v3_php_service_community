@@ -10,18 +10,15 @@ use App\Application\Gallery\ReadModel\CategoryRef;
 use App\Application\Gallery\ReadModel\ImageItem;
 use App\Presentation\Gallery\ApiResource\GalleryCategoryResource;
 use App\Presentation\Gallery\ApiResource\GalleryImageResource;
-use App\Presentation\Gallery\Security\GalleryReader;
 
 /**
  * L'URL publique d'une image se construit ici : elle dépend du déploiement, pas de l'image, et le
- * read model mis en cache n'en porte que le nom. L'auteur, lui, n'est montré qu'à l'administrateur :
- * un champ laissé à `null` n'apparaît pas dans la réponse.
+ * read model mis en cache n'en porte que le nom.
  */
 final readonly class GalleryResourcePresenter
 {
     public function __construct(
         private GalleryImageUrlResolverInterface $imageUrlResolver,
-        private GalleryReader $reader,
     ) {
     }
 
@@ -58,10 +55,6 @@ final readonly class GalleryResourcePresenter
         $resource->nbView = $image->viewCount;
         $resource->createdAt = $image->createdAt;
         $resource->updatedAt = $image->updatedAt;
-
-        if ($this->reader->isAdministrator()) {
-            $resource->userAccountId = $image->ownerId;
-        }
 
         return $resource;
     }

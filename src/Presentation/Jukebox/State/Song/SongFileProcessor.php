@@ -11,7 +11,6 @@ use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Presentation\Jukebox\ApiResource\JukeboxSongResource;
 use App\Presentation\Jukebox\Dto\Song\SongFileInput;
 use App\Presentation\Jukebox\Presenter\JukeboxResourcePresenter;
-use App\Presentation\Jukebox\Security\JukeboxReader;
 use App\Presentation\Shared\Adapter\SymfonyFileAdapter;
 use App\Presentation\Shared\State\PresentationErrorCode;
 use LogicException;
@@ -22,7 +21,6 @@ final readonly class SongFileProcessor implements ProcessorInterface
     public function __construct(
         private CommandBusInterface $commandBus,
         private JukeboxResourcePresenter $presenter,
-        private JukeboxReader $reader,
     ) {
     }
 
@@ -40,8 +38,6 @@ final readonly class SongFileProcessor implements ProcessorInterface
 
         return $this->presenter->toSongResource($this->commandBus->dispatch(new ReplaceSongFileCommand(
             songId: $songId,
-            editorId: $this->reader->userAccountId(),
-            isAdministrator: $this->reader->isAdministrator(),
             songFile: new SymfonyFileAdapter($data->songFile),
         )));
     }

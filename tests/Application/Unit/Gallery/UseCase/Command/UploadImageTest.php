@@ -14,7 +14,6 @@ use App\Domain\Gallery\Exception\CategoryNotFoundException;
 use App\Domain\Gallery\Exception\InvalidGalleryImageException;
 use App\Tests\Application\Unit\Gallery\GalleryIds;
 use App\Tests\Application\Unit\Gallery\GalleryTestTrait;
-use LogicException;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
@@ -41,11 +40,10 @@ final class UploadImageTest extends TestCase
         $storage->expects($this->once())->method('store')->with($this->file)->willReturn('new.jpg');
         $storage->expects($this->never())->method('remove');
 
-        $item = $this->handler($storage)->handle(new UploadImageCommand(GalleryIds::MODERATOR, GalleryIds::OIL, $this->file));
+        $item = $this->handler($storage)->handle(new UploadImageCommand(GalleryIds::OIL, $this->file));
 
         $this->assertSame($this->images->nextId, $item->id);
         $this->assertSame(GalleryIds::OIL, $item->categoryId);
-        $this->assertSame(GalleryIds::MODERATOR, $item->ownerId);
         $this->assertSame('new.jpg', $item->imageName);
         $this->assertSame([2560, 1920, 4194304, 0], [$item->width, $item->height, $item->weight, $item->viewCount]);
         $this->assertArrayHasKey($item->id, $this->images->images);
@@ -61,7 +59,7 @@ final class UploadImageTest extends TestCase
         $this->expectException(CategoryNotFoundException::class);
         $this->expectExceptionMessage('The category does not exist.');
 
-        $this->handler($storage)->handle(new UploadImageCommand(GalleryIds::MODERATOR, GalleryIds::UNKNOWN, $this->file));
+        $this->handler($storage)->handle(new UploadImageCommand(GalleryIds::UNKNOWN, $this->file));
     }
 
     public function testHandleRejectsAnInvalidFileBeforeStoringIt(): void
@@ -73,18 +71,7 @@ final class UploadImageTest extends TestCase
 
         $this->expectException(InvalidGalleryImageException::class);
 
-        $this->handler($storage)->handle(new UploadImageCommand(GalleryIds::MODERATOR, GalleryIds::OIL, $this->file));
-    }
-
-    public function testHandleNeedsAnOwner(): void
-    {
-        $storage = $this->createMock(GalleryImageStorageInterface::class);
-        $storage->expects($this->never())->method('store');
-
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('An image needs an owner.');
-
-        $this->handler($storage)->handle(new UploadImageCommand(null, GalleryIds::OIL, $this->file));
+        $this->handler($storage)->handle(new UploadImageCommand(GalleryIds::OIL, $this->file));
     }
 
     private function handler(GalleryImageStorageInterface $storage): UploadImageCommandHandler

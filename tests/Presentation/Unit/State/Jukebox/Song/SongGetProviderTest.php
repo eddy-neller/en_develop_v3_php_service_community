@@ -16,22 +16,19 @@ final class SongGetProviderTest extends TestCase
 {
     use JukeboxStateTestTrait;
 
-    public function testProvideDescribesTheSongAndShowsTheAuthorToTheAdministratorOnly(): void
+    public function testProvideDescribesTheSong(): void
     {
         $queryBus = $this->createMock(QueryBusInterface::class);
-        $queryBus->expects($this->exactly(2))->method('dispatch')
+        $queryBus->expects($this->once())->method('dispatch')
             ->with(new DisplaySongQuery(self::SONG_ID))
             ->willReturn($this->songItem());
 
-        $visitor = new SongGetProvider($queryBus, $this->presenter())->provide($this->operation(), ['id' => self::SONG_ID]);
-        $admin = new SongGetProvider($queryBus, $this->presenter($this->reader(self::USER_ID, true)))->provide($this->operation(), ['id' => self::SONG_ID]);
+        $resource = new SongGetProvider($queryBus, $this->presenter())->provide($this->operation(), ['id' => self::SONG_ID]);
 
-        $this->assertSame('/uploads/audio/community/jukebox/abc.mp3', $visitor->songUrl);
-        $this->assertSame('TM Network - Get Wild', $visitor->title);
+        $this->assertSame('/uploads/audio/community/jukebox/abc.mp3', $resource->songUrl);
+        $this->assertSame('TM Network - Get Wild', $resource->title);
         // 238,837 s : les secondes sont tronquées, comme dans l'ancienne API.
-        $this->assertSame(['03:58', 238837, 3821446, 7], [$visitor->duration, $visitor->msDuration, $visitor->weight, $visitor->nbListen]);
-        $this->assertNull($visitor->userAccountId);
-        $this->assertSame(self::USER_ID, $admin->userAccountId);
+        $this->assertSame(['03:58', 238837, 3821446, 7], [$resource->duration, $resource->msDuration, $resource->weight, $resource->nbListen]);
     }
 
     /**
@@ -40,7 +37,7 @@ final class SongGetProviderTest extends TestCase
     public function testProvideFormatsADurationOfAnHourOrMore(): void
     {
         $song = $this->songItem();
-        $long = new SongItem($song->id, $song->categoryId, $song->ownerId, $song->title, $song->fileName, 3605999, $song->weight, $song->listenCount, $song->createdAt, $song->updatedAt);
+        $long = new SongItem($song->id, $song->categoryId, $song->title, $song->fileName, 3605999, $song->weight, $song->listenCount, $song->createdAt, $song->updatedAt);
         $queryBus = $this->createStub(QueryBusInterface::class);
         $queryBus->method('dispatch')->willReturn($long);
 

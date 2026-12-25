@@ -98,7 +98,6 @@ ForgetMailboxMember                 transactional : boîte du compte, auteur eff
 
 `identity.user.deleted` a **un handler par module qui garde un `userAccountId`** :
 `DeleteMemberOnUserDeletedHandler`, `ForgetPartnerOwnerOnUserDeletedHandler`,
-`ForgetGalleryImageOwnerOnUserDeletedHandler`, `ForgetJukeboxSongOwnerOnUserDeletedHandler`,
 `ForgetNewsArticleAuthorOnUserDeletedHandler`, `ForgetNewsCommentAuthorOnUserDeletedHandler`,
 `ForgetForumAuthorOnUserDeletedHandler` (sujets, messages et nombre de messages du membre, en une
 seule commande : ils vivent dans les mêmes tables du forum),
@@ -108,7 +107,7 @@ un contact n'a pas de sens sans ses deux membres, quand un message reste lisible
 destinataires, sans auteur, et un message que plus personne ne peut lire est supprimé).
 L'inbox retient le couple (événement, handler) : si l'un échoue, Messenger rejoue le message, et ceux
 qui avaient réussi s'abstiennent. Un module qui garde un `userAccountId` ajoute le sien, sans toucher
-aux autres.
+aux autres. La galerie et le jukebox n'en ont pas : ni une image ni un morceau ne garde son auteur.
 
 Le handler **traduit, il ne décide pas** : pas de lecture, pas de transaction. Le cas d'usage ouvre
 la sienne ; l'inbox est marquée **après**, hors d'elle. Une panne entre les deux fait rejouer la

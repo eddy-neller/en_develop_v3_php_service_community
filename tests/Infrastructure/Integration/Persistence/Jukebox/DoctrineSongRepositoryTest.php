@@ -10,7 +10,6 @@ use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongFile;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,7 +38,6 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
 
         $this->assertInstanceOf(Song::class, $song);
         $this->assertSame(self::HEAVY, $song->getCategoryId()->toString());
-        $this->assertSame(self::OWNER, $song->getOwnerId()?->toString());
         $this->assertSame('Get Wild', $song->getTitle()->toString());
         $this->assertTrue($song->getFile()->equals(SongFile::of('abc.mp3', 245000, 4738643)));
         $this->assertSame(0, $song->getListenCount());
@@ -223,14 +221,6 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
         $this->assertSame(1, $this->songs->list(null, false, null, [], 1, 0)['totalPages']);
     }
 
-    public function testFindByOwner(): void
-    {
-        $this->songs->add($this->song(self::HEAVY, id: self::SONG_ID));
-
-        $this->assertCount(1, $this->songs->findByOwner(SongOwnerId::fromString(self::OWNER)));
-        $this->assertSame([], $this->songs->findByOwner(SongOwnerId::fromString(self::UNKNOWN)));
-    }
-
     /**
      * Les écoutes s'ajoutent en base ; une sauvegarde d'un morceau lu avant ne les efface pas.
      */
@@ -243,14 +233,14 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
         $this->assertTrue($this->songs->incrementListenCount(SongId::fromString(self::SONG_ID)));
         $this->assertTrue($this->songs->incrementListenCount(SongId::fromString(self::SONG_ID)));
         $this->assertFalse($this->songs->incrementListenCount(SongId::fromString(self::UNKNOWN)));
-        $song->forgetOwner(new DateTimeImmutable());
+        $song->replaceFile(SongFile::of('def.mp3', 180000, 1934944), new DateTimeImmutable());
         $this->songs->save($song);
         $this->em->clear();
 
         $saved = $this->songs->findById(SongId::fromString(self::SONG_ID));
         $this->assertInstanceOf(Song::class, $saved);
         $this->assertSame(2, $saved->getListenCount());
-        $this->assertNull($saved->getOwnerId());
+        $this->assertSame('def.mp3', $saved->getFile()->getName());
     }
 
     /**

@@ -8,11 +8,9 @@ use App\Domain\Jukebox\Model\Song;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongFile;
 use App\Domain\Jukebox\ValueObject\SongId;
-use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Domain\Jukebox\ValueObject\SongTitle;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use Ramsey\Uuid\UuidInterface;
 
 final readonly class SongMapper
 {
@@ -23,12 +21,9 @@ final readonly class SongMapper
 
     public function toDomain(SongEntity $entity): Song
     {
-        $ownerId = $entity->getOwnerId();
-
         return Song::reconstitute(
             id: SongId::fromString($entity->getId()->toString()),
             categoryId: CategoryId::fromString($entity->getCategory()->getId()->toString()),
-            ownerId: $ownerId instanceof UuidInterface ? SongOwnerId::fromString($ownerId->toString()) : null,
             title: SongTitle::fromString($entity->getTitle()),
             file: SongFile::of($entity->getFileName(), $entity->getMsDuration(), $entity->getWeight()),
             listenCount: $entity->getListenCount(),
@@ -56,8 +51,6 @@ final readonly class SongMapper
             $entity->setCategory($this->em->getReference(CategoryEntity::class, Uuid::fromString($categoryId)));
         }
 
-        $ownerId = $song->getOwnerId();
-        $entity->setOwnerId($ownerId instanceof SongOwnerId ? Uuid::fromString($ownerId->toString()) : null);
         $entity->setTitle($song->getTitle()->toString());
 
         $file = $song->getFile();

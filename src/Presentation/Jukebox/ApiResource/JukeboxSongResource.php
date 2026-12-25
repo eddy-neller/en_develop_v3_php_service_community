@@ -41,12 +41,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - la catégorie est un identifiant (`categoryId`), plus une IRI ; la liste se filtre sur une
  *   catégorie (`category`), et sur toute sa branche avec `includeSubcategories=true` ; `q` cherche
  *   dans le titre, sans casse ni accents obligatoires ;
- * - l'auteur est un identifiant de compte (`userAccountId`), montré à l'administrateur seul et
- *   effacé quand le compte est supprimé : le morceau reste, et n'est plus qu'à l'administrateur ;
  * - le compteur d'écoutes répond 204 sans corps ; la liste est paginée pour tous.
  *
- * Déposer est réservé aux modérateurs ; renommer, déplacer, remplacer le fichier et supprimer, à
- * l'administrateur et au modérateur qui a déposé le morceau (403 pour les autres).
+ * Toute écriture est réservée à l'administrateur, comme celle des catégories ; seul le compteur
+ * d'écoutes reste ouvert à tous.
  */
 #[ApiResource(
     shortName: 'JukeboxSong',
@@ -132,7 +130,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 ),
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             input: SongUploadInput::class,
             name: self::PREFIX_NAME . 'post',
             processor: SongUploadProcessor::class,
@@ -163,7 +161,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 ),
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             input: SongFileInput::class,
             read: false,
             name: self::PREFIX_NAME . 'audio',
@@ -177,7 +175,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 description: 'An absent or null field is left unchanged.',
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             input: SongPatchInput::class,
             read: false,
             name: self::PREFIX_NAME . 'patch',
@@ -190,7 +188,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             openapi: new Model\Operation(
                 security: [['JWT' => []]]
             ),
-            security: "is_granted('ROLE_MODERATEUR')",
+            security: "is_granted('ROLE_ADMIN')",
             output: false,
             read: false,
             name: self::PREFIX_NAME . 'delete',
@@ -246,10 +244,6 @@ final class JukeboxSongResource
 
     #[Groups(['jukebox_song:read'])]
     public int $nbListen;
-
-    /** Compte de l'auteur, pour l'administrateur seulement ; absent si le compte a été supprimé. */
-    #[Groups(['jukebox_song:read'])]
-    public ?string $userAccountId = null;
 
     #[Groups(['jukebox_song:read'])]
     public DateTimeImmutable $createdAt;

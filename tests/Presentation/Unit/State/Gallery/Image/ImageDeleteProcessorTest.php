@@ -15,12 +15,12 @@ final class ImageDeleteProcessorTest extends TestCase
 {
     use GalleryStateTestTrait;
 
-    public function testProcessPassesTheEditor(): void
+    public function testProcessDeletesTheImage(): void
     {
         $commandBus = $this->createMock(CommandBusInterface::class);
-        $commandBus->expects($this->once())->method('dispatch')->with(new DeleteImageCommand(self::IMAGE_ID, self::USER_ID, false));
+        $commandBus->expects($this->once())->method('dispatch')->with(new DeleteImageCommand(self::IMAGE_ID));
 
-        new ImageDeleteProcessor($commandBus, $this->reader(self::USER_ID))->process(null, $this->operation(), ['id' => self::IMAGE_ID]);
+        new ImageDeleteProcessor($commandBus)->process(null, $this->operation(), ['id' => self::IMAGE_ID]);
     }
 
     /**
@@ -32,6 +32,6 @@ final class ImageDeleteProcessorTest extends TestCase
         $commandBus = $this->createMock(CommandBusInterface::class);
         $commandBus->expects($this->never())->method('dispatch');
 
-        $this->assertInvalidInput(fn () => new ImageDeleteProcessor($commandBus, $this->reader())->process(null, $this->operation(), $uriVariables));
+        $this->assertInvalidInput(fn () => new ImageDeleteProcessor($commandBus)->process(null, $this->operation(), $uriVariables));
     }
 }

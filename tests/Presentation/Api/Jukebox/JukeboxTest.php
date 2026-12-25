@@ -6,8 +6,6 @@ namespace App\Tests\Presentation\Api\Jukebox;
 
 use App\Application\Jukebox\Port\CategoryRepositoryInterface;
 use App\Application\Jukebox\Port\SongRepositoryInterface;
-use App\Application\Jukebox\UseCase\Command\ForgetJukeboxSongOwner\ForgetJukeboxSongOwnerCommand;
-use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Tests\Infrastructure\Double\Storage\InMemorySongAudioStorage;
 use App\Tests\Presentation\Api\BaseTest;
@@ -22,9 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Contrat de `/api/jukebox` de l'API en_develop_v2, aux écarts près que décrivent
  * `JukeboxCategoryResource` et `JukeboxSongResource`.
  *
- * `user_moder` a déposé les morceaux du jeu de données (`JukeboxTestDataSeeder`), `user_moder_1`
- * est un autre modérateur. Le stockage est en mémoire, mais le MP3 est lu par le vrai getID3 : les
- * fichiers envoyés sont de vrais MP3, fabriqués par `mp3()`.
+ * Lire est public ; toute écriture est réservée à l'administrateur (`user_admin`). Le stockage est
+ * en mémoire, mais le MP3 est lu par le vrai getID3 : les fichiers envoyés sont de vrais MP3,
+ * fabriqués par `mp3()`.
  */
 final class JukeboxTest extends BaseTest
 {
@@ -33,8 +31,6 @@ final class JukeboxTest extends BaseTest
     private const string SONGS = self::URL_API . 'community/jukebox/songs';
 
     private const string UNKNOWN = '1a2b3c4d-0099-4a00-8000-000000000099';
-
-    private const string AUTHOR = 'user_moder';
 
     private const string MERGE_PATCH = 'application/merge-patch+json';
 
@@ -59,7 +55,7 @@ final class JukeboxTest extends BaseTest
             throw new RuntimeException('Jukebox test data services not found.');
         }
 
-        new JukeboxTestDataSeeder($categories, $songs, $transactional)->seed($this->userIdOf(self::AUTHOR));
+        new JukeboxTestDataSeeder($categories, $songs, $transactional)->seed();
         $this->getManager()->clear();
     }
 
@@ -256,16 +252,13 @@ final class JukeboxTest extends BaseTest
         self::assertArrayNotHasKey('updatedAt', $list[0]);
     }
 
-    public function testASongShowsItsAuthorToTheAdministratorOnly(): void
+    public function testAVisitorReadsASong(): void
     {
-        $visitor = $this->ok(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG));
-        $admin = $this->ok(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), [], 'user_admin');
+        $song = $this->ok(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG));
 
-        self::assertSame('Painkiller', $visitor['title']);
-        self::assertSame('/uploads/audio/community/jukebox/' . JukeboxTestDataSeeder::HEAVY_SONG_FILE, $visitor['songUrl']);
-        self::assertSame(['03:58', 238837, 3821446, 0], [$visitor['duration'], $visitor['msDuration'], $visitor['weight'], $visitor['nbListen']]);
-        self::assertArrayNotHasKey('userAccountId', $visitor);
-        self::assertSame($this->userIdOf(self::AUTHOR), $admin['userAccountId']);
+        self::assertSame('Painkiller', $song['title']);
+        self::assertSame('/uploads/audio/community/jukebox/' . JukeboxTestDataSeeder::HEAVY_SONG_FILE, $song['songUrl']);
+        self::assertSame(['03:58', 238837, 3821446, 0], [$song['duration'], $song['msDuration'], $song['weight'], $song['nbListen']]);
     }
 
     public function testAnUnknownSongIsNotFound(): void
@@ -276,9 +269,9 @@ final class JukeboxTest extends BaseTest
 
     // ---- Morceaux : écriture ----
 
-    public function testAModeratorUploadsASongAndTheCategoryCountsIt(): void
+    public function testTheAdministratorUploadsASongAndTheCategoryCountsIt(): void
     {
-        $uploaded = $this->ok(Request::METHOD_POST, self::SONGS, $this->upload(['categoryId' => JukeboxTestDataSeeder::JAZZ]), 'user_moder_1', Response::HTTP_CREATED);
+        $uploaded = $this->ok(Request::METHOD_POST, self::SONGS, $this->upload(['categoryId' => JukeboxTestDataSeeder::JAZZ]), 'user_admin', Response::HTTP_CREATED);
 
         self::assertSame(JukeboxTestDataSeeder::JAZZ, $uploaded['categoryId']);
         self::assertSame(0, $uploaded['nbListen']);
@@ -307,7 +300,7 @@ final class JukeboxTest extends BaseTest
     #[DataProvider('provideTitleSources')]
     public function testTheTitleComesFromTheFormThenTheTagsThenTheFileName(array $parameters, array $tags, string $title): void
     {
-        $uploaded = $this->ok(Request::METHOD_POST, self::SONGS, $this->upload(['categoryId' => JukeboxTestDataSeeder::JAZZ] + $parameters, $this->mp3($tags)), self::AUTHOR, Response::HTTP_CREATED);
+        $uploaded = $this->ok(Request::METHOD_POST, self::SONGS, $this->upload(['categoryId' => JukeboxTestDataSeeder::JAZZ] + $parameters, $this->mp3($tags)), 'user_admin', Response::HTTP_CREATED);
 
         self::assertSame($title, $uploaded['title']);
     }
@@ -316,10 +309,11 @@ final class JukeboxTest extends BaseTest
     {
         yield 'Without token' => [null, ['categoryId' => JukeboxTestDataSeeder::JAZZ], null, Response::HTTP_UNAUTHORIZED, null];
         yield 'As member' => ['user_member', ['categoryId' => JukeboxTestDataSeeder::JAZZ], null, Response::HTTP_FORBIDDEN, null];
-        yield 'Not an MP3' => ['user_moder', ['categoryId' => JukeboxTestDataSeeder::JAZZ], 'not an mp3', Response::HTTP_UNPROCESSABLE_ENTITY, 'Please upload a valid audio file (MP3).'];
-        yield 'Title too short' => ['user_moder', ['categoryId' => JukeboxTestDataSeeder::JAZZ, 'title' => 'A'], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'The song title must be at least 2 characters long.'];
-        yield 'Without category' => ['user_moder', [], null, Response::HTTP_UNPROCESSABLE_ENTITY, null];
-        yield 'Unknown category' => ['user_moder', ['categoryId' => self::UNKNOWN], null, Response::HTTP_NOT_FOUND, null];
+        yield 'As moderator' => ['user_moder', ['categoryId' => JukeboxTestDataSeeder::JAZZ], null, Response::HTTP_FORBIDDEN, null];
+        yield 'Not an MP3' => ['user_admin', ['categoryId' => JukeboxTestDataSeeder::JAZZ], 'not an mp3', Response::HTTP_UNPROCESSABLE_ENTITY, 'Please upload a valid audio file (MP3).'];
+        yield 'Title too short' => ['user_admin', ['categoryId' => JukeboxTestDataSeeder::JAZZ, 'title' => 'A'], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'The song title must be at least 2 characters long.'];
+        yield 'Without category' => ['user_admin', [], null, Response::HTTP_UNPROCESSABLE_ENTITY, null];
+        yield 'Unknown category' => ['user_admin', ['categoryId' => self::UNKNOWN], null, Response::HTTP_NOT_FOUND, null];
     }
 
     /**
@@ -332,9 +326,9 @@ final class JukeboxTest extends BaseTest
         self::assertSame(0, InMemorySongAudioStorage::count(), 'a refused upload leaves nothing in the bucket');
     }
 
-    public function testTheAuthorReplacesTheFileKeepsTheTitleAndTheOldFileIsRemoved(): void
+    public function testTheAdministratorReplacesTheFileKeepsTheTitleAndTheOldFileIsRemoved(): void
     {
-        $first = $this->ok(Request::METHOD_POST, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . '/audio', $this->upload([], $this->mp3(['TIT2' => 'Get Wild'])), self::AUTHOR);
+        $first = $this->ok(Request::METHOD_POST, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . '/audio', $this->upload([], $this->mp3(['TIT2' => 'Get Wild'])), 'user_admin');
         $second = $this->ok(Request::METHOD_POST, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . '/audio', $this->upload(), 'user_admin');
 
         self::assertSame('Painkiller', $first['title'], 'the tags of a replacement file do not rename the song');
@@ -344,15 +338,15 @@ final class JukeboxTest extends BaseTest
         self::assertTrue(InMemorySongAudioStorage::has(basename($second['songUrl'])));
     }
 
-    public static function provideEditsByAnotherModerator(): Generator
+    public static function provideAdministratorEdits(): Generator
     {
         yield 'Replace the file' => [Request::METHOD_POST, '/audio'];
         yield 'Rename' => [Request::METHOD_PATCH, ''];
         yield 'Delete' => [Request::METHOD_DELETE, ''];
     }
 
-    #[DataProvider('provideEditsByAnotherModerator')]
-    public function testAnotherModeratorCannotEditTheSong(string $method, string $suffix): void
+    #[DataProvider('provideAdministratorEdits')]
+    public function testAModeratorCannotEditTheSong(string $method, string $suffix): void
     {
         $options = match ($method) {
             Request::METHOD_POST => $this->upload(),
@@ -360,7 +354,7 @@ final class JukeboxTest extends BaseTest
             default => [],
         };
 
-        $this->fails($method, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . $suffix, Response::HTTP_FORBIDDEN, $options, 'user_moder_1', 'Only the administrator or the moderator who uploaded this song can change it.');
+        $this->fails($method, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . $suffix, Response::HTTP_FORBIDDEN, $options, 'user_moder');
         self::assertSame(0, InMemorySongAudioStorage::count(), 'a refused replacement leaves nothing in the bucket');
     }
 
@@ -394,14 +388,14 @@ final class JukeboxTest extends BaseTest
         $this->fails(Request::METHOD_PATCH, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), $code, [
             'headers' => ['Content-Type' => self::MERGE_PATCH],
             'json' => $payload,
-        ], self::AUTHOR);
+        ], 'user_admin');
     }
 
-    public function testTheAuthorDeletesTheSongAndItsFile(): void
+    public function testTheAdministratorDeletesTheSongAndItsFile(): void
     {
-        $replaced = $this->ok(Request::METHOD_POST, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . '/audio', $this->upload(), self::AUTHOR);
+        $replaced = $this->ok(Request::METHOD_POST, $this->song(JukeboxTestDataSeeder::HEAVY_SONG) . '/audio', $this->upload(), 'user_admin');
 
-        $this->ok(Request::METHOD_DELETE, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), [], self::AUTHOR, Response::HTTP_NO_CONTENT);
+        $this->ok(Request::METHOD_DELETE, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), [], 'user_admin', Response::HTTP_NO_CONTENT);
 
         self::assertFalse(InMemorySongAudioStorage::has(basename($replaced['songUrl'])));
         $this->fails(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), Response::HTTP_NOT_FOUND);
@@ -414,23 +408,6 @@ final class JukeboxTest extends BaseTest
         $this->fails(Request::METHOD_PATCH, $this->song(self::UNKNOWN) . '/increment', Response::HTTP_NOT_FOUND, ['headers' => ['Content-Type' => self::MERGE_PATCH]]);
 
         self::assertSame(1, $this->ok(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG))['nbListen']);
-    }
-
-    /**
-     * Ce que fait le handler de `identity.user.deleted` : le morceau reste, sans auteur, et son
-     * ancien auteur ne peut plus le retoucher.
-     */
-    public function testASongWhoseAuthorWasDeletedOnlyBelongsToTheAdministrator(): void
-    {
-        $commandBus = self::getContainer()->get(CommandBusInterface::class);
-        self::assertInstanceOf(CommandBusInterface::class, $commandBus);
-        $commandBus->dispatch(new ForgetJukeboxSongOwnerCommand($this->userIdOf(self::AUTHOR)));
-
-        $admin = $this->ok(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), [], 'user_admin');
-        self::assertArrayNotHasKey('userAccountId', $admin);
-
-        $this->fails(Request::METHOD_DELETE, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), Response::HTTP_FORBIDDEN, [], self::AUTHOR);
-        $this->ok(Request::METHOD_DELETE, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), [], 'user_admin', Response::HTTP_NO_CONTENT);
     }
 
     // ---- Outils ----
@@ -484,7 +461,7 @@ final class JukeboxTest extends BaseTest
         return $this->ok(Request::METHOD_PATCH, $this->song(JukeboxTestDataSeeder::HEAVY_SONG), [
             'headers' => ['Content-Type' => self::MERGE_PATCH],
             'json' => $payload,
-        ], self::AUTHOR);
+        ], 'user_admin');
     }
 
     /**
