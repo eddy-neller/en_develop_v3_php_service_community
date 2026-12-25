@@ -14,6 +14,7 @@ use App\Domain\Survey\ValueObject\AnswerId;
 use App\Domain\Survey\ValueObject\QuestionId;
 use App\Domain\Survey\ValueObject\QuestionTitle;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
@@ -181,8 +182,7 @@ final readonly class DoctrineQuestionRepository implements QuestionRepositoryInt
         }
 
         if (null !== $search) {
-            $qb->andWhere('SEARCHABLE(q.title) LIKE SEARCHABLE(:search)')
-                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            SearchFilter::apply($qb, $search, SearchFilter::text('q.title'));
         }
 
         return $qb;

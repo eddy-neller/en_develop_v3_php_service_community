@@ -9,6 +9,7 @@ use App\Domain\Guestbook\Exception\SignatureNotFoundException;
 use App\Domain\Guestbook\Model\Signature;
 use App\Domain\Guestbook\ValueObject\SignatureId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 
@@ -36,8 +37,7 @@ final readonly class DoctrineSignatureRepository implements SignatureRepositoryI
             ->from(SignatureEntity::class, 's');
 
         if (null !== $search) {
-            $qb->andWhere('SEARCHABLE(s.author) LIKE SEARCHABLE(:search) OR SEARCHABLE(s.message) LIKE SEARCHABLE(:search)')
-                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            SearchFilter::apply($qb, $search, SearchFilter::text('s.author'), SearchFilter::text('s.message'));
         }
 
         foreach ($orderBy as $field => $direction) {

@@ -12,6 +12,7 @@ use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\SongId;
 use App\Domain\Jukebox\ValueObject\SongOwnerId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -64,8 +65,7 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
         }
 
         if (null !== $search) {
-            $qb->andWhere('SEARCHABLE(s.title) LIKE SEARCHABLE(:search)')
-                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            SearchFilter::apply($qb, $search, SearchFilter::text('s.title'));
         }
 
         $totalItems = (int) (clone $qb)->select('COUNT(s.id)')->getQuery()->getSingleScalarResult();

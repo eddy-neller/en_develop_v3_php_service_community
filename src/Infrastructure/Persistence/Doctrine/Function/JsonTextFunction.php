@@ -11,21 +11,21 @@ use Doctrine\ORM\Query\SqlWalker;
 use Doctrine\ORM\Query\TokenType;
 
 /**
- * `TRANSLATION(champ, 'fr')` : la valeur d'un texte traduit dans une langue, `NULL` s'il n'y est pas
- * traduit. Le champ est un JSONB par langue (`{"en": "…", "fr": "…"}`).
+ * `JSON_TEXT(champ, 'fr')` : le texte rangé sous cette clé d'un champ JSONB, `NULL` si elle n'y est
+ * pas. Pour un texte traduit (`{"en": "…", "fr": "…"}`), la clé est la langue.
  */
-final class TranslationFunction extends FunctionNode
+final class JsonTextFunction extends FunctionNode
 {
-    private Node $text;
+    private Node $field;
 
-    private Node $locale;
+    private Node $key;
 
     public function getSql(SqlWalker $sqlWalker): string
     {
         return sprintf(
             '(%s ->> %s)',
-            $sqlWalker->walkStringPrimary($this->text),
-            $sqlWalker->walkStringPrimary($this->locale),
+            $sqlWalker->walkStringPrimary($this->field),
+            $sqlWalker->walkStringPrimary($this->key),
         );
     }
 
@@ -34,11 +34,11 @@ final class TranslationFunction extends FunctionNode
         $parser->match(TokenType::T_IDENTIFIER);
         $parser->match(TokenType::T_OPEN_PARENTHESIS);
 
-        $this->text = $parser->StringPrimary();
+        $this->field = $parser->StringPrimary();
 
         $parser->match(TokenType::T_COMMA);
 
-        $this->locale = $parser->StringPrimary();
+        $this->key = $parser->StringPrimary();
 
         $parser->match(TokenType::T_CLOSE_PARENTHESIS);
     }

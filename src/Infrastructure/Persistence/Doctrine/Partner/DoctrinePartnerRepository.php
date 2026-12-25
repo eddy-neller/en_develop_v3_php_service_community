@@ -13,6 +13,7 @@ use App\Domain\Partner\ValueObject\PartnerOwnerId;
 use App\Domain\Partner\ValueObject\PartnerTitle;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -63,8 +64,7 @@ final readonly class DoctrinePartnerRepository implements PartnerRepositoryInter
         }
 
         if (null !== $search) {
-            $qb->andWhere('SEARCHABLE(p.title) LIKE SEARCHABLE(:search)')
-                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            SearchFilter::apply($qb, $search, SearchFilter::text('p.title'));
         }
 
         foreach ($orderBy as $field => $direction) {

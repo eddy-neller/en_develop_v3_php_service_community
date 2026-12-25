@@ -13,6 +13,7 @@ use App\Domain\Forum\ValueObject\AuthorId;
 use App\Domain\Forum\ValueObject\CategoryId;
 use App\Domain\Forum\ValueObject\TopicId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -207,8 +208,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
         }
 
         if (null !== $search) {
-            $qb->andWhere('SEARCHABLE(t.title) LIKE SEARCHABLE(:search)')
-                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            SearchFilter::apply($qb, $search, SearchFilter::text('t.title'));
         }
 
         $totalItems = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();

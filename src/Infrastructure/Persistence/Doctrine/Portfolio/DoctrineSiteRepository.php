@@ -12,6 +12,7 @@ use App\Domain\Portfolio\ValueObject\SiteId;
 use App\Domain\Portfolio\ValueObject\SiteTitle;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
@@ -50,8 +51,7 @@ final readonly class DoctrineSiteRepository implements SiteRepositoryInterface
         }
 
         if (null !== $search) {
-            $qb->andWhere('SEARCHABLE(s.title) LIKE SEARCHABLE(:search)')
-                ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');
+            SearchFilter::apply($qb, $search, SearchFilter::text('s.title'));
         }
 
         foreach ($orderBy as $field => $direction) {
