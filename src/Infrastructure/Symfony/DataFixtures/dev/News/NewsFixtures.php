@@ -41,6 +41,34 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
 
     private const int COMMENT_COUNT = 150;
 
+    /**
+     * Titres à trous : Faker en tire un par article et remplit `{city}`, `{company}`, `{name}` et
+     * `{count}`, avec les mêmes valeurs dans les deux langues. Un modèle ne sert qu'une fois : il en
+     * faut au moins `ARTICLE_COUNT`.
+     */
+    private const array TITLES = [
+        ['en' => 'Next community meetup in {city}', 'fr' => 'Prochaine rencontre de la communauté à {city}'],
+        ['en' => 'Looking back at our weekend in {city}', 'fr' => 'Retour sur notre week-end à {city}'],
+        ['en' => '{count} new photos from {city} in the gallery', 'fr' => '{count} nouvelles photos de notre passage à {city} dans la galerie'],
+        ['en' => '{company} becomes a partner of the site', 'fr' => '{company} devient partenaire du site'],
+        ['en' => 'Behind the scenes at {company}', 'fr' => 'Dans les coulisses de l’entreprise {company}'],
+        ['en' => '{company} is hiring in {city}', 'fr' => '{company} recrute à {city}'],
+        ['en' => 'Interview with {name}, member of the month', 'fr' => 'Entretien avec {name}, membre du mois'],
+        ['en' => '{name} joins the moderation team', 'fr' => '{name} rejoint l’équipe de modération'],
+        ['en' => '{name} wins the photo contest', 'fr' => '{name} remporte le concours photo'],
+        ['en' => 'The forum reaches {count} topics', 'fr' => 'Le forum atteint les {count} sujets'],
+        ['en' => '{count} signatures in the guestbook, thank you!', 'fr' => '{count} signatures dans le livre d’or, merci !'],
+        ['en' => 'Survey results: {count} of you voted', 'fr' => 'Résultats du sondage : vous êtes {count} à avoir voté'],
+        ['en' => '{count} new songs in the jukebox', 'fr' => '{count} nouveaux morceaux dans le jukebox'],
+        ['en' => 'The site gets a new look', 'fr' => 'Le site fait peau neuve'],
+        ['en' => 'Private messaging is now available', 'fr' => 'La messagerie privée est disponible'],
+        ['en' => 'Scheduled maintenance this weekend', 'fr' => 'Maintenance prévue ce week-end'],
+        ['en' => 'Five tips to secure your account', 'fr' => 'Cinq conseils pour sécuriser votre compte'],
+        ['en' => 'Our favourite projects from the portfolio', 'fr' => 'Nos projets préférés du portfolio'],
+        ['en' => 'What is coming to the site next year', 'fr' => 'Ce qui arrive sur le site l’an prochain'],
+        ['en' => 'New forum rules: what changes', 'fr' => 'Nouvelles règles du forum : ce qui change'],
+    ];
+
     public function __construct(
         private readonly SymfonySlugGenerator $slugGenerator,
         private readonly PicsumImages $picsumImages,
@@ -109,20 +137,37 @@ final class NewsFixtures extends Fixture implements DependentFixtureInterface, F
 
     private function article(Generator $faker, Generator $fakerFr, ?string $authorId, bool $published): ArticleEntity
     {
-        $title = rtrim($faker->unique()->sentence(5), '.');
+        $title = $this->title($faker, $fakerFr);
         $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-3 years', '-1 month'));
 
         $article = new ArticleEntity();
         $article->setId(Uuid::uuid4());
         $article->setAuthorId(null === $authorId ? null : Uuid::fromString($authorId));
-        $article->setTitle(['en' => $title, 'fr' => rtrim($fakerFr->sentence(5), '.')]);
-        $article->setSlug($this->slugGenerator->generate($title)->toString());
+        $article->setTitle($title);
+        $article->setSlug($this->slugGenerator->generate($title['en'])->toString());
         $article->setContent(['en' => $faker->realText(1500), 'fr' => $fakerFr->realText(1500)]);
         $article->setPublished($published);
         $article->setCreatedAt($createdAt);
         $article->setUpdatedAt($createdAt);
 
         return $article;
+    }
+
+    /**
+     * @return array{en: string, fr: string}
+     */
+    private function title(Generator $faker, Generator $fakerFr): array
+    {
+        /** @var array{en: string, fr: string} $template */
+        $template = $faker->unique()->randomElement(self::TITLES);
+        $values = [
+            '{city}' => $fakerFr->city(),
+            '{company}' => $fakerFr->company(),
+            '{name}' => $fakerFr->name(),
+            '{count}' => (string) $faker->numberBetween(20, 500),
+        ];
+
+        return ['en' => strtr($template['en'], $values), 'fr' => strtr($template['fr'], $values)];
     }
 
     private function comment(Generator $faker, ArticleEntity $article, string $authorId): CommentEntity
