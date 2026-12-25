@@ -175,6 +175,19 @@ final class MemberTest extends BaseTest
         self::assertSame('1', $response->getHeaders()['x-total-count'][0]);
     }
 
+    public function testTheDirectorySearchesTheCity(): void
+    {
+        $this->addActiveMember('user_admin', 'anna');
+
+        $response = $this->request(Request::METHOD_GET, self::OTHERS, [
+            'auth_bearer' => $this->getToken('user_moder'),
+            'query' => ['q' => 'pâris'],
+        ]);
+        self::assertNotNull($response);
+
+        self::assertSame(['venom'], array_column($response->toArray(), 'username'));
+    }
+
     public function testTheDirectorySearchesTheUsername(): void
     {
         $this->addActiveMember('user_admin', 'anna');

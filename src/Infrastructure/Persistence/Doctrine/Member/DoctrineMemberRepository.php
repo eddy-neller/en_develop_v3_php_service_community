@@ -8,6 +8,7 @@ use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Domain\Member\Model\Member;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\UserAccountId;
+use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use LogicException;
@@ -41,9 +42,13 @@ final readonly class DoctrineMemberRepository implements MemberRepositoryInterfa
             ->setParameter('active', MemberStatus::Active->value);
 
         if (null !== $search) {
-            // `%` et `_` cherchés tels quels : PostgreSQL échappe par l'antislash dans un LIKE.
-            $qb->andWhere('LOWER(m.username) LIKE :search')
-                ->setParameter('search', '%' . addcslashes(mb_strtolower($search), '%_\\') . '%');
+            SearchFilter::apply(
+                $qb,
+                $search,
+                SearchFilter::text('m.username'),
+                SearchFilter::jsonText('m.profile', 'city'),
+                SearchFilter::jsonText('m.profile', 'job'),
+            );
         }
 
         if ($excluding instanceof UserAccountId) {

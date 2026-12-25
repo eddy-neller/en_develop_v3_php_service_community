@@ -14,6 +14,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineMemberRepositoryTest extends KernelTestCase
@@ -142,6 +143,38 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
         $this->assertEqualsCanonicalizing(['zzlistanna', 'ZzListVenom'], array_map(static fn (Member $member): ?string => $member->getUsername()?->toString(), $result['items']));
         $this->assertSame(2, $result['totalItems']);
         $this->assertSame(1, $result['totalPages']);
+    }
+
+    /**
+     * @param list<string|null> $usernames
+     */
+    #[DataProvider('provideProfileSearches')]
+    public function testListSearchesTheCityAndTheJob(string $search, array $usernames): void
+    {
+        $at = new DateTimeImmutable('2026-12-01 09:00:00');
+        $venom = Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('venom'), $at, $at);
+        $venom->updateProfile(MemberProfile::fromArray(['city' => 'Zzorléans', 'job' => 'Zzébéniste', 'hobbies' => 'Zzjardin']), $at);
+
+        $this->repository->add($venom);
+        $this->repository->add(Member::provision(UserAccountId::fromString(self::OTHER), MemberUsername::fromString('zzanna'), $at, $at));
+
+        $this->em->clear();
+
+        $result = $this->repository->list($search, [], 1, 10);
+
+        $this->assertSame($usernames, array_map(static fn (Member $member): ?string => $member->getUsername()?->toString(), $result['items']));
+        $this->assertSame(count($usernames), $result['totalItems']);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function provideProfileSearches(): iterable
+    {
+        yield 'the city, without the accents' => ['ZZORLEANS', ['venom']];
+        yield 'the job, without the accents' => ['zzebeniste', ['venom']];
+        yield 'the username, with an accent it lacks' => ['zzànna', ['zzanna']];
+        yield 'not the rest of the profile' => ['zzjardin', []];
     }
 
     public function testListLeavesTombstonesOut(): void

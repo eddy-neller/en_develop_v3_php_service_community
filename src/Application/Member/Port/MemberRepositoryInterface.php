@@ -13,8 +13,8 @@ interface MemberRepositoryInterface
 
     /**
      * Les membres actifs : une pierre tombale n'a pas de fiche, elle n'est pas listée. `$search`
-     * cherche dans le pseudo, sans tenir compte de la casse ; un membre sans pseudo (pas encore
-     * arrivé par le bus) n'y répond donc jamais. `$excluding` retire un membre de la liste, celui qui
+     * cherche dans le pseudo, la ville et le métier, sans casse ni accents obligatoires ; un membre
+     * sans pseudo (pas encore arrivé par le bus) ne répond que par les deux autres. `$excluding` retire un membre de la liste, celui qui
      * la consulte quand c'est l'annuaire.
      *
      * @param array<string, 'ASC'|'DESC'> $orderBy
