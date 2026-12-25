@@ -474,6 +474,8 @@ seule source de données du service : rien n'est repris de la base de l'ancienne
 - Un seeder de test est déterministe : identifiants nommés en constantes, volumes limités, dates fixes.
 - Ajouter des références (`addReference`) aux entités seedées si une feature aval doit composer ses propres données.
 - Toute fixture déclare le groupe `dev` via `FixtureGroupInterface`.
+- Traduire l'anglais de démonstration en français au chargement est décidé mais reporté :
+  [`docs/src/Infrastructure/Symfony/DataFixtures.md`](../../docs/src/Infrastructure/Symfony/DataFixtures.md).
 
 ---
 
