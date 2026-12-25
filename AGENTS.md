@@ -360,6 +360,8 @@ Chaque module ajoute ses suites (`domain.<module>`, `appli.<module>`,
 | `infra.adapter.uuid` | `tests/Infrastructure/Unit/Adapter/Uuid` | non |
 | `infra.api_platform` | `tests/Infrastructure/Unit/ApiPlatform`, `tests/Infrastructure/Integration/ApiPlatform` | non |
 | `infra.persist` | `tests/Infrastructure/Integration/Persistence` (dont `Contact/`, `Forum/`, `Gallery/`, `Guestbook/`, `Jukebox/`, `Mailbox/`, `Member/`, `News/`, `Partner/`, `Portfolio/`, `Survey/`) | **oui** |
+| `infra.symfony.event_listener` | `tests/Infrastructure/Unit/Symfony/EventListener` | non |
+| `infra.symfony.event_subscriber` | `tests/Infrastructure/Unit/Symfony/EventSubscriber` | non |
 | `infra.symfony.messenger.cqrs` | `tests/Infrastructure/Unit/Symfony/Messenger/CQRS`, `tests/Infrastructure/Integration/Symfony/Messenger/CQRS` | non |
 | `infra.symfony.messenger.event` | `tests/Infrastructure/Unit/Symfony/Messenger/Event`, `tests/Infrastructure/Integration/Symfony/Messenger/Event` | **oui** |
 | `infra.symfony.messenger.failure` | `tests/Infrastructure/Unit/Symfony/Messenger/Failure` | non |

@@ -1,9 +1,1 @@
-{
-    "src/Infrastructure/Adapter/Storage/Portfolio/S3SiteImageStorage.php": 1,
-    "src/Infrastructure/Symfony/EventListener/LastModifiedListener.php": 6,
-    "src/Infrastructure/Symfony/EventSubscriber/JwtSubscriber.php": 5,
-    "src/Infrastructure/Symfony/Messenger/Failure/KeepFailedReplayInFailureTransportListener.php": 1,
-    "src/Infrastructure/Symfony/Messenger/Transport/BusOutageTolerantTransport.php": 1,
-    "src/Infrastructure/Symfony/Messenger/Transport/DatabaseOutageTolerantTransport.php": 3,
-    "src/Infrastructure/Symfony/Security/JwtAuthenticatedUser.php": 1
-}
+{}

@@ -87,11 +87,15 @@ Le garde-fou vient de `service_identity`, où ces pièges ont été payés. Ils 
 
 ## Où en est la dette
 
-`coverage-baseline.json` en est la seule mesure à jour : ce document n'en recopie pas les
-chiffres, qui vieilliraient au premier test ajouté. Au départ (2026-12-15), 97,8 % de `src/` est
-couvert. Le jour même, Domain, Application et Presentation passent à 100 % : la dette ne touche
-plus que l'Infrastructure (`LastModifiedListener`, `JwtSubscriber`, les transports tolérants…).
-Une ligne non couverte dans les trois autres couches est donc refusée, sans baseline à invoquer.
+**Il n'y en a plus : `coverage-baseline.json` est vide depuis le 2026-12-25.** Les quatre couches sont
+à 100 %, Infrastructure comprise. Toute ligne non couverte est donc refusée, où qu'elle soit : une
+branche arrive avec ses tests, ou avec une entrée de baseline justifiée dans sa MR.
 
-Une branche qui ajoute du code doit arriver avec ses tests, ou avec ses entrées de baseline
-justifiées dans sa MR : celle qui merge après ce garde-fou le découvre à son premier commit.
+Ce qui a servi à solder l'Infrastructure, et sert encore pour du code nouveau :
+- **chercher le code mort avant d'écrire un test** : une méthode sans appelant se retire, elle ne se
+  teste pas ;
+- **éprouver un abonné par un vrai `EventDispatcher`**, pas en appelant sa méthode : c'est le seul
+  moyen de voir un abonnement perdu, `getSubscribedEvents()` ne tournant sinon qu'à la compilation du
+  conteneur (`JwtSubscriberTest`) ;
+- **réserver `@codeCoverageIgnore` à ce qui ne s'exécute jamais** : `eraseCredentials()`, imposée par
+  `UserInterface` et que Symfony n'appelle pas quand elle porte `#[Deprecated]`.
