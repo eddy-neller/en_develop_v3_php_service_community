@@ -21,7 +21,7 @@ interface PartnerRepositoryInterface
      * @param PartnerOwnerId|null         $viewer            `null` : visiteur anonyme
      * @param bool                        $canSeeUnpublished vrai pour un administrateur : il voit tout
      * @param bool|null                   $published         filtre appliqué à ce que le lecteur voit ; `null` : publiés ou non
-     * @param string|null                 $search            texte à trouver dans le titre, sans casse ni accents obligatoires
+     * @param string|null                 $search            texte à trouver dans le titre, la description, l'url ou, pour un administrateur, le pseudo du propriétaire, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy           champs de `DisplayListPartnerQuery::SORT_FIELDS`
      *
      * @return array{items: list<Partner>, totalItems: int, totalPages: int}

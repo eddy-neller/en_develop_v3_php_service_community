@@ -234,10 +234,10 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
      * @param list<string> $expectedIds
      */
     #[DataProvider('provideSearches')]
-    public function testListSearchesTheTitle(string $search, array $expectedIds): void
+    public function testListSearchesTheTitleTheDescriptionAndTheUrl(string $search, array $expectedIds): void
     {
         $this->repository->add($this->partner(self::FIRST_ID, title: 'Café 100% Crème', slug: 'cafe-creme'));
-        $this->repository->add($this->partner(self::SECOND_ID, title: 'Boulangerie'));
+        $this->repository->add($this->partner(self::SECOND_ID, title: 'Boulangerie', url: 'https://www.fournil.fr', description: ['en' => 'Bread.', 'fr' => 'Du pain doré.']));
         $this->repository->add($this->partner(self::THIRD_ID, owner: self::ALICE, published: false, title: 'Cafe Alice'));
 
         $result = $this->repository->list(null, false, null, $search, ['title' => 'ASC'], 1, 10);
@@ -254,7 +254,29 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
         yield 'without the accents, published only' => ['CAFE', [self::FIRST_ID]];
         yield 'with an accent the title lacks' => ['boulangérie', [self::SECOND_ID]];
         yield 'a percent sign is a character' => ['0% c', [self::FIRST_ID]];
+        yield 'in the description, without the accents' => ['pain dore', [self::SECOND_ID]];
+        yield 'in the url' => ['FOURNIL', [self::SECOND_ID]];
         yield 'nothing found' => ['b%e', []];
+    }
+
+    /**
+     * Le propriétaire n'est montré qu'à l'administrateur : personne d'autre ne le trouve.
+     */
+    public function testOnlyAnAdministratorSearchesTheOwner(): void
+    {
+        $this->em->getConnection()->insert('member', [
+            'user_account_id' => self::ALICE,
+            'username' => 'Zoé',
+            'status' => 'active',
+            'profile' => '{}',
+            'created_at' => '2026-01-01 10:00:00',
+            'updated_at' => '2026-01-01 10:00:00',
+        ]);
+        $this->repository->add($this->partner(self::FIRST_ID, owner: self::ALICE));
+        $this->repository->add($this->partner(self::SECOND_ID));
+
+        $this->assertSame([self::FIRST_ID], $this->ids($this->repository->list(null, true, null, 'ZOE', [], 1, 10)['items']));
+        $this->assertSame([], $this->repository->list(PartnerOwnerId::fromString(self::ALICE), false, null, 'ZOE', [], 1, 10)['items']);
     }
 
     public function testListPaginatesWithATotalOrder(): void
@@ -312,6 +334,9 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
         return array_map(static fn (Partner $partner): string => $partner->getId()->toString(), $partners);
     }
 
+    /**
+     * @param array<string, string> $description
+     */
     private function partner(
         string $id,
         ?string $owner = null,
@@ -319,6 +344,8 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
         ?string $title = null,
         ?string $imageName = null,
         ?string $slug = null,
+        string $url = 'https://www.cafe-creme.fr',
+        array $description = ['en' => 'A coffee shop.', 'fr' => 'Un café.'],
     ): Partner {
         $title ??= 'Partner ' . substr($id, 0, 8);
         $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
@@ -328,8 +355,8 @@ final class DoctrinePartnerRepositoryTest extends KernelTestCase
             ownerId: null !== $owner ? PartnerOwnerId::fromString($owner) : null,
             title: PartnerTitle::fromString($title),
             slug: Slug::fromString($slug ?? strtolower(str_replace(' ', '-', $title))),
-            url: PartnerUrl::fromString('https://www.cafe-creme.fr'),
-            description: PartnerDescription::fromTranslations(['en' => 'A coffee shop.', 'fr' => 'Un café.']),
+            url: PartnerUrl::fromString($url),
+            description: PartnerDescription::fromTranslations($description),
             published: $published,
             clickCount: 42,
             imageName: $imageName,

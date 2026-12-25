@@ -19,7 +19,7 @@ final readonly class DisplayListPartnerQuery implements CacheableQueryInterface
      * @param bool|null                   $published          filtre appliqué à ce que le lecteur peut voir
      * @param string|null                 $viewerId           compte du lecteur : il voit aussi ses partenaires en attente
      * @param bool                        $includeUnpublished vrai pour un administrateur : il les voit tous
-     * @param string|null                 $search             dans le titre, sans casse ni accents obligatoires
+     * @param string|null                 $search             dans le titre, la description, l'url et, pour un administrateur, le pseudo du propriétaire, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,

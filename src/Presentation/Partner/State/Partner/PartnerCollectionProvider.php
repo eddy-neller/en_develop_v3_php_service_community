@@ -17,8 +17,9 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les partenaires publiés, un membre y voit en
- * plus ceux qu'il a proposés, un administrateur les voit tous. `published` et `q`,
- * dans le titre, filtrent ce que chacun voit.
+ * plus ceux qu'il a proposés, un administrateur les voit tous. `published` et `q`
+ * (titre, description, url et, pour l'administrateur, pseudo du propriétaire) filtrent ce que
+ * chacun voit.
  */
 final readonly class PartnerCollectionProvider implements ProviderInterface
 {

@@ -373,7 +373,8 @@ final class DomainEventCacheTagsTest extends TestCase
 
     /**
      * Les tags doivent rester celui que pose la fiche de **ce** membre (`DisplayMemberQuery`), celui
-     * de la liste des membres (`DisplayListMemberQuery`), et ceux des actualités et du forum, qui affichent son pseudo et son profil sous ce qu'il a écrit. Recopiés
+     * de la liste des membres (`DisplayListMemberQuery`), et ceux des actualités et du forum, qui affichent son pseudo et son profil sous ce qu'il a écrit, et
+     * celui des partenaires, cherchés par le pseudo de leur propriétaire. Recopiés
      * dans `DomainEventCacheTags` faute de pouvoir les importer : ce test est ce qui les tient
      * ensemble.
      */
@@ -387,6 +388,7 @@ final class DomainEventCacheTagsTest extends TestCase
                 DisplayArticleQuery::CACHE_TAG,
                 ForumDisplayCategoryQuery::CACHE_TAG,
                 DisplayTopicQuery::CACHE_TAG,
+                DisplayPartnerQuery::CACHE_TAG,
             ],
             new DomainEventCacheTags()->forEvent($event),
         );

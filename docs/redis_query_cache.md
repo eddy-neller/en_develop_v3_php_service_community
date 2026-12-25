@@ -41,7 +41,8 @@ atomique, ne purge que `jukebox-songs` : `nbListen` se voit dès la relecture, s
 l'incrément, et `DomainEventCacheTags` purge le tag `partners` ou `portfolio-sites` comme pour tout
 fait du module. Le nouveau `nbClic` se voit donc dès la relecture, sur la fiche et dans les
 listes. Le compteur reste écrit par un `UPDATE … + 1`
-atomique, jamais par `save()`.
+atomique, jamais par `save()`. Tout fait de Member purge aussi `partners` : l'administrateur cherche
+un partenaire par le pseudo de son propriétaire.
 
 **La liste des membres a son propre tag, `community-members`** (`DisplayListMemberQuery`, réservée
 à l'administrateur) : tout fait de Member la purge entière, à côté de la fiche du membre concerné.

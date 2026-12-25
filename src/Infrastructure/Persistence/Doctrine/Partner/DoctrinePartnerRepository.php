@@ -64,7 +64,14 @@ final readonly class DoctrinePartnerRepository implements PartnerRepositoryInter
         }
 
         if (null !== $search) {
-            SearchFilter::apply($qb, $search, SearchFilter::text('p.title'));
+            $conditions = [SearchFilter::text('p.title'), SearchFilter::translatedText('p.description'), SearchFilter::text('p.url')];
+
+            // Le propriétaire n'est montré qu'à l'administrateur : chercher son pseudo le trahirait.
+            if ($canSeeUnpublished) {
+                $conditions[] = SearchFilter::username('p.ownerId');
+            }
+
+            SearchFilter::apply($qb, $search, ...$conditions);
         }
 
         foreach ($orderBy as $field => $direction) {

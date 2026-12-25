@@ -80,8 +80,9 @@ final readonly class DomainEventCacheTags
             // des autres, et toutes les pages de la liste des membres (`DisplayListMemberQuery`) :
             // un renommage déplace un membre, une suppression le retire. Et les actualités, qui affichent son pseudo et son profil sous ce qu'il a
             // écrit (`NewsAuthorDirectoryInterface`), et le forum, pour la même raison
-            // (`ForumAuthorDirectoryInterface`) : un membre renommé l'est partout aussitôt.
-            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'community-members', 'news', 'forum', 'forum-topics'],
+            // (`ForumAuthorDirectoryInterface`) : un membre renommé l'est partout aussitôt. Et les
+            // partenaires, que l'administrateur cherche par le pseudo de leur propriétaire.
+            $event instanceof MemberDomainEventInterface => ['community-member-' . $event->getUserAccountId()->toString(), 'community-members', 'news', 'forum', 'forum-topics', 'partners'],
             // Les sondages ne sont pas en cache : leurs lectures portent les votes, qu'un votant doit
             // voir aussitôt (`DisplayQuestionQuery`). Rien à purger, et c'est voulu.
             $event instanceof SurveyDomainEventInterface => [],
