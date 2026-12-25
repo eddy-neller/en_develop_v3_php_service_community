@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les sites publiés, un administrateur les voit
- * tous et peut filtrer sur `published`. `q` cherche dans le titre, pour l'un comme pour l'autre.
+ * tous et peut filtrer sur `published`. `q` cherche dans ses textes, pour l'un
+ * comme pour l'autre.
  */
 final readonly class SiteCollectionProvider implements ProviderInterface
 {

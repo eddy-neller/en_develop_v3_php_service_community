@@ -18,7 +18,7 @@ final readonly class DisplayListSiteQuery implements CacheableQueryInterface
      * @param array<string, 'ASC'|'DESC'> $orderBy
      * @param bool|null                   $published          filtre demandé ; ignoré sans `$includeUnpublished`
      * @param bool                        $includeUnpublished vrai pour un administrateur
-     * @param string|null                 $search             dans le titre, sans casse ni accents obligatoires
+     * @param string|null                 $search             dans le titre, la description, le rôle, la technologie et l'url, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,

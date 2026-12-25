@@ -36,7 +36,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   (`{"en": "…", "fr": "…"}`) au lieu d'une écriture par langue de requête ;
  * - `date` est aussi dans la liste, que l'administrateur trie dessus ;
  * - le compteur de clics répond 204 sans corps ;
- * - `q` cherche dans le titre, sans casse ni accents obligatoires.
+ * - `q` cherche dans le titre, la description, le rôle (en toute langue), la technologie et l'url,
+ *   sans casse ni accents obligatoires.
  *
  * Un visiteur ne voit que les sites publiés, y compris par leur identifiant ; un administrateur les
  * voit tous, avec `published` et les traductions complètes (`translations`).
@@ -124,7 +125,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                     new Model\Parameter(
                         name: 'q',
                         in: 'query',
-                        description: 'Searches the title, whatever the case and with or without accents.',
+                        description: 'Searches the title, the description, the role, the technology and the URL, whatever the case and with or without accents.',
                         required: false,
                         schema: ['type' => 'string'],
                     ),

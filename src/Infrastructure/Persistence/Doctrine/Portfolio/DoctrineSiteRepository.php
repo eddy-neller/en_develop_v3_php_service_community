@@ -51,7 +51,15 @@ final readonly class DoctrineSiteRepository implements SiteRepositoryInterface
         }
 
         if (null !== $search) {
-            SearchFilter::apply($qb, $search, SearchFilter::text('s.title'));
+            SearchFilter::apply(
+                $qb,
+                $search,
+                SearchFilter::text('s.title'),
+                SearchFilter::translatedText('s.description'),
+                SearchFilter::translatedText('s.role'),
+                SearchFilter::text('s.technology'),
+                SearchFilter::text('s.url'),
+            );
         }
 
         foreach ($orderBy as $field => $direction) {

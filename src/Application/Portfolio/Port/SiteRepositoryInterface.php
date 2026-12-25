@@ -15,7 +15,7 @@ interface SiteRepositoryInterface
 
     /**
      * @param bool|null                   $published `null` : publiés ou non
-     * @param string|null                 $search    texte à trouver dans le titre, sans casse ni accents obligatoires
+     * @param string|null                 $search    texte à trouver dans le titre, la description, le rôle, la technologie ou l'url, sans casse ni accents obligatoires
      * @param array<string, 'ASC'|'DESC'> $orderBy   champs de `DisplayListSiteQuery::SORT_FIELDS`
      *
      * @return array{items: list<Site>, totalItems: int, totalPages: int}

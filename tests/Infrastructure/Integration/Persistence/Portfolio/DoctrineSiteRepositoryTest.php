@@ -187,11 +187,18 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
      * @param list<string> $ids
      */
     #[DataProvider('provideSearches')]
-    public function testListSearchesTheTitle(?bool $published, string $search, array $ids): void
+    public function testListSearchesEveryTextOfTheSite(?bool $published, string $search, array $ids): void
     {
         $this->repository->add($this->site(self::FIRST_ID, title: 'Théâtre 100% créole'));
         $this->repository->add($this->site(self::SECOND_ID, published: false, title: 'Theatre_club'));
-        $this->repository->add($this->site(self::THIRD_ID, title: 'Concours outremer'));
+        $this->repository->add($this->site(
+            self::THIRD_ID,
+            title: 'Jardin',
+            url: 'https://www.guadeloupe.gp',
+            role: ['en' => 'Lead', 'fr' => 'Chargé de projet'],
+            technology: 'Symfony',
+            description: ['en' => 'An island.', 'fr' => 'Une île.'],
+        ));
 
         $this->em->clear();
 
@@ -211,6 +218,10 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
         yield 'among the published sites' => [true, 'theatre', [self::FIRST_ID]];
         yield 'a percent sign is a character' => [null, '0% c', [self::FIRST_ID]];
         yield 'so is an underscore' => [null, '_', [self::SECOND_ID]];
+        yield 'in the description, without the accents' => [null, 'une ile', [self::THIRD_ID]];
+        yield 'in the role' => [null, 'charge de', [self::THIRD_ID]];
+        yield 'in the technology' => [null, 'SYMFONY', [self::THIRD_ID]];
+        yield 'in the url' => [null, 'guadeloupe', [self::THIRD_ID]];
         yield 'nothing' => [null, 'jazz', []];
     }
 
@@ -255,8 +266,20 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
         return array_map(static fn (Site $site): string => $site->getId()->toString(), $sites);
     }
 
-    private function site(string $id, bool $published = true, ?string $title = null, ?string $imageName = null): Site
-    {
+    /**
+     * @param array<string, string> $role
+     * @param array<string, string> $description
+     */
+    private function site(
+        string $id,
+        bool $published = true,
+        ?string $title = null,
+        ?string $imageName = null,
+        string $url = 'https://www.concours-outremer.org',
+        array $role = ['en' => 'Developer', 'fr' => 'Développeur'],
+        string $technology = 'PHP, SQL',
+        array $description = ['en' => 'A contest.'],
+    ): Site {
         $title ??= 'Site ' . substr($id, 0, 8);
         $createdAt = new DateTimeImmutable('2025-01-01 10:00:00');
 
@@ -264,11 +287,11 @@ final class DoctrineSiteRepositoryTest extends KernelTestCase
             id: SiteId::fromString($id),
             title: SiteTitle::fromString($title),
             slug: Slug::fromString(strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $title), '-'))),
-            url: SiteUrl::fromString('https://www.concours-outremer.org'),
+            url: SiteUrl::fromString($url),
             date: SiteDate::fromString('2011-03-31'),
-            role: SiteRole::fromTranslations(['en' => 'Developer', 'fr' => 'Développeur']),
-            technology: SiteTechnology::fromString('PHP, SQL'),
-            description: SiteDescription::fromTranslations(['en' => 'A contest.']),
+            role: SiteRole::fromTranslations($role),
+            technology: SiteTechnology::fromString($technology),
+            description: SiteDescription::fromTranslations($description),
             published: $published,
             clickCount: 42,
             imageName: $imageName,
