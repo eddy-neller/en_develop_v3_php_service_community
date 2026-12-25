@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Une seule URL pour tous : un visiteur n'y voit que les questions publiées, un administrateur les
- * voit toutes. `published` et `q`, dans le titre, filtrent ce que chacun voit.
+ * voit toutes. `published` et `q` (question et réponses) filtrent ce que chacun voit.
  */
 final readonly class QuestionCollectionProvider implements ProviderInterface
 {

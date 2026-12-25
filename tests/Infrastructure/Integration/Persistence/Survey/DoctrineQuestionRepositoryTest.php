@@ -261,10 +261,10 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
      * @param list<string> $expectedIds
      */
     #[DataProvider('provideSearches')]
-    public function testListSearchesTheTitle(string $search, array $expectedIds): void
+    public function testListSearchesTheQuestionAndItsAnswers(string $search, array $expectedIds): void
     {
         $this->repository->add($this->question(self::FIRST_ID, title: 'Café 100% Crème ?', slug: 'cafe-creme'));
-        $this->repository->add($this->question(self::SECOND_ID, title: 'Langage'));
+        $this->repository->add($this->question(self::SECOND_ID, title: 'Langage', answers: ['Rubis', 'Rubis étoilé']));
         $this->repository->add($this->question(self::THIRD_ID, published: false, title: 'Cafe en attente'));
 
         $result = $this->repository->list(false, null, $search, ['title' => 'ASC'], 1, 10);
@@ -281,6 +281,8 @@ final class DoctrineQuestionRepositoryTest extends KernelTestCase
         yield 'without the accents, published only' => ['CAFE', [self::FIRST_ID]];
         yield 'with an accent the title lacks' => ['langàge', [self::SECOND_ID]];
         yield 'a percent sign is a character' => ['0% c', [self::FIRST_ID]];
+        yield 'in two answers, found once' => ['RUBIS', [self::SECOND_ID]];
+        yield 'in an answer, published only' => ['python', [self::FIRST_ID]];
         yield 'nothing found' => ['l%e', []];
     }
 

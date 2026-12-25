@@ -18,7 +18,7 @@ final readonly class DisplayListQuestionQuery implements QueryInterface
      * @param array<string, 'ASC'|'DESC'> $orderBy
      * @param bool|null                   $published          filtre appliqué à ce que le lecteur peut voir
      * @param bool                        $includeUnpublished vrai pour un administrateur : il les voit toutes
-     * @param string|null                 $search             dans le titre, sans casse ni accents obligatoires
+     * @param string|null                 $search             dans la question et ses réponses, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,

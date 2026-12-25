@@ -182,7 +182,11 @@ final readonly class DoctrineQuestionRepository implements QuestionRepositoryInt
         }
 
         if (null !== $search) {
-            SearchFilter::apply($qb, $search, SearchFilter::text('q.title'));
+            SearchFilter::apply($qb, $search, SearchFilter::text('q.title'), sprintf(
+                'EXISTS (SELECT a0.id FROM %s a0 WHERE a0.question = q AND %s)',
+                AnswerEntity::class,
+                SearchFilter::text('a0.title'),
+            ));
         }
 
         return $qb;
