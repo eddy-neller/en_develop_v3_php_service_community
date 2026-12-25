@@ -84,6 +84,15 @@ final class ForumTest extends BaseTest
         self::assertArrayNotHasKey('parentId', $games, 'a null field is left out');
     }
 
+    public function testColCategorySearchesASubcategoryUnderItsRoot(): void
+    {
+        $found = $this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => ['q' => 'pc']]);
+
+        self::assertSame(['Games'], array_column($found, 'name'));
+        self::assertSame(['PC'], array_column($found[0]['children'], 'name'));
+        self::assertSame([], $this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => ['q' => 'music']]));
+    }
+
     public function testGetCategoryShowsItsSubcategories(): void
     {
         $games = $this->ok(Request::METHOD_GET, self::GAMES);

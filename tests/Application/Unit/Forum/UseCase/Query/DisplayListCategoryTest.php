@@ -9,6 +9,7 @@ use App\Application\Forum\UseCase\Query\DisplayListCategory\DisplayListCategoryQ
 use App\Application\Forum\UseCase\Query\DisplayListCategory\DisplayListCategoryQueryHandler;
 use App\Tests\Application\Unit\Forum\ForumIds;
 use App\Tests\Application\Unit\Forum\ForumTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DisplayListCategoryTest extends TestCase
@@ -71,11 +72,48 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame('member', $games->lastPost->author?->username);
     }
 
+    /**
+     * @param array<string, list<string>> $expected sous-catégories trouvées, par racine
+     */
+    #[DataProvider('provideSearches')]
+    public function testASearchKeepsWhatItFindsAndTheRootOfAFoundSubcategory(string $search, array $expected): void
+    {
+        $this->storeCategory(ForumIds::GAMES, 'Games', null, 1, topicCount: 1);
+        $this->storeCategory(ForumIds::PC, 'PC', ForumIds::GAMES, 1, topicCount: 2, description: 'Écrans et claviers');
+
+        $roots = $this->handler()->handle(new DisplayListCategoryQuery($search))->items;
+
+        $found = [];
+        foreach ($roots as $root) {
+            $found[$root->name] = array_map(static fn (CategoryItem $item): string => $item->name, $root->children);
+
+            if ('Games' === $root->name) {
+                $this->assertSame(3, $root->totalTopicCount, 'the totals still count the whole branch');
+            }
+        }
+
+        $this->assertSame($expected, $found);
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, list<string>>}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'blank' => ['  ', ['Games' => ['PC', 'Consoles'], 'Misc' => []]];
+        yield 'a subcategory' => ['CONSOLÉ', ['Games' => ['Consoles']]];
+        yield 'a description' => ['ecran', ['Games' => ['PC']]];
+        yield 'a root alone' => ['game', ['Games' => []]];
+        yield 'nothing' => ['music', []];
+    }
+
     public function testTheListIsCachedUnderTheCategoryTag(): void
     {
         $query = new DisplayListCategoryQuery();
 
         $this->assertSame('forum-category-list', $query->cacheKey());
+        $this->assertNotSame($query->cacheKey(), new DisplayListCategoryQuery('pc')->cacheKey());
+        $this->assertNotSame(new DisplayListCategoryQuery('misc')->cacheKey(), new DisplayListCategoryQuery('pc')->cacheKey());
         $this->assertSame(3600, $query->cacheTtl());
         $this->assertSame(['forum'], $query->cacheTags());
     }

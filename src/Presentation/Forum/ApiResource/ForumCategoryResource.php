@@ -45,6 +45,15 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/forum/categories',
             openapi: new Model\Operation(
                 summary: 'Lists the root categories by rank, each with its subcategories',
+                parameters: [
+                    new Model\Parameter(
+                        name: 'q',
+                        in: 'query',
+                        description: 'Searches the name and the description, whatever the case and with or without accents. A root is kept when one of its subcategories is found, with the found ones only.',
+                        required: false,
+                        schema: ['type' => 'string'],
+                    ),
+                ],
             ),
             paginationEnabled: false,
             name: self::PREFIX_NAME . 'col',

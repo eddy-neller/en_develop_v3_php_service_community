@@ -14,9 +14,17 @@ final readonly class DisplayListCategoryQuery implements CacheableQueryInterface
 {
     private const int CACHE_TTL_SECONDS = 3600;
 
+    /**
+     * @param string|null $search dans le nom et la description, sans casse ni accents obligatoires
+     */
+    public function __construct(
+        public ?string $search = null,
+    ) {
+    }
+
     public function cacheKey(): string
     {
-        return 'forum-category-list';
+        return 'forum-category-list' . (null === $this->search ? '' : '-' . hash('sha256', $this->search));
     }
 
     public function cacheTtl(): int

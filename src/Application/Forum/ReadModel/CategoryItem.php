@@ -38,4 +38,30 @@ final readonly class CategoryItem
         public DateTimeImmutable $updatedAt,
     ) {
     }
+
+    /**
+     * La même catégorie, avec une partie seulement de ses sous-catégories. Ses totaux ne changent
+     * pas : ils comptent toute la branche.
+     *
+     * @param list<CategoryItem> $children
+     */
+    public function withChildren(array $children): self
+    {
+        return new self(
+            id: $this->id,
+            parentId: $this->parentId,
+            name: $this->name,
+            slug: $this->slug,
+            description: $this->description,
+            position: $this->position,
+            topicCount: $this->topicCount,
+            postCount: $this->postCount,
+            totalTopicCount: $this->totalTopicCount,
+            totalPostCount: $this->totalPostCount,
+            lastPost: $this->lastPost,
+            children: $children,
+            createdAt: $this->createdAt,
+            updatedAt: $this->updatedAt,
+        );
+    }
 }

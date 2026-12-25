@@ -13,6 +13,7 @@ use App\Domain\Forum\Model\Category;
 use App\Domain\Forum\Model\Post;
 use App\Domain\Forum\Model\Topic;
 use App\Domain\Forum\ValueObject\AuthorId;
+use App\Domain\Forum\ValueObject\CategoryDescription;
 use App\Domain\Forum\ValueObject\CategoryId;
 use App\Domain\Forum\ValueObject\CategoryName;
 use App\Domain\Forum\ValueObject\CategoryPosition;
@@ -66,14 +67,14 @@ trait ForumTestTrait
         $this->storeCategory(ForumIds::MISC, 'Misc', null, 2);
     }
 
-    private function storeCategory(string $id, string $name, ?string $parentId, int $position, int $topicCount = 0): Category
+    private function storeCategory(string $id, string $name, ?string $parentId, int $position, int $topicCount = 0, ?string $description = null): Category
     {
         $category = Category::reconstitute(
             id: CategoryId::fromString($id),
             parentId: null !== $parentId ? CategoryId::fromString($parentId) : null,
             name: CategoryName::fromString($name),
             slug: Slug::fromString(strtolower($name)),
-            description: null,
+            description: null === $description ? null : CategoryDescription::fromString($description),
             position: CategoryPosition::fromInt($position),
             topicCount: $topicCount,
             createdAt: new DateTimeImmutable('2026-01-01 10:00:00'),

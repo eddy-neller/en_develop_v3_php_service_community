@@ -10,6 +10,7 @@ use App\Application\Forum\UseCase\Query\DisplayListCategory\DisplayListCategoryQ
 use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Presentation\Forum\State\Category\CategoryCollectionProvider;
 use App\Tests\Presentation\Unit\State\Forum\ForumStateTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -32,7 +33,7 @@ final class CategoryCollectionProviderTest extends TestCase
     {
         $this->queryBus->expects($this->once())
             ->method('dispatch')
-            ->with($this->isInstanceOf(DisplayListCategoryQuery::class))
+            ->with(new DisplayListCategoryQuery())
             ->willReturn(new CategoryList([$this->createCategoryItem($this->lastPost())]));
 
         $resources = new CategoryCollectionProvider($this->queryBus, $this->presenter())->provide($this->operation);
@@ -53,6 +54,30 @@ final class CategoryCollectionProviderTest extends TestCase
         $this->assertSame('PC', $games->children[0]['name']);
         $this->assertSame(1, $games->children[0]['nbTopic']);
         $this->assertSame(self::POST_ID, $games->children[0]['lastPost']['id'] ?? null);
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    #[DataProvider('provideSearches')]
+    public function testProvideSearchesOnlyAText(array $context, ?string $search): void
+    {
+        $this->queryBus->expects($this->once())
+            ->method('dispatch')
+            ->with(new DisplayListCategoryQuery($search))
+            ->willReturn(new CategoryList([]));
+
+        $this->assertSame([], new CategoryCollectionProvider($this->queryBus, $this->presenter())->provide($this->operation, [], $context));
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string|null}>
+     */
+    public static function provideSearches(): iterable
+    {
+        yield 'text' => [['filters' => ['q' => 'pc']], 'pc'];
+        yield 'not a text' => [['filters' => ['q' => ['pc']]], null];
+        yield 'unreadable filters' => [['filters' => 'pc'], null];
     }
 
     public function testProvideLeavesAnEmptyCategoryWithoutLastPost(): void

@@ -13,6 +13,7 @@ use App\Presentation\Forum\Presenter\ForumResourcePresenter;
 
 /**
  * Les racines par rang, chacune avec ses sous-catégories : tout le forum, sans pagination.
+ * `q` ne garde que les catégories trouvées, et la racine d'une sous-catégorie trouvée.
  */
 final readonly class CategoryCollectionProvider implements ProviderInterface
 {
@@ -27,6 +28,11 @@ final readonly class CategoryCollectionProvider implements ProviderInterface
      */
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): array
     {
-        return array_map($this->presenter->toCategoryResource(...), $this->queryBus->dispatch(new DisplayListCategoryQuery())->items);
+        $filters = $context['filters'] ?? [];
+        $search = is_array($filters) ? $filters['q'] ?? null : null;
+
+        $output = $this->queryBus->dispatch(new DisplayListCategoryQuery(search: is_string($search) ? $search : null));
+
+        return array_map($this->presenter->toCategoryResource(...), $output->items);
     }
 }
