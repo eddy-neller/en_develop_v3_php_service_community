@@ -9,6 +9,7 @@ use App\Application\Shared\Port\SlugGeneratorInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Jukebox\Model\Category;
 use App\Domain\Jukebox\Model\Song;
+use App\Domain\Jukebox\ValueObject\CategoryDescription;
 use App\Domain\Jukebox\ValueObject\CategoryId;
 use App\Domain\Jukebox\ValueObject\CategoryTitle;
 use App\Domain\Jukebox\ValueObject\SongFile;
@@ -51,13 +52,13 @@ trait JukeboxTestTrait
         $this->categories->add($this->category(JukeboxIds::JAZZ, 'Jazz', null, 0));
     }
 
-    private function category(string $id, string $title, ?string $parentId, int $songCount): Category
+    private function category(string $id, string $title, ?string $parentId, int $songCount, ?string $description = null): Category
     {
         return Category::reconstitute(
             id: CategoryId::fromString($id),
             title: CategoryTitle::fromString($title),
             slug: Slug::fromString(strtolower($title)),
-            description: null,
+            description: null === $description ? null : CategoryDescription::fromString($description),
             parentId: null === $parentId ? null : CategoryId::fromString($parentId),
             songCount: $songCount,
             createdAt: new DateTimeImmutable('2026-01-01 10:00:00'),

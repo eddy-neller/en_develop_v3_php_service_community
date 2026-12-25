@@ -10,7 +10,7 @@ use App\Application\Gallery\ReadModel\CategoryItem;
 use App\Application\Gallery\ReadModel\CategoryList;
 use App\Application\Shared\CQRS\Query\QueryHandlerInterface;
 use App\Application\Shared\ReadModel\Pagination;
-use App\Application\Shared\ReadModel\TitleSearch;
+use App\Application\Shared\ReadModel\TextSearch;
 
 /**
  * Filtres, tri et pagination se font en mémoire, sur l'arbre entier chargé en une requête : le
@@ -26,12 +26,12 @@ final readonly class DisplayListCategoryQueryHandler implements QueryHandlerInte
 
     public function handle(DisplayListCategoryQuery $query): CategoryList
     {
-        $search = TitleSearch::fromRaw($query->search);
+        $search = TextSearch::fromRaw($query->search);
         $items = array_values(array_filter(
             CategoryCatalog::of($this->repository->findAll())->items(),
             static fn (CategoryItem $item): bool => (null === $query->level || $item->level === $query->level)
                 && (null === $query->parentId || $item->parentId === $query->parentId)
-                && $search->matches($item->title, $item->slug),
+                && $search->matches($item->title, $item->description),
         ));
 
         // Par intitulé par défaut : l'ordre d'un menu.

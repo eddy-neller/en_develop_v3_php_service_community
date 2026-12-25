@@ -43,6 +43,13 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame([], $this->titles($this->list(new DisplayListCategoryQuery(level: 0, search: ' oi '))));
     }
 
+    public function testHandleSearchesTheDescriptionToo(): void
+    {
+        $this->categories->add($this->category(GalleryIds::NATURE, 'Nature', null, 0, 'En plein été.'));
+
+        $this->assertSame(['Nature'], $this->titles($this->list(new DisplayListCategoryQuery(search: 'ETE'))));
+    }
+
     public function testHandleSortsOnComputedFields(): void
     {
         $byTotal = $this->list(new DisplayListCategoryQuery(orderBy: ['nbImageTotal' => 'DESC']));

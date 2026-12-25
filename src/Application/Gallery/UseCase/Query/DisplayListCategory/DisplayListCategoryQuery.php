@@ -18,7 +18,7 @@ final readonly class DisplayListCategoryQuery implements CacheableQueryInterface
      * @param array<string, 'ASC'|'DESC'> $orderBy
      * @param int|null                    $level    0 pour les catégories racines
      * @param string|null                 $parentId les sous-catégories directes de cette catégorie
-     * @param string|null                 $search   dans l'intitulé, sans casse ni accents obligatoires
+     * @param string|null                 $search   dans l'intitulé et la description, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,
