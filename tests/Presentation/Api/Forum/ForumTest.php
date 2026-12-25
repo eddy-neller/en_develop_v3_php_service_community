@@ -172,6 +172,7 @@ final class ForumTest extends BaseTest
         self::assertSame(['Old news'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['closed' => 'true']]), 'title'));
         self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['pinned' => '1']]));
         self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'WÉLC']]), 'title'));
+        self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'MEMBER']]), 'title'));
         self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'welcome', 'closed' => 'true']]));
         $this->fails(Request::METHOD_GET, self::TOPICS, Response::HTTP_NOT_FOUND, ['query' => ['category' => self::UNKNOWN_ID]]);
     }

@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Sans `category`, le fil « derniers sujets » de tout le forum ; avec, les sujets de cette
- * catégorie, et ceux de ses sous-catégories si `includeSubcategories=true`. `q` cherche dans le titre.
+ * catégorie, et ceux de ses sous-catégories si `includeSubcategories=true`. `q` cherche dans le titre
+ * et le pseudo de l'auteur.
  */
 final readonly class TopicCollectionProvider implements ProviderInterface
 {

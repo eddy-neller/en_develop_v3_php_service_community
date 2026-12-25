@@ -76,7 +76,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
                     new Model\Parameter(
                         name: 'q',
                         in: 'query',
-                        description: 'Searches the title, whatever the case and with or without accents.',
+                        description: 'Searches the title and the username of the author, whatever the case and with or without accents.',
                         required: false,
                         schema: ['type' => 'string'],
                     ),

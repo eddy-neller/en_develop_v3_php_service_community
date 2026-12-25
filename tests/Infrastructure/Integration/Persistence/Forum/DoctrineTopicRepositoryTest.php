@@ -241,11 +241,19 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
      * @param list<string> $expectedTitles
      */
     #[DataProvider('provideSearches')]
-    public function testListSearchesTheTitle(string $search, array $expectedTitles): void
+    public function testListSearchesTheTitleAndTheAuthor(string $search, array $expectedTitles): void
     {
         $this->openTopic(self::PC, at: '2026-12-20 09:00:00', title: 'Café 100% Crème');
         $this->openTopic(self::MISC, at: '2026-12-20 08:00:00', title: 'Le cafe du matin');
-        $this->openTopic(self::PC, at: '2026-12-20 07:00:00', title: 'Langage');
+        $this->openTopic(self::PC, authorId: self::BOB, at: '2026-12-20 07:00:00', title: 'Langage');
+        $this->em->getConnection()->insert('member', [
+            'user_account_id' => self::BOB,
+            'username' => 'Zoé',
+            'status' => 'active',
+            'profile' => '{}',
+            'created_at' => '2026-01-01 10:00:00',
+            'updated_at' => '2026-01-01 10:00:00',
+        ]);
 
         $result = $this->topics->list(null, null, null, $search, 1, 10);
 
@@ -261,6 +269,7 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         yield 'without the accents, whatever the case' => ['CAFE', ['Café 100% Crème', 'Le cafe du matin']];
         yield 'with an accent the title lacks' => ['langàge', ['Langage']];
         yield 'a percent sign is a character' => ['0% c', ['Café 100% Crème']];
+        yield 'the author, without the accents' => ['ZOE', ['Langage']];
         yield 'nothing found' => ['l%e', []];
     }
 

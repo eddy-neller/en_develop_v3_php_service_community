@@ -16,7 +16,7 @@ final readonly class DisplayListTopicQuery implements CacheableQueryInterface
      * @param bool|null   $pinned               `null` : épinglés ou non
      * @param bool|null   $closed               `null` : fermés ou non
      * @param bool        $includeSubcategories avec les sujets des sous-catégories de `$categoryId`
-     * @param string|null $search               dans le titre, sans casse ni accents obligatoires
+     * @param string|null $search               dans le titre et le pseudo de l'auteur, sans casse ni accents obligatoires
      */
     public function __construct(
         public ?string $page = null,

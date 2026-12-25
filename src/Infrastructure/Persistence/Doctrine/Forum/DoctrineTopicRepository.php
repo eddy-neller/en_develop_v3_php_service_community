@@ -208,7 +208,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
         }
 
         if (null !== $search) {
-            SearchFilter::apply($qb, $search, SearchFilter::text('t.title'));
+            SearchFilter::apply($qb, $search, SearchFilter::text('t.title'), SearchFilter::username('t.authorId'));
         }
 
         $totalItems = (int) (clone $qb)->select('COUNT(t.id)')->getQuery()->getSingleScalarResult();
