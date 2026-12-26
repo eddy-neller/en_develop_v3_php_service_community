@@ -91,6 +91,24 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
         ];
     }
 
+    public function findByCategory(CategoryId $category): array
+    {
+        /** @var list<SongEntity> $entities */
+        $entities = $this->em->createQueryBuilder()
+            ->select('s', 'c')
+            ->from(SongEntity::class, 's')
+            ->join('s.category', 'c')
+            ->where('c.id = :category')
+            ->setParameter('category', $category->toString())
+            ->orderBy('s.listenCount', 'DESC')
+            // Départage des ex aequo, comme dans `list()` : l'ordre ne change pas d'une lecture à l'autre.
+            ->addOrderBy('s.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return array_map($this->mapper->toDomain(...), $entities);
+    }
+
     public function add(Song $song): void
     {
         $this->em->getConnection()->transactional(function () use ($song): void {

@@ -252,6 +252,24 @@ final class JukeboxTest extends BaseTest
         self::assertArrayNotHasKey('updatedAt', $list[0]);
     }
 
+    public function testAVisitorReadsEverySongOfACategoryTheMostPlayedFirst(): void
+    {
+        // Le dernier par identifiant, qui départage les ex aequo : seule son écoute le met en tête.
+        $this->ok(Request::METHOD_PATCH, $this->song(JukeboxTestDataSeeder::HEAVY_LAST_SONG) . '/increment', ['headers' => ['Content-Type' => self::MERGE_PATCH]], null, Response::HTTP_NO_CONTENT);
+
+        // `itemsPerPage` est sans effet : la liste n'est pas paginée.
+        $songs = $this->ok(Request::METHOD_GET, $this->category(JukeboxTestDataSeeder::HEAVY) . '/songs', ['query' => ['itemsPerPage' => 1]]);
+
+        self::assertSame(['Breaking the Law', 'Painkiller'], array_column($songs, 'title'));
+        self::assertSame([1, 0], array_column($songs, 'nbListen'));
+        self::assertSame([], $this->ok(Request::METHOD_GET, $this->category(JukeboxTestDataSeeder::METAL) . '/songs'));
+    }
+
+    public function testTheSongsOfAnUnknownCategoryAreNotFound(): void
+    {
+        $this->fails(Request::METHOD_GET, $this->category(self::UNKNOWN) . '/songs', Response::HTTP_NOT_FOUND);
+    }
+
     public function testAVisitorReadsASong(): void
     {
         $song = $this->ok(Request::METHOD_GET, $this->song(JukeboxTestDataSeeder::HEAVY_SONG));

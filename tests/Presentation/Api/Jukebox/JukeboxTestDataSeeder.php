@@ -42,6 +42,8 @@ final readonly class JukeboxTestDataSeeder
 
     public const string HEAVY_SONG = '3a2b3c4d-0002-4a00-8000-000000000002';
 
+    public const string HEAVY_LAST_SONG = '3a2b3c4d-0003-4a00-8000-000000000003';
+
     public const string HEAVY_SONG_FILE = '0123456789abcdef0123456789abcdef.mp3';
 
     public function __construct(
@@ -61,7 +63,7 @@ final readonly class JukeboxTestDataSeeder
 
             $this->songs->add($this->song(self::ROCK_SONG, self::ROCK, 'Highway Star', 'fedcba9876543210fedcba9876543210.mp3', '2026-01-01'));
             $this->songs->add($this->song(self::HEAVY_SONG, self::HEAVY, 'Painkiller', self::HEAVY_SONG_FILE, '2026-01-02'));
-            $this->songs->add($this->song('3a2b3c4d-0003-4a00-8000-000000000003', self::HEAVY, 'Breaking the Law', 'aaaabbbbccccddddeeeeffff00001111.mp3', '2026-01-03'));
+            $this->songs->add($this->song(self::HEAVY_LAST_SONG, self::HEAVY, 'Breaking the Law', 'aaaabbbbccccddddeeeeffff00001111.mp3', '2026-01-03'));
         });
     }
 

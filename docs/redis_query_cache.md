@@ -35,6 +35,8 @@ catégories (`Jukebox\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`), `j
 morceaux (`DisplaySongQuery`, `DisplayListSongQuery`). Un fait du jukebox ne vide pas le cache de la
 galerie, ni l'inverse. Une écoute (`SongListenedEvent`), publiée dans la transaction de l'incrément
 atomique, ne purge que `jukebox-songs` : `nbListen` se voit dès la relecture, sans vider le menu.
+Seule `DisplayCategorySongsQuery` (tous les morceaux d'une catégorie, sans pagination) porte les deux
+tags : une catégorie supprimée doit répondre 404, pas sa liste en cache.
 
 **Un clic sur un partenaire ou sur un site est un fait métier** (`PartnerClickedEvent`,
 `SiteClickedEvent`) : l'agrégat l'enregistre, le handler le publie dans la transaction de

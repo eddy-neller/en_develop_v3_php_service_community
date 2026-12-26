@@ -221,6 +221,27 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
         $this->assertSame(1, $this->songs->list(null, false, null, [], 1, 0)['totalPages']);
     }
 
+    public function testFindByCategoryReturnsEverySongTheMostPlayedFirst(): void
+    {
+        // Plus que le plafond d'une page (100), que cette lecture ne subit pas.
+        for ($i = 0; $i < 101; ++$i) {
+            $this->songs->add($this->song(self::HEAVY, 'Song ' . $i));
+        }
+
+        $this->songs->add($this->song(self::HEAVY, 'Most played', self::SONG_ID));
+        $this->songs->add($this->song(self::NWOBHM, 'In a subcategory'));
+        $this->songs->incrementListenCount(SongId::fromString(self::SONG_ID));
+
+        $this->em->clear();
+
+        $songs = $this->songs->findByCategory(CategoryId::fromString(self::HEAVY));
+
+        $this->assertCount(102, $songs);
+        $this->assertSame('Most played', $songs[0]->getTitle()->toString());
+        $this->assertNotContains('In a subcategory', $this->titles($songs));
+        $this->assertSame([], $this->songs->findByCategory(CategoryId::fromString(self::JAZZ)));
+    }
+
     /**
      * Les écoutes s'ajoutent en base ; une sauvegarde d'un morceau lu avant ne les efface pas.
      */

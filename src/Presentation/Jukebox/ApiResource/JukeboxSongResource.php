@@ -8,12 +8,14 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Jukebox\Dto\Song\SongFileInput;
 use App\Presentation\Jukebox\Dto\Song\SongPatchInput;
 use App\Presentation\Jukebox\Dto\Song\SongUploadInput;
+use App\Presentation\Jukebox\State\Song\CategorySongsProvider;
 use App\Presentation\Jukebox\State\Song\SongCollectionProvider;
 use App\Presentation\Jukebox\State\Song\SongDeleteProcessor;
 use App\Presentation\Jukebox\State\Song\SongFileProcessor;
@@ -41,7 +43,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - la catégorie est un identifiant (`categoryId`), plus une IRI ; la liste se filtre sur une
  *   catégorie (`category`), et sur toute sa branche avec `includeSubcategories=true` ; `q` cherche
  *   dans le titre, sans casse ni accents obligatoires ;
- * - le compteur d'écoutes répond 204 sans corps ; la liste est paginée pour tous.
+ * - le compteur d'écoutes répond 204 sans corps ; la liste est paginée pour tous. Seule
+ *   `/jukebox/categories/{id}/songs` ne l'est pas : elle donne tous les morceaux d'une catégorie, les
+ *   plus écoutés d'abord, pour que le lecteur la joue en entier.
  *
  * Toute écriture est réservée à l'administrateur, comme celle des catégories ; seul le compteur
  * d'écoutes reste ouvert à tous.
@@ -101,6 +105,18 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: SongCollectionProvider::class,
+        ),
+        new GetCollection(
+            uriTemplate: '/jukebox/categories/{id}/songs',
+            uriVariables: ['id' => new Link(fromClass: JukeboxCategoryResource::class, identifiers: ['id'])],
+            requirements: ['id' => RouteRequirements::UUID],
+            openapi: new Model\Operation(
+                summary: 'Lists every song of a category, the most played first',
+                description: 'Not paginated, and without the songs of the subcategories.',
+            ),
+            paginationEnabled: false,
+            name: self::PREFIX_NAME . 'by-category',
+            provider: CategorySongsProvider::class,
         ),
         new Post(
             uriTemplate: '/jukebox/songs',

@@ -42,6 +42,11 @@ final class InMemorySongRepository implements SongRepositoryInterface
         return ['items' => array_values($this->songs), 'totalItems' => count($this->songs), 'totalPages' => 1];
     }
 
+    public function findByCategory(CategoryId $category): array
+    {
+        return array_values(array_filter($this->songs, static fn (Song $song): bool => $song->getCategoryId()->equals($category)));
+    }
+
     public function add(Song $song): void
     {
         $this->songs[$song->getId()->toString()] = $song;

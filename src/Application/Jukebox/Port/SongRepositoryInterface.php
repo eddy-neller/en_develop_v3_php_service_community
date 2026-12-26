@@ -36,6 +36,14 @@ interface SongRepositoryInterface
     ): array;
 
     /**
+     * Tous les morceaux rangés directement dans la catégorie, sans pagination, les plus écoutés
+     * d'abord.
+     *
+     * @return list<Song>
+     */
+    public function findByCategory(CategoryId $category): array;
+
+    /**
      * @throws CategoryNotFoundException si la catégorie a été supprimée depuis la lecture
      */
     public function add(Song $song): void;
