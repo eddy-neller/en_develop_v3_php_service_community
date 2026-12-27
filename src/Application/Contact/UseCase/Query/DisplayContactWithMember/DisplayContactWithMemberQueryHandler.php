@@ -21,15 +21,13 @@ final readonly class DisplayContactWithMemberQueryHandler implements QueryHandle
 
     public function handle(DisplayContactWithMemberQuery $query): ?ContactItem
     {
-        $contact = $this->repository->findBetween(
-            MemberId::fromString($query->viewerId),
-            MemberId::fromString($query->memberId),
-        );
+        $viewerId = MemberId::fromString($query->viewerId);
+        $contact = $this->repository->findBetween($viewerId, MemberId::fromString($query->memberId));
 
         if (!$contact instanceof Contact) {
             return null;
         }
 
-        return ContactItem::fromContact($contact, $this->members->findByIds([$contact->getRequesterId(), $contact->getRecipientId()]));
+        return ContactItem::fromContact($contact, $this->members->findByIds([$contact->getRequesterId(), $contact->getRecipientId()]), $viewerId);
     }
 }

@@ -11,6 +11,7 @@ use App\Domain\Contact\ValueObject\ContactStatus;
 use App\Tests\Application\Unit\Contact\ContactIds;
 use App\Tests\Application\Unit\Contact\ContactTestTrait;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DisplayListContactTest extends TestCase
@@ -45,14 +46,38 @@ final class DisplayListContactTest extends TestCase
         $this->assertSame([ContactStatus::Asked], $this->contacts->lastListing['statuses'] ?? null);
     }
 
-    public function testSentRequestsCanBeFilteredOnSeveralStates(): void
+    /**
+     * @return iterable<string, array{list<string>, list<ContactStatus>}>
+     */
+    public static function provideSentStates(): iterable
+    {
+        yield 'pending' => [['asked'], [ContactStatus::Asked, ContactStatus::Ignored]];
+        yield 'ignored' => [['ignored'], [ContactStatus::Asked, ContactStatus::Ignored]];
+        yield 'both' => [['asked', 'ignored'], [ContactStatus::Asked, ContactStatus::Ignored]];
+        yield 'pending and accepted' => [['asked', 'accepted'], [ContactStatus::Asked, ContactStatus::Ignored, ContactStatus::Accepted]];
+        yield 'accepted' => [['accepted'], [ContactStatus::Accepted]];
+    }
+
+    /**
+     * @param list<string>        $states
+     * @param list<ContactStatus> $expected
+     */
+    #[DataProvider('provideSentStates')]
+    public function testTheSentFilterDoesNotTellIgnoredRequestsFromPendingOnes(array $states, array $expected): void
+    {
+        $this->handler()->handle(new DisplayListContactQuery(ContactIds::ALICE, DisplayListContactQuery::BOX_SENT, $states));
+
+        $this->assertSame($expected, $this->contacts->lastListing['statuses'] ?? null);
+    }
+
+    public function testAnIgnoredRequestIsListedAsPendingToItsAuthor(): void
     {
         $this->storeContact(ContactIds::ALICE, ContactIds::CAROL, ContactStatus::Ignored, ContactIds::OTHER_CONTACT);
 
-        $list = $this->handler()->handle(new DisplayListContactQuery(ContactIds::ALICE, DisplayListContactQuery::BOX_SENT, ['asked', 'ignored']));
+        $list = $this->handler()->handle(new DisplayListContactQuery(ContactIds::ALICE, DisplayListContactQuery::BOX_SENT, ['asked']));
 
         $this->assertSame([ContactIds::OTHER_CONTACT], array_column($list->items, 'id'), "La demande acceptée n'est plus une demande en cours.");
-        $this->assertSame([ContactStatus::Asked, ContactStatus::Ignored], $this->contacts->lastListing['statuses'] ?? null);
+        $this->assertSame('asked', $list->items[0]->status);
     }
 
     public function testSentRequestsOfAnyState(): void

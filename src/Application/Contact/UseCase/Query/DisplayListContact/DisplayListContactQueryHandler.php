@@ -39,7 +39,7 @@ final readonly class DisplayListContactQueryHandler implements QueryHandlerInter
         $result = match ($query->box) {
             DisplayListContactQuery::BOX_CONTACTS => $this->repository->listAcceptedOf($memberId, $pagination->page, $pagination->itemsPerPage),
             DisplayListContactQuery::BOX_RECEIVED => $this->repository->listReceivedBy($memberId, $statuses, $pagination->page, $pagination->itemsPerPage),
-            DisplayListContactQuery::BOX_SENT => $this->repository->listSentBy($memberId, $statuses, $pagination->page, $pagination->itemsPerPage),
+            DisplayListContactQuery::BOX_SENT => $this->repository->listSentBy($memberId, $this->sentStatuses($statuses), $pagination->page, $pagination->itemsPerPage),
             default => throw new LogicException(sprintf('Unknown contact box "%s".', $query->box)),
         };
 
@@ -53,11 +53,27 @@ final readonly class DisplayListContactQueryHandler implements QueryHandlerInter
 
         return new ContactList(
             items: array_map(
-                static fn (Contact $contact): ContactItem => ContactItem::fromContact($contact, $members),
+                static fn (Contact $contact): ContactItem => ContactItem::fromContact($contact, $members, $memberId),
                 $result['items'],
             ),
             totalItems: $result['totalItems'],
             totalPages: $result['totalPages'],
         );
+    }
+
+    /**
+     * Pour l'auteur, ignorée ou en attente, c'est la même demande (`Contact::statusSeenBy()`) :
+     * chercher l'une rend aussi l'autre, sinon le filtre trahirait celles qu'on a ignorées.
+     *
+     * @param list<ContactStatus> $statuses
+     *
+     * @return list<ContactStatus>
+     */
+    private function sentStatuses(array $statuses): array
+    {
+        $open = [ContactStatus::Asked, ContactStatus::Ignored];
+        $others = array_values(array_filter($statuses, static fn (ContactStatus $status): bool => !in_array($status, $open, true)));
+
+        return count($others) === count($statuses) ? $statuses : [...$open, ...$others];
     }
 }

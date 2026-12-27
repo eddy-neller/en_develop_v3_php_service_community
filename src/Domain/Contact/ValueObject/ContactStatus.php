@@ -6,8 +6,8 @@ namespace App\Domain\Contact\ValueObject;
 
 /**
  * Où en est une demande de contact. Elle naît `Asked` ; son destinataire y répond, `Accepted` ou
- * `Ignored`. Ignorée, il peut encore l'accepter ; son auteur ne le sait que s'il la relit, et ne peut
- * pas la renouveler tant qu'il ne l'a pas retirée. Acceptée, elle ne change plus.
+ * `Ignored`. Ignorée, il peut encore l'accepter ; son auteur la voit toujours en attente
+ * (`Contact::statusSeenBy()`), et ne peut pas la renouveler tant qu'il ne l'a pas retirée. Acceptée, elle ne change plus.
  */
 enum ContactStatus: string
 {

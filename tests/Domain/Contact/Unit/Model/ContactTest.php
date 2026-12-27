@@ -347,6 +347,31 @@ final class ContactTest extends TestCase
         $this->assertSame($now, $events[0]->occurredOn());
     }
 
+    // ------------------------------------------------------------------ ce que chacun en voit
+
+    public function testAnIgnoredRequestLooksPendingToItsAuthorOnly(): void
+    {
+        $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
+        $updatedAt = new DateTimeImmutable('2026-01-05 10:00:00');
+        $contact = $this->reconstituteContact(status: ContactStatus::Ignored, createdAt: $createdAt, updatedAt: $updatedAt);
+
+        $this->assertSame(ContactStatus::Asked, $contact->statusSeenBy($this->member(self::REQUESTER_ID)));
+        $this->assertSame($createdAt, $contact->updatedAtSeenBy($this->member(self::REQUESTER_ID)));
+        $this->assertSame(ContactStatus::Ignored, $contact->statusSeenBy($this->member(self::RECIPIENT_ID)));
+        $this->assertSame($updatedAt, $contact->updatedAtSeenBy($this->member(self::RECIPIENT_ID)));
+    }
+
+    public function testBothMembersSeeAnAcceptedRequestAlike(): void
+    {
+        $updatedAt = new DateTimeImmutable('2026-01-05 10:00:00');
+        $contact = $this->reconstituteContact(status: ContactStatus::Accepted, updatedAt: $updatedAt);
+
+        foreach ([self::REQUESTER_ID, self::RECIPIENT_ID] as $member) {
+            $this->assertSame(ContactStatus::Accepted, $contact->statusSeenBy($this->member($member)));
+            $this->assertSame($updatedAt, $contact->updatedAtSeenBy($this->member($member)));
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private function requestContact(DateTimeImmutable $now, ?Contact $existing = null, int $acceptedContacts = 0, int $sentRequests = 0): Contact

@@ -96,6 +96,7 @@ final class ContactTest extends BaseTest
         yield 'Received and ignored' => ['/received', ['state' => 'ignored'], []];
         yield 'Sent, newest first' => ['/sent', [], [ContactTestDataSeeder::IGNORED_ID, ContactTestDataSeeder::ACCEPTED_ID]];
         yield 'Sent and accepted' => ['/sent', ['state' => 'accepted'], [ContactTestDataSeeder::ACCEPTED_ID]];
+        yield 'Sent and pending' => ['/sent', ['state' => 'asked'], [ContactTestDataSeeder::IGNORED_ID]];
         yield 'Sent and still open' => ['/sent', ['state' => ['asked', 'ignored']], [ContactTestDataSeeder::IGNORED_ID]];
     }
 
@@ -167,6 +168,28 @@ final class ContactTest extends BaseTest
         $contacts = $this->ok(Request::METHOD_GET, self::CONTACTS . '/with/' . $this->userIdOf($member), [], $username);
 
         self::assertSame($expectedIds, array_column($contacts, 'id'));
+    }
+
+    /**
+     * Aucune lecture ne dit à l'auteur qu'on l'a ignoré, ni par l'état ni par la date.
+     */
+    public function testAnIgnoredRequestLooksPendingToItsAuthor(): void
+    {
+        $this->getManager()->getConnection()->update('contact', ['updated_at' => '2026-01-09 10:00:00'], ['id' => ContactTestDataSeeder::IGNORED_ID]);
+
+        $sent = $this->ok(Request::METHOD_GET, self::CONTACTS . '/sent?state=ignored', [], 'user_member');
+        $with = $this->ok(Request::METHOD_GET, self::CONTACTS . '/with/' . $this->userIdOf('user_admin'), [], 'user_member');
+        $item = $this->ok(Request::METHOD_GET, self::IGNORED, [], 'user_member');
+
+        foreach ([$sent[0], $with[0], $item] as $contact) {
+            self::assertSame(ContactTestDataSeeder::IGNORED_ID, $contact['id']);
+            self::assertSame('asked', $contact['state']);
+            self::assertSame($contact['createdAt'], $contact['updatedAt']);
+        }
+
+        $received = $this->ok(Request::METHOD_GET, self::IGNORED, [], 'user_admin');
+        self::assertSame('ignored', $received['state']);
+        self::assertNotSame($received['createdAt'], $received['updatedAt']);
     }
 
     // ------------------------------------------------------------------ demande

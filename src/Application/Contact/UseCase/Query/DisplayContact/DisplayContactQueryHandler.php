@@ -24,8 +24,9 @@ final readonly class DisplayContactQueryHandler implements QueryHandlerInterface
     {
         $contact = $this->repository->findById(ContactId::fromString($query->contactId)) ?? throw new ContactNotFoundException();
 
-        $contact->assertVisibleTo(MemberId::fromString($query->viewerId));
+        $viewerId = MemberId::fromString($query->viewerId);
+        $contact->assertVisibleTo($viewerId);
 
-        return ContactItem::fromContact($contact, $this->members->findByIds([$contact->getRequesterId(), $contact->getRecipientId()]));
+        return ContactItem::fromContact($contact, $this->members->findByIds([$contact->getRequesterId(), $contact->getRecipientId()]), $viewerId);
     }
 }

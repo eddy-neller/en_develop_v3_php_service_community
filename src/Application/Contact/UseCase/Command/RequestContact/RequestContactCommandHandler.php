@@ -60,7 +60,7 @@ final readonly class RequestContactCommandHandler implements CommandHandlerInter
             $this->repository->add($contact);
             $this->eventBus->publishAll($contact->releaseEvents());
 
-            return ContactItem::fromContact($contact, $members);
+            return ContactItem::fromContact($contact, $members, $requesterId);
         });
     }
 }

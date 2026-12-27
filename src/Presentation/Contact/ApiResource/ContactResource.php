@@ -42,7 +42,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - la demande se lit par ses deux membres, plus seulement par son auteur ; un autre reçoit 404 ;
  * - le destinataire rompt aussi un contact accepté ; une demande en attente ou ignorée reste à son
  *   seul auteur ;
- * - une demande ignorée peut encore être acceptée par son destinataire ;
+ * - une demande ignorée peut encore être acceptée par son destinataire ; son auteur, à qui l'ancienne
+ *   API le disait, la voit toujours en attente (`asked`), à sa date d'envoi ;
  * - `GET /contacts/with/{userAccountId}` est nouvelle : la demande qui lie le membre à un autre.
  */
 #[ApiResource(
@@ -96,14 +97,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
                     new Model\Parameter(
                         name: 'state',
                         in: 'query',
-                        description: 'Only the requests in this state: asked, accepted or ignored.',
+                        description: 'Only the requests in this state: asked or accepted. Ignored means asked: the author is not told.',
                         required: false,
                         schema: ['type' => 'string', 'enum' => ['asked', 'accepted', 'ignored']],
                     ),
                     new Model\Parameter(
                         name: 'state[]',
                         in: 'query',
-                        description: 'Only the requests in one of these states.',
+                        description: 'Only the requests in one of these states. Ignored means asked: the author is not told.',
                         required: false,
                         schema: ['type' => 'array', 'items' => ['type' => 'string', 'enum' => ['asked', 'accepted', 'ignored']]],
                         explode: true,
@@ -193,7 +194,7 @@ final class ContactResource
     public string $id;
 
     /**
-     * `asked`, `accepted` ou `ignored`.
+     * `asked`, `accepted` ou `ignored`, ce dernier pour le seul destinataire.
      */
     #[Groups(['contact:read'])]
     public string $state;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Contact\ReadModel;
 
 use App\Domain\Contact\Model\Contact;
+use App\Domain\Contact\ValueObject\MemberId;
 use DateTimeImmutable;
 
 /**
@@ -31,22 +32,24 @@ final readonly class ContactItem
     }
 
     /**
+     * La demande telle que la voit ce lecteur (`Contact::statusSeenBy()`).
+     *
      * @param array<string, ContactMember> $members les membres de la page, indexés par compte
      */
-    public static function fromContact(Contact $contact, array $members): self
+    public static function fromContact(Contact $contact, array $members, MemberId $viewer): self
     {
         $requesterId = $contact->getRequesterId()->toString();
         $recipientId = $contact->getRecipientId()->toString();
 
         return new self(
             id: $contact->getId()->toString(),
-            status: $contact->getStatus()->value,
+            status: $contact->statusSeenBy($viewer)->value,
             requesterId: $requesterId,
             requester: $members[$requesterId] ?? null,
             recipientId: $recipientId,
             recipient: $members[$recipientId] ?? null,
             createdAt: $contact->getCreatedAt(),
-            updatedAt: $contact->getUpdatedAt(),
+            updatedAt: $contact->updatedAtSeenBy($viewer),
         );
     }
 }

@@ -59,6 +59,6 @@ final readonly class AnswerContactCommandHandler implements CommandHandlerInterf
             return $contact;
         });
 
-        return ContactItem::fromContact($contact, $this->members->findByIds([$contact->getRequesterId(), $contact->getRecipientId()]));
+        return ContactItem::fromContact($contact, $this->members->findByIds([$contact->getRequesterId(), $contact->getRecipientId()]), $memberId);
     }
 }

@@ -222,6 +222,23 @@ final class Contact
         return $this->requesterId->equals($member) || $this->recipientId->equals($member);
     }
 
+    /**
+     * L'état tel que ce membre peut le connaître : ignorée, une demande reste en attente pour son
+     * auteur, qui n'a pas à savoir qu'on l'a ignoré.
+     */
+    public function statusSeenBy(MemberId $member): ContactStatus
+    {
+        return $this->isSecretlyIgnoredFor($member) ? ContactStatus::Asked : $this->status;
+    }
+
+    /**
+     * La date suit l'état (`statusSeenBy()`) : celle de la réponse dirait à l'auteur qu'il y en a une.
+     */
+    public function updatedAtSeenBy(MemberId $member): DateTimeImmutable
+    {
+        return $this->isSecretlyIgnoredFor($member) ? $this->createdAt : $this->updatedAt;
+    }
+
     public function getId(): ContactId
     {
         return $this->id;
@@ -282,6 +299,11 @@ final class Contact
         if ($requesterAcceptedContacts >= self::MAX_CONTACTS) {
             throw ContactLimitReachedException::forRequester(self::MAX_CONTACTS);
         }
+    }
+
+    private function isSecretlyIgnoredFor(MemberId $member): bool
+    {
+        return ContactStatus::Ignored === $this->status && !$this->recipientId->equals($member);
     }
 
     private function touch(DateTimeImmutable $now): void
