@@ -149,7 +149,7 @@
 'Two answers of a question cannot have the same title.': 'Deux réponses d''une même question ne peuvent pas avoir le même titre.'
 'You cannot add yourself to your contacts.': 'Vous ne pouvez pas vous ajouter à vos contacts.'
 'You cannot have more than %limit% contacts.': 'Vous ne pouvez pas avoir plus de %limit% contacts.'
-'You cannot have more than %limit% contacts and pending requests.': 'Vous ne pouvez pas avoir plus de %limit% contacts et demandes en attente.'
+'You cannot have more than %limit% unanswered requests. Withdraw one to send another.': 'Vous ne pouvez pas avoir plus de %limit% demandes sans réponse. Retirez-en une pour en envoyer une autre.'
 'You cannot select more than %max% messages at once.': 'Vous ne pouvez pas sélectionner plus de %max% messages à la fois.'
 'You cannot send a message to yourself.': 'Vous ne pouvez pas vous envoyer un message.'
 'You have already sent a request to this member.': 'Vous avez déjà envoyé une demande à ce membre.'

@@ -8,17 +8,20 @@ use App\Domain\SharedKernel\Exception\ConflictInterface;
 
 final class ContactLimitReachedException extends ContactDomainException implements ConflictInterface
 {
-    public static function forLimit(int $limit): self
+    /**
+     * Le membre qui agit, en demandant ou en acceptant, a déjà tous ses contacts.
+     */
+    public static function forContacts(int $limit): self
     {
-        return new self('You cannot have more than %limit% contacts and pending requests.', parameters: ['%limit%' => $limit]);
+        return new self('You cannot have more than %limit% contacts.', parameters: ['%limit%' => $limit]);
     }
 
     /**
-     * À l'acceptation : le destinataire, qui répond, a déjà tous ses contacts.
+     * Pour l'auteur, une demande ignorée est une demande sans réponse.
      */
-    public static function forRecipient(int $limit): self
+    public static function forSentRequests(int $limit): self
     {
-        return new self('You cannot have more than %limit% contacts.', parameters: ['%limit%' => $limit]);
+        return new self('You cannot have more than %limit% unanswered requests. Withdraw one to send another.', parameters: ['%limit%' => $limit]);
     }
 
     /**

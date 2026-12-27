@@ -40,15 +40,15 @@ interface ContactRepositoryInterface
     public function findBetween(MemberId $first, MemberId $second): ?Contact;
 
     /**
-     * Ce qui compte dans la limite de `Contact::MAX_ACTIVE_CONTACTS` : demandes en attente, envoyées
-     * ou reçues, et contacts acceptés.
-     */
-    public function countActiveOf(MemberId $member): int;
-
-    /**
      * Les contacts acceptés du membre, qu'il ait envoyé la demande ou l'ait reçue.
      */
     public function countAcceptedOf(MemberId $member): int;
+
+    /**
+     * Les demandes envoyées et pas acceptées, en attente ou ignorées : ce qui compte dans la limite de
+     * `Contact::MAX_SENT_REQUESTS`.
+     */
+    public function countUnacceptedSentBy(MemberId $member): int;
 
     /**
      * Les demandes reçues qui attendent encore une réponse.

@@ -84,14 +84,30 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
         return $entity instanceof ContactEntity ? $this->mapper->toDomain($entity) : null;
     }
 
-    public function countActiveOf(MemberId $member): int
-    {
-        return $this->countOf($member, [ContactStatus::Asked, ContactStatus::Accepted]);
-    }
-
     public function countAcceptedOf(MemberId $member): int
     {
-        return $this->countOf($member, [ContactStatus::Accepted]);
+        return (int) $this->em->createQueryBuilder()
+            ->select('COUNT(c.id)')
+            ->from(ContactEntity::class, 'c')
+            ->where('c.requesterId = :member OR c.recipientId = :member')
+            ->andWhere('c.status = :accepted')
+            ->setParameter('member', $member->toString())
+            ->setParameter('accepted', ContactStatus::Accepted->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    public function countUnacceptedSentBy(MemberId $member): int
+    {
+        return (int) $this->em->createQueryBuilder()
+            ->select('COUNT(c.id)')
+            ->from(ContactEntity::class, 'c')
+            ->where('c.requesterId = :member')
+            ->andWhere('c.status != :accepted')
+            ->setParameter('member', $member->toString())
+            ->setParameter('accepted', ContactStatus::Accepted->value)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 
     public function countPendingReceivedBy(MemberId $member): int
@@ -180,24 +196,6 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
 
         $this->em->remove($entity);
         $this->em->flush();
-    }
-
-    /**
-     * Demandes du membre dans l'un de ces états, envoyées ou reçues.
-     *
-     * @param list<ContactStatus> $statuses
-     */
-    private function countOf(MemberId $member, array $statuses): int
-    {
-        return (int) $this->em->createQueryBuilder()
-            ->select('COUNT(c.id)')
-            ->from(ContactEntity::class, 'c')
-            ->where('c.requesterId = :member OR c.recipientId = :member')
-            ->andWhere('c.status IN (:statuses)')
-            ->setParameter('member', $member->toString())
-            ->setParameter('statuses', array_map(static fn (ContactStatus $status): string => $status->value, $statuses))
-            ->getQuery()
-            ->getSingleScalarResult();
     }
 
     /**

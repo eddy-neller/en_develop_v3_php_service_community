@@ -15,6 +15,7 @@ use App\Domain\Contact\ValueObject\ContactStatus;
 use App\Domain\SharedKernel\Exception\InvalidUuidException;
 use App\Tests\Application\Unit\Contact\ContactIds;
 use App\Tests\Application\Unit\Contact\ContactTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class RequestContactTest extends TestCase
@@ -75,15 +76,31 @@ final class RequestContactTest extends TestCase
         $this->handler()->handle(new RequestContactCommand(ContactIds::ALICE, ContactIds::BOB));
     }
 
-    public function testTheRequesterLimitIsCountedUnderLock(): void
+    public static function provideRequestersWithoutRoom(): iterable
     {
-        for ($i = 0; $i < Contact::MAX_ACTIVE_CONTACTS; ++$i) {
-            $this->storeContact(ContactIds::ALICE, sprintf('660e8400-e29b-41d4-a716-%012d', $i), ContactStatus::Accepted, sprintf('880e8400-e29b-41d4-a716-%012d', $i));
-        }
+        yield 'all their contacts' => [Contact::MAX_CONTACTS, ContactStatus::Accepted, 'You cannot have more than 200 contacts.'];
+        yield 'all their requests, pending' => [Contact::MAX_SENT_REQUESTS, ContactStatus::Asked, 'You cannot have more than 50 unanswered requests.'];
+        yield 'all their requests, ignored' => [Contact::MAX_SENT_REQUESTS, ContactStatus::Ignored, 'You cannot have more than 50 unanswered requests.'];
+    }
+
+    #[DataProvider('provideRequestersWithoutRoom')]
+    public function testTheRequesterLimitsAreCounted(int $count, ContactStatus $status, string $message): void
+    {
+        $this->storeContactsOfAlice($count, $status);
 
         $this->expectException(ContactLimitReachedException::class);
+        $this->expectExceptionMessage($message);
 
         $this->handler()->handle(new RequestContactCommand(ContactIds::ALICE, ContactIds::BOB));
+    }
+
+    public function testReceivedRequestsDoNotCountInTheLimit(): void
+    {
+        $this->storeContactsOfAlice(Contact::MAX_SENT_REQUESTS, ContactStatus::Asked, received: true);
+
+        $item = $this->handler()->handle(new RequestContactCommand(ContactIds::ALICE, ContactIds::BOB));
+
+        $this->assertSame('asked', $item->status);
     }
 
     public function testAnInvalidIdentifierIsRefusedBeforeAnyLock(): void
@@ -94,6 +111,20 @@ final class RequestContactTest extends TestCase
             $this->handler()->handle(new RequestContactCommand(ContactIds::ALICE, 'not-a-uuid'));
         } finally {
             $this->assertSame([], $this->contacts->lockedMembers);
+        }
+    }
+
+    private function storeContactsOfAlice(int $count, ContactStatus $status, bool $received = false): void
+    {
+        for ($i = 0; $i < $count; ++$i) {
+            $other = sprintf('660e8400-e29b-41d4-a716-%012d', $i);
+
+            $this->storeContact(
+                requester: $received ? $other : ContactIds::ALICE,
+                recipient: $received ? ContactIds::ALICE : $other,
+                status: $status,
+                id: sprintf('880e8400-e29b-41d4-a716-%012d', $i),
+            );
         }
     }
 

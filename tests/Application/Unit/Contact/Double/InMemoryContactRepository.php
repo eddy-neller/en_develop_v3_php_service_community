@@ -62,11 +62,11 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
         return null;
     }
 
-    public function countActiveOf(MemberId $member): int
+    public function countUnacceptedSentBy(MemberId $member): int
     {
         return count(array_filter(
             $this->contacts,
-            static fn (Contact $contact): bool => $contact->involves($member) && ContactStatus::Ignored !== $contact->getStatus(),
+            static fn (Contact $contact): bool => $contact->getRequesterId()->equals($member) && ContactStatus::Accepted !== $contact->getStatus(),
         ));
     }
 

@@ -35,13 +35,18 @@ final class Contact
     use DomainEventTrait;
 
     /**
-     * Demandes en attente, envoyées ou reçues, et contacts acceptés, au plus, par membre : la limite
-     * de l'API en_develop_v2. Une demande ignorée ne compte pas.
-     *
-     * Rien n'empêche d'en recevoir davantage : l'acceptation vérifie donc à son tour que ni l'un ni
-     * l'autre n'a déjà ce nombre de contacts acceptés.
+     * Contacts acceptés au plus par membre, vérifiés à l'envoi pour l'auteur et à l'acceptation pour
+     * les deux membres. L'API en_develop_v2 n'avait qu'une limite, 50, demandes en attente comprises.
      */
-    public const int MAX_ACTIVE_CONTACTS = 50;
+    public const int MAX_CONTACTS = 200;
+
+    /**
+     * Demandes envoyées et pas acceptées, au plus, par membre. Une demande ignorée compte : son auteur
+     * la voit toujours en attente, et ne plus la compter lui apprendrait qu'elle a été ignorée. Il
+     * libère une place en la retirant. Les demandes reçues ne comptent pas : le membre ne choisit pas
+     * d'en recevoir.
+     */
+    public const int MAX_SENT_REQUESTS = 50;
 
     private function __construct(
         private readonly ContactId $id,
@@ -54,11 +59,12 @@ final class Contact
     }
 
     /**
-     * Le cas d'usage a lu, sous verrou, la demande qui lie déjà ces deux membres et le nombre de
-     * contacts actifs de l'auteur ; la règle se décide ici.
+     * Le cas d'usage a lu, sous verrou, la demande qui lie déjà ces deux membres, et compté les
+     * contacts et les demandes envoyées de l'auteur ; la règle se décide ici.
      *
-     * @param self|null $existing                la demande entre ces deux membres, dans un sens ou dans l'autre
-     * @param int       $requesterActiveContacts demandes en attente et contacts acceptés de l'auteur
+     * @param self|null $existing                  la demande entre ces deux membres, dans un sens ou dans l'autre
+     * @param int       $requesterAcceptedContacts contacts acceptés de l'auteur
+     * @param int       $requesterSentRequests     demandes envoyées par l'auteur, en attente ou ignorées
      *
      * @throws ContactWithSelfException
      * @throws ContactAlreadyExistsException
@@ -69,7 +75,8 @@ final class Contact
         MemberId $requesterId,
         MemberId $recipientId,
         ?self $existing,
-        int $requesterActiveContacts,
+        int $requesterAcceptedContacts,
+        int $requesterSentRequests,
         DateTimeImmutable $now,
     ): self {
         if ($requesterId->equals($recipientId)) {
@@ -80,8 +87,12 @@ final class Contact
             self::refuseSecondRequest($existing, $requesterId);
         }
 
-        if ($requesterActiveContacts >= self::MAX_ACTIVE_CONTACTS) {
-            throw ContactLimitReachedException::forLimit(self::MAX_ACTIVE_CONTACTS);
+        if ($requesterAcceptedContacts >= self::MAX_CONTACTS) {
+            throw ContactLimitReachedException::forContacts(self::MAX_CONTACTS);
+        }
+
+        if ($requesterSentRequests >= self::MAX_SENT_REQUESTS) {
+            throw ContactLimitReachedException::forSentRequests(self::MAX_SENT_REQUESTS);
         }
 
         $contact = new self(
@@ -264,12 +275,12 @@ final class Contact
      */
     private function assertRoomForAContact(int $recipientAcceptedContacts, int $requesterAcceptedContacts): void
     {
-        if ($recipientAcceptedContacts >= self::MAX_ACTIVE_CONTACTS) {
-            throw ContactLimitReachedException::forRecipient(self::MAX_ACTIVE_CONTACTS);
+        if ($recipientAcceptedContacts >= self::MAX_CONTACTS) {
+            throw ContactLimitReachedException::forContacts(self::MAX_CONTACTS);
         }
 
-        if ($requesterAcceptedContacts >= self::MAX_ACTIVE_CONTACTS) {
-            throw ContactLimitReachedException::forRequester(self::MAX_ACTIVE_CONTACTS);
+        if ($requesterAcceptedContacts >= self::MAX_CONTACTS) {
+            throw ContactLimitReachedException::forRequester(self::MAX_CONTACTS);
         }
     }
 

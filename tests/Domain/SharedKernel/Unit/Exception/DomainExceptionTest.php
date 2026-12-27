@@ -34,10 +34,10 @@ final class DomainExceptionTest extends TestCase
 
     public function testAFactoryKeepsTheTemplateOfItsMessage(): void
     {
-        $exception = ContactLimitReachedException::forLimit(50);
+        $exception = ContactLimitReachedException::forContacts(50);
 
-        self::assertSame('You cannot have more than 50 contacts and pending requests.', $exception->getMessage());
-        self::assertSame('You cannot have more than %limit% contacts and pending requests.', $exception->getMessageTemplate());
+        self::assertSame('You cannot have more than 50 contacts.', $exception->getMessage());
+        self::assertSame('You cannot have more than %limit% contacts.', $exception->getMessageTemplate());
         self::assertSame(['%limit%' => '50'], $exception->getMessageParameters());
     }
 }

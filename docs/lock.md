@@ -35,7 +35,7 @@ sont pas ralenties.
 
 | Module | Méthode | Nom du verrou | Cas d'usage | Ce qu'il protège |
 |---|---|---|---|---|
-| Contact | `lockMembers()` | `community-contact-<membre>`, un par membre | `RequestContact`, `AnswerContact` | une seule demande par paire de membres, et la limite de 50 contacts |
+| Contact | `lockMembers()` | `community-contact-<membre>`, un par membre | `RequestContact`, `AnswerContact` | une seule demande par paire de membres, et les limites de 200 contacts acceptés et de 50 demandes envoyées |
 | Mailbox | `lockMailboxes()` | `community-mailbox-<membre>`, un par destinataire | `SendMessage` | les plafonds d'une boîte : 80 non lus, 2 000 messages |
 | Gallery | `lockTree()` | `gallery_category_tree` | `CreateCategory`, `UpdateCategory`, `DeleteCategory` | l'arbre des catégories |
 | Jukebox | `lockTree()` | `jukebox_category_tree` | les mêmes | l'arbre des catégories |

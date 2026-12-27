@@ -94,15 +94,15 @@ final class AnswerContactTest extends TestCase
 
     public static function provideMembersWithAllTheirContacts(): iterable
     {
-        yield 'the recipient' => [ContactIds::BOB, 'You cannot have more than 50 contacts.'];
-        yield 'the requester' => [ContactIds::ALICE, 'This member already has 50 contacts, the maximum.'];
+        yield 'the recipient' => [ContactIds::BOB, 'You cannot have more than 200 contacts.'];
+        yield 'the requester' => [ContactIds::ALICE, 'This member already has 200 contacts, the maximum.'];
     }
 
     #[DataProvider('provideMembersWithAllTheirContacts')]
     public function testAcceptingIsRefusedWhenAMemberHasAllTheirContacts(string $full, string $message): void
     {
         $this->storeContact();
-        for ($i = 1; $i <= Contact::MAX_ACTIVE_CONTACTS; ++$i) {
+        for ($i = 1; $i <= Contact::MAX_CONTACTS; ++$i) {
             $this->storeContact(
                 requester: $full,
                 recipient: sprintf('660e8400-e29b-41d4-a716-%012d', $i),

@@ -112,15 +112,15 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->assertNull($this->repository->findBetween($this->member(self::BOB), $this->member(self::CAROL)));
     }
 
-    public function testCountActiveOfCountsPendingAndAcceptedRequestsOnBothSidesButNotIgnoredOnes(): void
+    public function testCountUnacceptedSentByCountsThePendingAndIgnoredRequestsTheMemberSent(): void
     {
         $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB));
-        $this->repository->add($this->contact(self::SECOND_ID, self::CAROL, self::ALICE));
-        $this->repository->add($this->contact(self::THIRD_ID, self::DAVE, self::ALICE, ContactStatus::Accepted));
-        $this->repository->add($this->contact(self::FOURTH_ID, self::ALICE, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee', ContactStatus::Ignored));
+        $this->repository->add($this->contact(self::SECOND_ID, self::ALICE, self::CAROL, ContactStatus::Ignored));
+        $this->repository->add($this->contact(self::THIRD_ID, self::ALICE, self::DAVE, ContactStatus::Accepted));
+        $this->repository->add($this->contact(self::FOURTH_ID, self::ERIN, self::ALICE));
 
-        $this->assertSame(3, $this->repository->countActiveOf($this->member(self::ALICE)));
-        $this->assertSame(1, $this->repository->countActiveOf($this->member(self::BOB)));
+        $this->assertSame(2, $this->repository->countUnacceptedSentBy($this->member(self::ALICE)));
+        $this->assertSame(0, $this->repository->countUnacceptedSentBy($this->member(self::BOB)));
     }
 
     public function testCountAcceptedOfCountsOnlyTheContactsOnBothSides(): void

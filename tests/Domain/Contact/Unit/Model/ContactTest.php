@@ -68,7 +68,8 @@ final class ContactTest extends TestCase
             requesterId: $this->member(self::REQUESTER_ID),
             recipientId: $this->member(self::REQUESTER_ID),
             existing: null,
-            requesterActiveContacts: 0,
+            requesterAcceptedContacts: 0,
+            requesterSentRequests: 0,
             now: new DateTimeImmutable('2026-01-01 10:00:00'),
         );
     }
@@ -95,17 +96,28 @@ final class ContactTest extends TestCase
         );
     }
 
-    public function testRequestRefusesBeyondTheLimit(): void
+    public static function provideRequestersWithoutRoom(): iterable
     {
-        $this->expectException(ContactLimitReachedException::class);
-        $this->expectExceptionMessage('You cannot have more than 50 contacts and pending requests.');
-
-        $this->requestContact(new DateTimeImmutable('2026-01-01 10:00:00'), activeContacts: Contact::MAX_ACTIVE_CONTACTS);
+        yield 'contacts' => [Contact::MAX_CONTACTS, 0, 'You cannot have more than 200 contacts.'];
+        yield 'sent requests' => [0, Contact::MAX_SENT_REQUESTS, 'You cannot have more than 50 unanswered requests. Withdraw one to send another.'];
     }
 
-    public function testRequestIsAllowedJustBelowTheLimit(): void
+    #[DataProvider('provideRequestersWithoutRoom')]
+    public function testRequestRefusesBeyondALimit(int $acceptedContacts, int $sentRequests, string $message): void
     {
-        $contact = $this->requestContact(new DateTimeImmutable('2026-01-01 10:00:00'), activeContacts: Contact::MAX_ACTIVE_CONTACTS - 1);
+        $this->expectException(ContactLimitReachedException::class);
+        $this->expectExceptionMessage($message);
+
+        $this->requestContact(new DateTimeImmutable('2026-01-01 10:00:00'), acceptedContacts: $acceptedContacts, sentRequests: $sentRequests);
+    }
+
+    public function testRequestIsAllowedJustBelowTheLimits(): void
+    {
+        $contact = $this->requestContact(
+            new DateTimeImmutable('2026-01-01 10:00:00'),
+            acceptedContacts: Contact::MAX_CONTACTS - 1,
+            sentRequests: Contact::MAX_SENT_REQUESTS - 1,
+        );
 
         $this->assertSame(ContactStatus::Asked, $contact->getStatus());
     }
@@ -216,8 +228,8 @@ final class ContactTest extends TestCase
 
     public static function provideMembersWithoutRoom(): iterable
     {
-        yield 'the recipient' => [Contact::MAX_ACTIVE_CONTACTS, 0, 'You cannot have more than 50 contacts.'];
-        yield 'the requester' => [0, Contact::MAX_ACTIVE_CONTACTS, 'This member already has 50 contacts, the maximum.'];
+        yield 'the recipient' => [Contact::MAX_CONTACTS, 0, 'You cannot have more than 200 contacts.'];
+        yield 'the requester' => [0, Contact::MAX_CONTACTS, 'This member already has 200 contacts, the maximum.'];
     }
 
     #[DataProvider('provideMembersWithoutRoom')]
@@ -240,7 +252,7 @@ final class ContactTest extends TestCase
     {
         $contact = $this->reconstituteContact();
 
-        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, Contact::MAX_ACTIVE_CONTACTS - 1, Contact::MAX_ACTIVE_CONTACTS - 1, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, Contact::MAX_CONTACTS - 1, Contact::MAX_CONTACTS - 1, new DateTimeImmutable('2026-02-01 10:00:00'));
 
         $this->assertSame(ContactStatus::Accepted, $contact->getStatus());
     }
@@ -249,7 +261,7 @@ final class ContactTest extends TestCase
     {
         $contact = $this->reconstituteContact();
 
-        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Ignored, Contact::MAX_ACTIVE_CONTACTS, Contact::MAX_ACTIVE_CONTACTS, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Ignored, Contact::MAX_CONTACTS, Contact::MAX_CONTACTS, new DateTimeImmutable('2026-02-01 10:00:00'));
 
         $this->assertSame(ContactStatus::Ignored, $contact->getStatus());
     }
@@ -337,14 +349,15 @@ final class ContactTest extends TestCase
 
     // ------------------------------------------------------------------ helpers
 
-    private function requestContact(DateTimeImmutable $now, ?Contact $existing = null, int $activeContacts = 0): Contact
+    private function requestContact(DateTimeImmutable $now, ?Contact $existing = null, int $acceptedContacts = 0, int $sentRequests = 0): Contact
     {
         return Contact::request(
             id: ContactId::fromString(self::CONTACT_ID),
             requesterId: $this->member(self::REQUESTER_ID),
             recipientId: $this->member(self::RECIPIENT_ID),
             existing: $existing,
-            requesterActiveContacts: $activeContacts,
+            requesterAcceptedContacts: $acceptedContacts,
+            requesterSentRequests: $sentRequests,
             now: $now,
         );
     }

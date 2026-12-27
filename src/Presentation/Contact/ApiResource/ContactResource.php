@@ -128,7 +128,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/contacts',
             openapi: new Model\Operation(
                 summary: 'Asks a member to become a contact',
-                description: 'At most 50 pending requests and accepted contacts per member. One request between two members, whichever way it goes.',
+                description: 'At most 200 accepted contacts per member, and 50 sent requests that are not accepted, ignored ones included. One request between two members, whichever way it goes.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('IS_AUTHENTICATED_FULLY')",
@@ -141,7 +141,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
                 summary: 'Answers a request: accepted or ignored',
-                description: 'Its recipient only. An ignored request can still be accepted; an accepted one no longer changes. Accepting is refused when either member already has 50 accepted contacts.',
+                description: 'Its recipient only. An ignored request can still be accepted; an accepted one no longer changes. Accepting is refused when either member already has 200 accepted contacts.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('IS_AUTHENTICATED_FULLY')",

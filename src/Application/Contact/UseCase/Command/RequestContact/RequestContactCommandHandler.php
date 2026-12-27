@@ -17,7 +17,7 @@ use App\Domain\Contact\ValueObject\MemberId;
 
 /**
  * Les deux membres sont verrouillés avant toute lecture qui décide : la demande qui les lie déjà et
- * le nombre de contacts de l'auteur sont lus sous verrou, et `Contact::request()` tranche.
+ * les nombres de contacts et de demandes de l'auteur sont lus sous verrou, et `Contact::request()` tranche.
  *
  * Le destinataire doit être un membre connu ici, l'auteur non : il vit chez `service_identity`, et le
  * membre qui vient de s'inscrire peut demander avant que son inscription soit arrivée par le bus.
@@ -46,7 +46,8 @@ final readonly class RequestContactCommandHandler implements CommandHandlerInter
                 requesterId: $requesterId,
                 recipientId: $recipientId,
                 existing: $this->repository->findBetween($requesterId, $recipientId),
-                requesterActiveContacts: $this->repository->countActiveOf($requesterId),
+                requesterAcceptedContacts: $this->repository->countAcceptedOf($requesterId),
+                requesterSentRequests: $this->repository->countUnacceptedSentBy($requesterId),
                 now: $this->clock->now(),
             );
 

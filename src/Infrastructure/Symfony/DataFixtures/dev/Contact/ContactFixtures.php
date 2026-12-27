@@ -32,8 +32,8 @@ use Ramsey\Uuid\Uuid;
  * chacun, pour que leurs carnets ne soient pas vides non plus.
  *
  * Les règles du domaine tiennent comme en production : une seule ligne par paire de membres, quel
- * que soit le sens, et `Contact::MAX_ACTIVE_CONTACTS` au plus par membre, demandes en attente
- * comprises ; un lien qui les enfreindrait n'est pas écrit.
+ * que soit le sens, et au plus `Contact::MAX_CONTACTS` contacts et `Contact::MAX_SENT_REQUESTS`
+ * demandes envoyées par membre ; un lien qui les enfreindrait n'est pas écrit.
  */
 final class ContactFixtures extends Fixture implements DependentFixtureInterface, FixtureGroupInterface
 {
@@ -52,8 +52,11 @@ final class ContactFixtures extends Fixture implements DependentFixtureInterface
     /** @var array<string, true> les paires déjà liées, clé ordonnée : une seule ligne par paire */
     private array $pairs = [];
 
-    /** @var array<string, int> demandes en attente et contacts acceptés, par membre */
-    private array $activeCounts = [];
+    /** @var array<string, int> contacts acceptés, par membre */
+    private array $contactCounts = [];
+
+    /** @var array<string, int> demandes envoyées et pas acceptées, par membre */
+    private array $sentCounts = [];
 
     public function __construct(
         private readonly DoctrineContactRepository $contacts,
@@ -63,7 +66,8 @@ final class ContactFixtures extends Fixture implements DependentFixtureInterface
     public function load(ObjectManager $manager): void
     {
         $this->pairs = [];
-        $this->activeCounts = [];
+        $this->contactCounts = [];
+        $this->sentCounts = [];
 
         $faker = Factory::create();
         $members = MemberFixtures::userAccountIds();
@@ -151,16 +155,24 @@ final class ContactFixtures extends Fixture implements DependentFixtureInterface
             return;
         }
 
-        $active = ContactStatus::Ignored !== $status;
-        if ($active && (!$this->hasRoom($requester) || !$this->hasRoom($recipient))) {
-            return;
+        $requesterContacts = $this->contactCounts[$requester] ?? 0;
+        $recipientContacts = $this->contactCounts[$recipient] ?? 0;
+        $requesterSent = $this->sentCounts[$requester] ?? 0;
+
+        if (ContactStatus::Accepted === $status) {
+            if (max($requesterContacts, $recipientContacts) >= Contact::MAX_CONTACTS) {
+                return;
+            }
+            $this->contactCounts[$requester] = $requesterContacts + 1;
+            $this->contactCounts[$recipient] = $recipientContacts + 1;
+        } else {
+            if ($requesterSent >= Contact::MAX_SENT_REQUESTS) {
+                return;
+            }
+            $this->sentCounts[$requester] = $requesterSent + 1;
         }
 
         $this->pairs[$pair] = true;
-        if ($active) {
-            $this->activeCounts[$requester] = ($this->activeCounts[$requester] ?? 0) + 1;
-            $this->activeCounts[$recipient] = ($this->activeCounts[$recipient] ?? 0) + 1;
-        }
 
         $createdAt = DateTimeImmutable::createFromMutable($faker->dateTimeBetween('-2 years', '-1 day'));
         // Une demande en attente n'a pas bougé depuis son envoi ; une réponse est venue plus tard.
@@ -176,11 +188,6 @@ final class ContactFixtures extends Fixture implements DependentFixtureInterface
             createdAt: $createdAt,
             updatedAt: $updatedAt,
         ));
-    }
-
-    private function hasRoom(string $member): bool
-    {
-        return ($this->activeCounts[$member] ?? 0) < Contact::MAX_ACTIVE_CONTACTS;
     }
 
     private function pairKey(string $first, string $second): string
