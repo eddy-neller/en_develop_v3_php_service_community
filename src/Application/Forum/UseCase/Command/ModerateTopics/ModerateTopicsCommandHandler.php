@@ -23,6 +23,9 @@ use App\Domain\Forum\ValueObject\TopicModeration;
  * Ouvrir, fermer, épingler ou désépingler plusieurs sujets d'un coup. Tout ou rien : un seul sujet
  * inconnu, et aucun ne change (404). Un sujet déjà dans l'état demandé compte, sans fait publié.
  *
+ * Les sujets sont lus verrouillés : lus sans verrou, un déplacement fait entre-temps serait annulé par
+ * la sauvegarde, qui remettrait le sujet dans la catégorie de sa lecture.
+ *
  * L'action est validée à l'entrée de l'API ; une valeur hors de `TopicModeration` n'arrive ici que
  * par une erreur de programmation.
  */
@@ -44,12 +47,11 @@ final readonly class ModerateTopicsCommandHandler implements CommandHandlerInter
         $topicIds = array_map(TopicId::fromString(...), array_values(array_unique($command->topicIds)));
 
         $topics = $this->transactional->transactional(function () use ($moderation, $topicIds): array {
-            $topics = $this->topics->findByIds($topicIds);
-
-            if (count($topics) !== count($topicIds)) {
-                throw new TopicNotFoundException();
-            }
-
+            $locked = $this->topics->findByIdsForUpdate($topicIds);
+            $topics = array_map(
+                static fn (TopicId $id): Topic => $locked[$id->toString()] ?? throw new TopicNotFoundException(),
+                $topicIds,
+            );
             $now = $this->clock->now();
 
             foreach ($topics as $topic) {

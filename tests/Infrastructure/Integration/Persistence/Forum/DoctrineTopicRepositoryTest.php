@@ -17,6 +17,7 @@ use App\Domain\Forum\ValueObject\TopicModeration;
 use App\Domain\Forum\ValueObject\TopicTitle;
 use App\Domain\SharedKernel\ValueObject\Slug;
 use DateTimeImmutable;
+use Doctrine\ORM\TransactionRequiredException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -211,15 +212,30 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         $this->assertNull($this->em->getConnection()->transactional(fn (): ?Topic => $this->topics->findByIdForUpdate(TopicId::fromString(self::UNKNOWN))));
     }
 
-    public function testFindByIdsKeepsTheRequestedOrderAndSkipsUnknownIds(): void
+    /**
+     * L'ordre du résultat est celui des verrous : le même, quel que soit l'ordre demandé.
+     */
+    public function testFindByIdsForUpdateLocksInTheOrderOfTheIdsAndSkipsUnknownOnes(): void
     {
-        $first = $this->openTopic(self::PC);
-        $second = $this->openTopic(self::MISC);
+        $ids = [$this->openTopic(self::PC), $this->openTopic(self::MISC), $this->openTopic(self::PC)];
+        sort($ids);
 
-        $topics = $this->topics->findByIds([TopicId::fromString($second), TopicId::fromString(self::UNKNOWN), TopicId::fromString($first)]);
+        $find = fn (string ...$requested): array => $this->em->getConnection()->transactional(
+            fn (): array => array_keys($this->topics->findByIdsForUpdate(array_map(TopicId::fromString(...), array_values($requested)))),
+        );
 
-        $this->assertSame([$second, $first], array_map(static fn (Topic $topic): string => $topic->getId()->toString(), $topics));
-        $this->assertSame([], $this->topics->findByIds([]));
+        $this->assertSame($ids, $find(...$ids));
+        $this->assertSame($ids, $find(self::UNKNOWN, ...array_reverse($ids)));
+        $this->assertSame([], $this->topics->findByIdsForUpdate([]));
+    }
+
+    public function testFindByIdsForUpdateNeedsATransactionToHoldItsLocks(): void
+    {
+        $topicId = $this->openTopic(self::PC);
+
+        $this->expectException(TransactionRequiredException::class);
+
+        $this->topics->findByIdsForUpdate([TopicId::fromString($topicId)]);
     }
 
     public function testFindByAuthorReturnsOnlyTheirTopics(): void

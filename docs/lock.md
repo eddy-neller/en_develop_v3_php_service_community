@@ -50,7 +50,7 @@ verrouiller, c'est décider sur un nombre qui a pu changer.
 |---|---|---|
 | Contact | `findByIdForUpdate()` | deux réponses à la même demande se suivent |
 | Mailbox | `findByIdForUpdate()`, `findByIdsForUpdate()` | deux changements d'état d'une copie se suivent |
-| Forum | `findByIdForUpdate()` | un sujet n'est pas fermé pendant qu'on y répond |
+| Forum | `findByIdForUpdate()`, `findByIdsForUpdate()` | un sujet n'est pas fermé pendant qu'on y répond, ni déplacé pendant qu'on le modère |
 | Forum | `ForumCounters::lockTopic()`, `lockCategories()` | les compteurs et le dernier message |
 | Gallery, Jukebox | `lockCategoryOf()` | les compteurs `image_count` et `song_count` |
 | News | `DoctrineCommentRepository::delete()` | un commentaire supprimé deux fois n'est décompté qu'une |
@@ -79,7 +79,7 @@ les verrous dans un ordre fixe. Les endroits qui le font :
 | Où | Ordre |
 |---|---|
 | `lockMembers()`, `lockMailboxes()` | par identifiant de membre croissant |
-| `findByIdsForUpdate()` (Mailbox) | par identifiant de copie croissant |
+| `findByIdsForUpdate()` (Mailbox, Forum) | par identifiant croissant, de copie ou de sujet |
 | déplacement d'un morceau ou d'une image | les deux compteurs, par identifiant de catégorie croissant |
 | `ForumCounters` | le sujet, puis ses catégories, puis ses auteurs, chacun par identifiant croissant |
 | `AnswerContact` | la demande (`findByIdForUpdate()`), puis les deux membres |
@@ -127,7 +127,9 @@ ne verrouille que les messages porteurs d'un `DeduplicateStamp`, et aucun n'en p
 - `DoctrineCategoryRepositoryTest` (Gallery, Jukebox, Forum), `DoctrineContactRepositoryTest` et
   `DoctrineMailboxRepositoryTest` : le verrou est tenu jusqu'à la fin de la transaction ;
 - `DoctrineSongRepositoryTest` et `DoctrineImageRepositoryTest` : les compteurs se corrigent dans le
-  même ordre dans les deux sens (`testTheCountersAreCorrectedInTheSameOrderBothWays`).
+  même ordre dans les deux sens (`testTheCountersAreCorrectedInTheSameOrderBothWays`) ;
+- `DoctrineTopicRepositoryTest` (Forum) : un lot de sujets se verrouille, et les auteurs d'un sujet
+  supprimé se décomptent, par identifiant croissant.
 
 **Aucun test ne fait tourner deux transactions en parallèle** : ils prouvent que le verrou est pris,
 et dans quel ordre, pas l'attente elle-même.

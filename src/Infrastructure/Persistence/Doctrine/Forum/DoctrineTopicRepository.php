@@ -159,7 +159,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
         return $entity instanceof TopicEntity ? $this->topicMapper->toDomain($entity) : null;
     }
 
-    public function findByIds(array $ids): array
+    public function findByIdsForUpdate(array $ids): array
     {
         if ([] === $ids) {
             return [];
@@ -171,19 +171,15 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
             ->from(TopicEntity::class, 't')
             ->where('t.id IN (:ids)')
             ->setParameter('ids', array_map(static fn (TopicId $id): string => $id->toString(), $ids))
+            ->orderBy('t.id', 'ASC')
             ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getResult();
 
-        $byId = [];
-        foreach ($entities as $entity) {
-            $byId[$entity->getId()->toString()] = $entity;
-        }
-
         $topics = [];
-        foreach ($ids as $id) {
-            if (isset($byId[$id->toString()])) {
-                $topics[] = $this->topicMapper->toDomain($byId[$id->toString()]);
-            }
+
+        foreach ($entities as $entity) {
+            $topics[$entity->getId()->toString()] = $this->topicMapper->toDomain($entity);
         }
 
         return $topics;

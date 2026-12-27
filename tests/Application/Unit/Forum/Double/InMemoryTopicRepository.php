@@ -71,15 +71,17 @@ final class InMemoryTopicRepository implements TopicRepositoryInterface
         return $this->findById($id);
     }
 
-    public function findByIds(array $ids): array
+    public function findByIdsForUpdate(array $ids): array
     {
         $topics = [];
 
         foreach ($ids as $id) {
             if (isset($this->topics[$id->toString()])) {
-                $topics[] = $this->topics[$id->toString()];
+                $topics[$id->toString()] = $this->topics[$id->toString()];
             }
         }
+
+        ksort($topics);
 
         return $topics;
     }

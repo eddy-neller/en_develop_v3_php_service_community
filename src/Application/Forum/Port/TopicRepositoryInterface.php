@@ -54,13 +54,14 @@ interface TopicRepositoryInterface
     public function findByIdForUpdate(TopicId $id): ?Topic;
 
     /**
-     * Les sujets trouvés, dans l'ordre demandé ; les identifiants inconnus sont ignorés.
+     * La même chose pour un lot, lignes verrouillées dans l'ordre des identifiants : deux lots qui se
+     * recouvrent s'attendent au lieu de s'interbloquer.
      *
      * @param list<TopicId> $ids
      *
-     * @return list<Topic>
+     * @return array<string, Topic> indexé par identifiant ; un sujet inconnu n'y est pas
      */
-    public function findByIds(array $ids): array;
+    public function findByIdsForUpdate(array $ids): array;
 
     /**
      * Une page de sujets : épinglés d'abord, puis du dernier message le plus récent au plus ancien.
