@@ -33,6 +33,7 @@ final class MoveTopicTest extends TestCase
         $this->assertNull($item->initialPost);
         $this->assertSame('other', $item->lastPost?->author?->username);
         $this->assertSame([TopicMovedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([ForumIds::TOPIC], $this->topics->lockedForUpdate, 'the topic is read locked');
     }
 
     public function testMovingToItsCurrentCategoryChangesNothing(): void

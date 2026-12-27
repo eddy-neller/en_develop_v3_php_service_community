@@ -28,6 +28,9 @@ use App\Domain\Forum\ValueObject\TopicTitle;
 /**
  * Le titre et le message initial, par l'auteur du sujet ou un modérateur. Un sujet fermé se corrige
  * encore : fermer n'arrête que les réponses.
+ *
+ * Le sujet est lu verrouillé : déplacé entre la lecture et la sauvegarde, il paraîtrait revenir dans
+ * sa catégorie de départ, et les compteurs des deux catégories seraient faussés.
  */
 final readonly class UpdateTopicCommandHandler implements CommandHandlerInterface
 {
@@ -51,7 +54,7 @@ final readonly class UpdateTopicCommandHandler implements CommandHandlerInterfac
         $content = null !== $command->content ? PostContent::fromString($command->content) : null;
 
         [$topic, $initialPost] = $this->transactional->transactional(function () use ($command, $topicId, $editorId, $title, $content): array {
-            $topic = $this->topics->findById($topicId) ?? throw new TopicNotFoundException();
+            $topic = $this->topics->findByIdForUpdate($topicId) ?? throw new TopicNotFoundException();
             $initialPost = $this->posts->findById($topic->getInitialPostId()) ?? throw new PostNotFoundException();
             $now = $this->clock->now();
 

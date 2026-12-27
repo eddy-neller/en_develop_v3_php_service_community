@@ -23,8 +23,8 @@ use App\Domain\Forum\ValueObject\TopicModeration;
  * Ouvrir, fermer, épingler ou désépingler plusieurs sujets d'un coup. Tout ou rien : un seul sujet
  * inconnu, et aucun ne change (404). Un sujet déjà dans l'état demandé compte, sans fait publié.
  *
- * Les sujets sont lus verrouillés : lus sans verrou, un déplacement fait entre-temps serait annulé par
- * la sauvegarde, qui remettrait le sujet dans la catégorie de sa lecture.
+ * Les sujets sont lus verrouillés : déplacé entre la lecture et la sauvegarde, un sujet paraîtrait
+ * revenir dans sa catégorie de départ, et les compteurs des deux catégories seraient faussés.
  *
  * L'action est validée à l'entrée de l'API ; une valeur hors de `TopicModeration` n'arrive ici que
  * par une erreur de programmation.

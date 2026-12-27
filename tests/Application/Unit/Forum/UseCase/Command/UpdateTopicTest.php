@@ -36,6 +36,7 @@ final class UpdateTopicTest extends TestCase
         $this->assertSame('Please be kind.', $item->initialPost?->content);
         $this->assertSame('Please be kind.', $this->posts->posts[ForumIds::INITIAL_POST]->getContent()->toString());
         $this->assertSame([TopicRetitledEvent::class, PostEditedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([ForumIds::TOPIC], $this->topics->lockedForUpdate, 'the topic is read locked');
     }
 
     public function testAModeratorCorrectsAnotherMembersTopic(): void

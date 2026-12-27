@@ -24,6 +24,9 @@ use App\Domain\Forum\ValueObject\TopicId;
 /**
  * Le sujet emporte ses messages : le repository transfère ses compteurs d'une catégorie à l'autre,
  * et recalcule le dernier message des deux. Vers sa catégorie actuelle, rien ne change.
+ *
+ * Le sujet est lu verrouillé : sa catégorie actuelle est ainsi la vraie, même si un autre modérateur
+ * le déplace au même moment.
  */
 final readonly class MoveTopicCommandHandler implements CommandHandlerInterface
 {
@@ -44,7 +47,7 @@ final readonly class MoveTopicCommandHandler implements CommandHandlerInterface
         $categoryId = CategoryId::fromString($command->categoryId);
 
         $topic = $this->transactional->transactional(function () use ($topicId, $categoryId): Topic {
-            $topic = $this->topics->findById($topicId) ?? throw new TopicNotFoundException();
+            $topic = $this->topics->findByIdForUpdate($topicId) ?? throw new TopicNotFoundException();
 
             if (!$this->categories->findById($categoryId) instanceof Category) {
                 throw new CategoryNotFoundException();
