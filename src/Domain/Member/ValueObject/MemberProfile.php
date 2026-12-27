@@ -47,9 +47,7 @@ final readonly class MemberProfile
     public static function fromArray(array $values): self
     {
         $website = self::normalize('website', $values['website'] ?? null);
-        if (null !== $website && !self::isWebUrl($website)) {
-            throw InvalidMemberProfileException::invalidWebsite();
-        }
+        self::assertWebsiteIsAWebUrl($website);
 
         return new self(
             self::normalize('city', $values['city'] ?? null),
@@ -140,11 +138,7 @@ final readonly class MemberProfile
             return null;
         }
 
-        [$min, $max] = self::LENGTHS[$field];
-        $length = mb_strlen($normalized);
-        if ($length < $min || $length > $max) {
-            throw InvalidMemberProfileException::lengthOutOfRange($field, $min, $max);
-        }
+        self::assertLengthInRange($field, $normalized);
 
         return $normalized;
     }
@@ -157,5 +151,21 @@ final readonly class MemberProfile
         return false !== filter_var($value, FILTER_VALIDATE_URL)
             && in_array(is_string($scheme) ? strtolower($scheme) : null, ['http', 'https'], true)
             && is_string($host) && str_contains($host, '.');
+    }
+
+    private static function assertWebsiteIsAWebUrl(?string $website): void
+    {
+        if (null !== $website && !self::isWebUrl($website)) {
+            throw InvalidMemberProfileException::invalidWebsite();
+        }
+    }
+
+    private static function assertLengthInRange(string $field, string $value): void
+    {
+        [$min, $max] = self::LENGTHS[$field];
+        $length = mb_strlen($value);
+        if ($length < $min || $length > $max) {
+            throw InvalidMemberProfileException::lengthOutOfRange($field, $min, $max);
+        }
     }
 }

@@ -25,13 +25,8 @@ final readonly class SongFile
 
     public static function of(string $name, int $msDuration, int $weight): self
     {
-        if ('' === $name) {
-            throw new LogicException('A song file must have a name.');
-        }
-
-        if ($msDuration < 1 || $weight < 1) {
-            throw new LogicException(sprintf('A song file cannot last %d ms for %d bytes.', $msDuration, $weight));
-        }
+        self::assertHasName($name);
+        self::assertMeasuresPositive($msDuration, $weight);
 
         return new self($name, $msDuration, $weight);
     }
@@ -72,5 +67,19 @@ final readonly class SongFile
     public function __toString(): string
     {
         return $this->name;
+    }
+
+    private static function assertHasName(string $name): void
+    {
+        if ('' === $name) {
+            throw new LogicException('A song file must have a name.');
+        }
+    }
+
+    private static function assertMeasuresPositive(int $msDuration, int $weight): void
+    {
+        if ($msDuration < 1 || $weight < 1) {
+            throw new LogicException(sprintf('A song file cannot last %d ms for %d bytes.', $msDuration, $weight));
+        }
     }
 }

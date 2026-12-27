@@ -25,13 +25,8 @@ final readonly class ImageFile
 
     public static function of(string $name, int $width, int $height, int $weight): self
     {
-        if ('' === $name) {
-            throw new LogicException('An image file must have a name.');
-        }
-
-        if ($width < 1 || $height < 1 || $weight < 1) {
-            throw new LogicException(sprintf('An image file cannot measure %dx%d pixels for %d bytes.', $width, $height, $weight));
-        }
+        self::assertHasName($name);
+        self::assertMeasuresPositive($width, $height, $weight);
 
         return new self($name, $width, $height, $weight);
     }
@@ -75,5 +70,19 @@ final readonly class ImageFile
     public function __toString(): string
     {
         return $this->name;
+    }
+
+    private static function assertHasName(string $name): void
+    {
+        if ('' === $name) {
+            throw new LogicException('An image file must have a name.');
+        }
+    }
+
+    private static function assertMeasuresPositive(int $width, int $height, int $weight): void
+    {
+        if ($width < 1 || $height < 1 || $weight < 1) {
+            throw new LogicException(sprintf('An image file cannot measure %dx%d pixels for %d bytes.', $width, $height, $weight));
+        }
     }
 }
