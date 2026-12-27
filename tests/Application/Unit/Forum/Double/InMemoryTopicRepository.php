@@ -101,12 +101,16 @@ final class InMemoryTopicRepository implements TopicRepositoryInterface
         return ['items' => $items, 'totalItems' => count($items), 'totalPages' => 1];
     }
 
-    public function findByAuthor(AuthorId $authorId): array
+    public function findByAuthorForUpdate(AuthorId $authorId): array
     {
-        return array_values(array_filter(
+        $topics = array_filter(
             $this->topics,
             static fn (Topic $topic): bool => $topic->getAuthorId()?->equals($authorId) ?? false,
-        ));
+        );
+        ksort($topics);
+        $this->lockedForUpdate = [...$this->lockedForUpdate, ...array_keys($topics)];
+
+        return array_values($topics);
     }
 
     /**

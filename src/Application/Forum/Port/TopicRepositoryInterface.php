@@ -76,9 +76,11 @@ interface TopicRepositoryInterface
     public function list(?array $categoryIds, ?bool $pinned, ?bool $closed, ?string $search, int $page, int $itemsPerPage): array;
 
     /**
+     * Tous les sujets d'un auteur, lignes verrouillées dans l'ordre des identifiants, comme un lot.
+     *
      * @return list<Topic>
      */
-    public function findByAuthor(AuthorId $authorId): array;
+    public function findByAuthorForUpdate(AuthorId $authorId): array;
 
     /**
      * Ajoute une vue, en une seule requête atomique.

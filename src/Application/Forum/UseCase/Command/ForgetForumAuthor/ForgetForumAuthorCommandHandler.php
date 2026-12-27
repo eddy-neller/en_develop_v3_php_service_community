@@ -17,6 +17,9 @@ use App\Domain\Forum\ValueObject\AuthorId;
  * messages restent, les compteurs des sujets et des catégories ne changent pas, mais ils n'ont plus
  * d'auteur ; son nombre de messages disparaît avec lui. Tout, ou rien : une seule transaction.
  *
+ * Les sujets sont lus verrouillés : déplacé entre la lecture et la sauvegarde, un sujet paraîtrait
+ * revenir dans sa catégorie de départ, et les compteurs des deux catégories seraient faussés.
+ *
  * Rejouée, elle ne trouve plus rien à cet auteur et ne change rien.
  */
 final readonly class ForgetForumAuthorCommandHandler implements CommandHandlerInterface
@@ -37,7 +40,7 @@ final readonly class ForgetForumAuthorCommandHandler implements CommandHandlerIn
         $this->transactional->transactional(function () use ($authorId): void {
             $now = $this->clock->now();
 
-            foreach ($this->topics->findByAuthor($authorId) as $topic) {
+            foreach ($this->topics->findByAuthorForUpdate($authorId) as $topic) {
                 $topic->forgetAuthor($now);
                 $this->topics->save($topic);
                 $this->eventBus->publishAll($topic->releaseEvents());

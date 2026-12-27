@@ -238,14 +238,25 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         $this->topics->findByIdsForUpdate([TopicId::fromString($topicId)]);
     }
 
-    public function testFindByAuthorReturnsOnlyTheirTopics(): void
+    /**
+     * L'ordre du résultat est celui des verrous.
+     */
+    public function testFindByAuthorForUpdateLocksOnlyTheirTopicsInTheOrderOfTheIds(): void
     {
-        $alices = $this->openTopic(self::PC, self::ALICE);
+        $alices = [$this->openTopic(self::PC, self::ALICE), $this->openTopic(self::MISC, self::ALICE), $this->openTopic(self::PC, self::ALICE)];
         $this->openTopic(self::PC, self::BOB);
+        sort($alices);
 
-        $topics = $this->topics->findByAuthor(AuthorId::fromString(self::ALICE));
+        $topics = $this->em->getConnection()->transactional(fn (): array => $this->topics->findByAuthorForUpdate(AuthorId::fromString(self::ALICE)));
 
-        $this->assertSame([$alices], array_map(static fn (Topic $topic): string => $topic->getId()->toString(), $topics));
+        $this->assertSame($alices, $this->ids($topics));
+    }
+
+    public function testFindByAuthorForUpdateNeedsATransactionToHoldItsLocks(): void
+    {
+        $this->expectException(TransactionRequiredException::class);
+
+        $this->topics->findByAuthorForUpdate(AuthorId::fromString(self::ALICE));
     }
 
     public function testListPutsPinnedTopicsFirstThenTheMostRecentActivity(): void

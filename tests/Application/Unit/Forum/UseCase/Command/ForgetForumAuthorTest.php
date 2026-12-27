@@ -33,6 +33,7 @@ final class ForgetForumAuthorTest extends TestCase
         $this->assertNull($this->posts->posts[ForumIds::INITIAL_POST]->getAuthorId());
         $this->assertNull($this->posts->posts[ForumIds::REPLY]->getAuthorId());
         $this->assertSame(ForumIds::OTHER_MEMBER, $this->topics->topics[ForumIds::OTHER_TOPIC]->getAuthorId()?->toString());
+        $this->assertSame([ForumIds::TOPIC], $this->topics->lockedForUpdate, 'the topics are read locked');
         $this->assertSame([ForumIds::MEMBER], $this->posts->forgottenStats);
         $this->assertSame(
             [TopicAuthorForgottenEvent::class, PostAuthorForgottenEvent::class, PostAuthorForgottenEvent::class],

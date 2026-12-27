@@ -229,7 +229,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
         ];
     }
 
-    public function findByAuthor(AuthorId $authorId): array
+    public function findByAuthorForUpdate(AuthorId $authorId): array
     {
         /** @var list<TopicEntity> $entities */
         $entities = $this->em->createQueryBuilder()
@@ -239,6 +239,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
             ->setParameter('author', $authorId->toString())
             ->orderBy('t.id', 'ASC')
             ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getResult();
 
         return array_map($this->topicMapper->toDomain(...), $entities);
