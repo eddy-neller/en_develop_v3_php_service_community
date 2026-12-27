@@ -75,9 +75,7 @@ final class Song
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($listenCount < 0) {
-            throw new LogicException(sprintf('A song cannot have %d listens.', $listenCount));
-        }
+        self::assertListenCountNotNegative($listenCount);
 
         return new self(
             id: $id,
@@ -178,6 +176,13 @@ final class Song
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertListenCountNotNegative(int $listenCount): void
+    {
+        if ($listenCount < 0) {
+            throw new LogicException(sprintf('A song cannot have %d listens.', $listenCount));
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

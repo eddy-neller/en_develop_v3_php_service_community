@@ -96,9 +96,7 @@ final class Category
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($topicCount < 0) {
-            throw new LogicException(sprintf('A category cannot hold %d topics.', $topicCount));
-        }
+        self::assertTopicCountNotNegative($topicCount);
 
         return new self(
             id: $id,
@@ -161,15 +159,9 @@ final class Category
         }
 
         if ($parent instanceof self) {
-            if ($parent->getId()->equals($this->id)) {
-                throw CategoryDepthException::parentIsItself();
-            }
-
+            $this->assertNotItsOwnParent($parent);
             $parent->assertCanHoldSubcategories();
-
-            if ($hasSubcategories) {
-                throw CategoryDepthException::hasSubcategories();
-            }
+            $this->assertCanBecomeASubcategory($hasSubcategories);
         }
 
         $previousParentId = $this->parentId;
@@ -201,13 +193,7 @@ final class Category
      */
     public function delete(bool $hasSubcategories, DateTimeImmutable $now): void
     {
-        if ($hasSubcategories) {
-            throw CategoryNotEmptyException::hasSubcategories();
-        }
-
-        if ($this->topicCount > 0) {
-            throw CategoryNotEmptyException::hasTopics();
-        }
+        $this->assertEmpty($hasSubcategories);
 
         $this->recordEvent(new CategoryDeletedEvent($this->id, $now));
     }
@@ -293,6 +279,38 @@ final class Category
         }
 
         return $description->equals($this->description);
+    }
+
+    private static function assertTopicCountNotNegative(int $topicCount): void
+    {
+        if ($topicCount < 0) {
+            throw new LogicException(sprintf('A category cannot hold %d topics.', $topicCount));
+        }
+    }
+
+    private function assertNotItsOwnParent(self $parent): void
+    {
+        if ($parent->getId()->equals($this->id)) {
+            throw CategoryDepthException::parentIsItself();
+        }
+    }
+
+    private function assertCanBecomeASubcategory(bool $hasSubcategories): void
+    {
+        if ($hasSubcategories) {
+            throw CategoryDepthException::hasSubcategories();
+        }
+    }
+
+    private function assertEmpty(bool $hasSubcategories): void
+    {
+        if ($hasSubcategories) {
+            throw CategoryNotEmptyException::hasSubcategories();
+        }
+
+        if ($this->topicCount > 0) {
+            throw CategoryNotEmptyException::hasTopics();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

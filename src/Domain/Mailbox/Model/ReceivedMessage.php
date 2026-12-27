@@ -65,13 +65,8 @@ final class ReceivedMessage
         string $recipientName,
         DateTimeImmutable $now,
     ): self {
-        if ($unread >= self::MAX_UNREAD) {
-            throw MailboxFullException::tooManyUnread($recipientName, self::MAX_UNREAD);
-        }
-
-        if ($stored >= self::MAX_STORED) {
-            throw MailboxFullException::full($recipientName, self::MAX_STORED);
-        }
+        self::assertRoomForUnread($unread, $recipientName);
+        self::assertRoomInMailbox($stored, $recipientName);
 
         $received = new self(
             id: $id,
@@ -169,6 +164,20 @@ final class ReceivedMessage
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertRoomForUnread(int $unread, string $recipientName): void
+    {
+        if ($unread >= self::MAX_UNREAD) {
+            throw MailboxFullException::tooManyUnread($recipientName, self::MAX_UNREAD);
+        }
+    }
+
+    private static function assertRoomInMailbox(int $stored, string $recipientName): void
+    {
+        if ($stored >= self::MAX_STORED) {
+            throw MailboxFullException::full($recipientName, self::MAX_STORED);
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

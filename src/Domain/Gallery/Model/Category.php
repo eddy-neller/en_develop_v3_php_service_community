@@ -84,9 +84,7 @@ final class Category
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($imageCount < 0) {
-            throw new LogicException(sprintf('A category cannot hold %d images.', $imageCount));
-        }
+        self::assertImageCountNotNegative($imageCount);
 
         return new self(
             id: $id,
@@ -144,9 +142,7 @@ final class Category
             return;
         }
 
-        if ($tree->wouldCreateCycle($this->id->toString(), $parentId?->toString())) {
-            throw CategoryCycleException::create();
-        }
+        $this->assertNoCycle($parentId, $tree);
 
         $previousParentId = $this->parentId;
         $this->parentId = $parentId;
@@ -162,13 +158,7 @@ final class Category
      */
     public function delete(Tree $tree, DateTimeImmutable $now): void
     {
-        if ([] !== $tree->childrenOf($this->id->toString())) {
-            throw CategoryNotEmptyException::hasSubcategories();
-        }
-
-        if ($this->imageCount > 0) {
-            throw CategoryNotEmptyException::hasImages();
-        }
+        $this->assertEmpty($tree);
 
         $this->recordEvent(new CategoryDeletedEvent($this->id, $now));
     }
@@ -232,6 +222,31 @@ final class Category
         }
 
         return $description->equals($this->description);
+    }
+
+    private static function assertImageCountNotNegative(int $imageCount): void
+    {
+        if ($imageCount < 0) {
+            throw new LogicException(sprintf('A category cannot hold %d images.', $imageCount));
+        }
+    }
+
+    private function assertNoCycle(?CategoryId $parentId, Tree $tree): void
+    {
+        if ($tree->wouldCreateCycle($this->id->toString(), $parentId?->toString())) {
+            throw CategoryCycleException::create();
+        }
+    }
+
+    private function assertEmpty(Tree $tree): void
+    {
+        if ([] !== $tree->childrenOf($this->id->toString())) {
+            throw CategoryNotEmptyException::hasSubcategories();
+        }
+
+        if ($this->imageCount > 0) {
+            throw CategoryNotEmptyException::hasImages();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

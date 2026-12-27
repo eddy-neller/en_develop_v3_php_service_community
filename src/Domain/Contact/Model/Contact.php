@@ -79,21 +79,10 @@ final class Contact
         int $requesterSentRequests,
         DateTimeImmutable $now,
     ): self {
-        if ($requesterId->equals($recipientId)) {
-            throw ContactWithSelfException::create();
-        }
-
-        if ($existing instanceof self) {
-            self::refuseSecondRequest($existing, $requesterId);
-        }
-
-        if ($requesterAcceptedContacts >= self::MAX_CONTACTS) {
-            throw ContactLimitReachedException::forContacts(self::MAX_CONTACTS);
-        }
-
-        if ($requesterSentRequests >= self::MAX_SENT_REQUESTS) {
-            throw ContactLimitReachedException::forSentRequests(self::MAX_SENT_REQUESTS);
-        }
+        self::assertNotWithSelf($requesterId, $recipientId);
+        self::assertNoExistingRequest($existing, $requesterId);
+        self::assertContactsLeft($requesterAcceptedContacts);
+        self::assertSentRequestsLeft($requesterSentRequests);
 
         $contact = new self(
             id: $id,
@@ -151,18 +140,9 @@ final class Contact
         DateTimeImmutable $now,
     ): void {
         $this->assertVisibleTo($member);
-
-        if (!$this->recipientId->equals($member)) {
-            throw ContactAnswerDeniedException::create();
-        }
-
-        if (!$answer->isAnswer()) {
-            throw InvalidContactAnswerException::create();
-        }
-
-        if (!$this->status->canBecome($answer)) {
-            throw ContactAlreadyAnsweredException::create();
-        }
+        $this->assertReceivedBy($member);
+        $this->assertIsAnAnswer($answer);
+        $this->assertCanStillBecome($answer);
 
         if (ContactStatus::Accepted === $answer) {
             $this->assertRoomForAContact($recipientAcceptedContacts, $requesterAcceptedContacts);
@@ -270,12 +250,16 @@ final class Contact
     }
 
     /**
-     * `$existing` lie déjà les deux membres : `$requester` ne peut pas en envoyer une autre.
+     * Une demande lie déjà les deux membres : `$requester` ne peut pas en envoyer une autre.
      *
      * @throws ContactAlreadyExistsException
      */
-    private static function refuseSecondRequest(self $existing, MemberId $requester): never
+    private static function assertNoExistingRequest(?self $existing, MemberId $requester): void
     {
+        if (!$existing instanceof self) {
+            return;
+        }
+
         if (ContactStatus::Accepted === $existing->status) {
             throw ContactAlreadyExistsException::alreadyContacts();
         }
@@ -304,6 +288,48 @@ final class Contact
     private function isSecretlyIgnoredFor(MemberId $member): bool
     {
         return ContactStatus::Ignored === $this->status && !$this->recipientId->equals($member);
+    }
+
+    private static function assertNotWithSelf(MemberId $requesterId, MemberId $recipientId): void
+    {
+        if ($requesterId->equals($recipientId)) {
+            throw ContactWithSelfException::create();
+        }
+    }
+
+    private static function assertContactsLeft(int $acceptedContacts): void
+    {
+        if ($acceptedContacts >= self::MAX_CONTACTS) {
+            throw ContactLimitReachedException::forContacts(self::MAX_CONTACTS);
+        }
+    }
+
+    private static function assertSentRequestsLeft(int $sentRequests): void
+    {
+        if ($sentRequests >= self::MAX_SENT_REQUESTS) {
+            throw ContactLimitReachedException::forSentRequests(self::MAX_SENT_REQUESTS);
+        }
+    }
+
+    private function assertReceivedBy(MemberId $member): void
+    {
+        if (!$this->recipientId->equals($member)) {
+            throw ContactAnswerDeniedException::create();
+        }
+    }
+
+    private function assertIsAnAnswer(ContactStatus $answer): void
+    {
+        if (!$answer->isAnswer()) {
+            throw InvalidContactAnswerException::create();
+        }
+    }
+
+    private function assertCanStillBecome(ContactStatus $answer): void
+    {
+        if (!$this->status->canBecome($answer)) {
+            throw ContactAlreadyAnsweredException::create();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

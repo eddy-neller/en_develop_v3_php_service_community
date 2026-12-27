@@ -125,9 +125,7 @@ final class Partner
         ?PartnerDescription $description,
         DateTimeImmutable $now,
     ): void {
-        if ((!$title instanceof PartnerTitle) !== (!$slug instanceof Slug)) {
-            throw new LogicException('A partner title and its slug are revised together.');
-        }
+        $this->assertTitleAndSlugTogether($title, $slug);
 
         $changed = false;
 
@@ -167,9 +165,7 @@ final class Partner
             return;
         }
 
-        if (null === $this->imageName) {
-            throw new PartnerImageRequiredException();
-        }
+        $this->assertHasImage();
 
         $this->published = true;
         $this->touch($now);
@@ -254,9 +250,7 @@ final class Partner
      */
     public function recordClick(DateTimeImmutable $now): void
     {
-        if (!$this->published) {
-            throw new PartnerNotFoundException();
-        }
+        $this->assertPublished();
 
         $this->recordEvent(new PartnerClickedEvent($this->id, $now));
     }
@@ -336,6 +330,27 @@ final class Partner
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private function assertTitleAndSlugTogether(?PartnerTitle $title, ?Slug $slug): void
+    {
+        if ((!$title instanceof PartnerTitle) !== (!$slug instanceof Slug)) {
+            throw new LogicException('A partner title and its slug are revised together.');
+        }
+    }
+
+    private function assertHasImage(): void
+    {
+        if (null === $this->imageName) {
+            throw new PartnerImageRequiredException();
+        }
+    }
+
+    private function assertPublished(): void
+    {
+        if (!$this->published) {
+            throw new PartnerNotFoundException();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

@@ -32,9 +32,7 @@ final class Answer
 
     public static function reconstitute(AnswerId $id, AnswerTitle $title, int $voteCount): self
     {
-        if ($voteCount < 0) {
-            throw new LogicException('A vote count cannot be negative.');
-        }
+        self::assertVoteCountNotNegative($voteCount);
 
         return new self($id, $title, $voteCount);
     }
@@ -61,5 +59,12 @@ final class Answer
     public function getVoteCount(): int
     {
         return $this->voteCount;
+    }
+
+    private static function assertVoteCountNotNegative(int $voteCount): void
+    {
+        if ($voteCount < 0) {
+            throw new LogicException('A vote count cannot be negative.');
+        }
     }
 }

@@ -104,9 +104,7 @@ final class Topic
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($postCount < 0 || $viewCount < 0) {
-            throw new LogicException(sprintf('A topic cannot hold %d posts and %d views.', $postCount, $viewCount));
-        }
+        self::assertCountersNotNegative($postCount, $viewCount);
 
         return new self(
             id: $id,
@@ -305,6 +303,13 @@ final class Topic
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertCountersNotNegative(int $postCount, int $viewCount): void
+    {
+        if ($postCount < 0 || $viewCount < 0) {
+            throw new LogicException(sprintf('A topic cannot hold %d posts and %d views.', $postCount, $viewCount));
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

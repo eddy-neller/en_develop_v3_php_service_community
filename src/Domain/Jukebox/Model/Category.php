@@ -87,9 +87,7 @@ final class Category
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($songCount < 0) {
-            throw new LogicException(sprintf('A category cannot hold %d songs.', $songCount));
-        }
+        self::assertSongCountNotNegative($songCount);
 
         return new self(
             id: $id,
@@ -147,9 +145,7 @@ final class Category
             return;
         }
 
-        if ($tree->wouldCreateCycle($this->id->toString(), $parentId?->toString())) {
-            throw CategoryCycleException::create();
-        }
+        $this->assertNoCycle($parentId, $tree);
 
         $previousParentId = $this->parentId;
         $this->parentId = $parentId;
@@ -165,13 +161,7 @@ final class Category
      */
     public function delete(Tree $tree, DateTimeImmutable $now): void
     {
-        if ([] !== $tree->childrenOf($this->id->toString())) {
-            throw CategoryNotEmptyException::hasSubcategories();
-        }
-
-        if ($this->songCount > 0) {
-            throw CategoryNotEmptyException::hasSongs();
-        }
+        $this->assertEmpty($tree);
 
         $this->recordEvent(new CategoryDeletedEvent($this->id, $now));
     }
@@ -235,6 +225,31 @@ final class Category
         }
 
         return $description->equals($this->description);
+    }
+
+    private static function assertSongCountNotNegative(int $songCount): void
+    {
+        if ($songCount < 0) {
+            throw new LogicException(sprintf('A category cannot hold %d songs.', $songCount));
+        }
+    }
+
+    private function assertNoCycle(?CategoryId $parentId, Tree $tree): void
+    {
+        if ($tree->wouldCreateCycle($this->id->toString(), $parentId?->toString())) {
+            throw CategoryCycleException::create();
+        }
+    }
+
+    private function assertEmpty(Tree $tree): void
+    {
+        if ([] !== $tree->childrenOf($this->id->toString())) {
+            throw CategoryNotEmptyException::hasSubcategories();
+        }
+
+        if ($this->songCount > 0) {
+            throw CategoryNotEmptyException::hasSongs();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

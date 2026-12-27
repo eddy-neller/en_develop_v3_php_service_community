@@ -92,9 +92,7 @@ final class Article
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($commentCount < 0) {
-            throw new LogicException(sprintf('An article cannot have %d comments.', $commentCount));
-        }
+        self::assertCommentCountNotNegative($commentCount);
 
         return new self(
             id: $id,
@@ -147,9 +145,7 @@ final class Article
         ?ArticleContent $content,
         DateTimeImmutable $now,
     ): void {
-        if ((!$title instanceof ArticleTitle) !== (!$slug instanceof Slug)) {
-            throw new LogicException('An article title and its slug are revised together.');
-        }
+        $this->assertTitleAndSlugTogether($title, $slug);
 
         $changed = false;
 
@@ -184,9 +180,7 @@ final class Article
             return;
         }
 
-        if (null === $this->imageName) {
-            throw new ArticleImageRequiredException();
-        }
+        $this->assertHasImage();
 
         $this->published = true;
         $this->touch($now);
@@ -313,6 +307,27 @@ final class Article
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertCommentCountNotNegative(int $commentCount): void
+    {
+        if ($commentCount < 0) {
+            throw new LogicException(sprintf('An article cannot have %d comments.', $commentCount));
+        }
+    }
+
+    private function assertTitleAndSlugTogether(?ArticleTitle $title, ?Slug $slug): void
+    {
+        if ((!$title instanceof ArticleTitle) !== (!$slug instanceof Slug)) {
+            throw new LogicException('An article title and its slug are revised together.');
+        }
+    }
+
+    private function assertHasImage(): void
+    {
+        if (null === $this->imageName) {
+            throw new ArticleImageRequiredException();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

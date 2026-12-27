@@ -145,9 +145,7 @@ final class Member
      */
     public function updateProfile(MemberProfile $profile, DateTimeImmutable $now): void
     {
-        if ($this->isDeleted()) {
-            throw new MemberNotFoundException();
-        }
+        $this->assertNotDeleted();
 
         if ($profile->equals($this->profile)) {
             return;
@@ -167,9 +165,7 @@ final class Member
      */
     public function replaceUserbar(string $userbarName, DateTimeImmutable $now): void
     {
-        if ($this->isDeleted()) {
-            throw new MemberNotFoundException();
-        }
+        $this->assertNotDeleted();
 
         $this->userbarName = $userbarName;
         $this->touch($now);
@@ -236,6 +232,13 @@ final class Member
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private function assertNotDeleted(): void
+    {
+        if ($this->isDeleted()) {
+            throw new MemberNotFoundException();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

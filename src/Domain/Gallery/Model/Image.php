@@ -68,9 +68,7 @@ final class Image
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
-        if ($viewCount < 0) {
-            throw new LogicException(sprintf('An image cannot have %d views.', $viewCount));
-        }
+        self::assertViewCountNotNegative($viewCount);
 
         return new self(
             id: $id,
@@ -150,6 +148,13 @@ final class Image
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertViewCountNotNegative(int $viewCount): void
+    {
+        if ($viewCount < 0) {
+            throw new LogicException(sprintf('An image cannot have %d views.', $viewCount));
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

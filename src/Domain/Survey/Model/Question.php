@@ -14,6 +14,7 @@ use App\Domain\Survey\Event\QuestionUnpublishedEvent;
 use App\Domain\Survey\Exception\InvalidAnswerListException;
 use App\Domain\Survey\Exception\SurveyAnswersFrozenException;
 use App\Domain\Survey\ValueObject\AnswerDraft;
+use App\Domain\Survey\ValueObject\AnswerId;
 use App\Domain\Survey\ValueObject\QuestionId;
 use App\Domain\Survey\ValueObject\QuestionTitle;
 use DateTimeImmutable;
@@ -114,9 +115,7 @@ final class Question
      */
     public function revise(?QuestionTitle $title, ?Slug $slug, ?array $answers, DateTimeImmutable $now): void
     {
-        if ((!$title instanceof QuestionTitle) !== (!$slug instanceof Slug)) {
-            throw new LogicException('A question title and its slug are revised together.');
-        }
+        $this->assertTitleAndSlugTogether($title, $slug);
 
         // Tout est validé avant la première modification : une correction refusée ne laisse rien
         // de modifié derrière elle.
@@ -125,10 +124,7 @@ final class Question
             $candidate = $this->answersFrom($answers);
 
             if (!$this->hasSameAnswersAs($candidate)) {
-                if ($this->hasVotes()) {
-                    throw new SurveyAnswersFrozenException();
-                }
-
+                $this->assertAnswersNotFrozen();
                 $newAnswers = $candidate;
             }
         }
@@ -255,15 +251,7 @@ final class Question
      */
     private function answersFrom(array $drafts): array
     {
-        $count = count($drafts);
-
-        if ($count < self::MIN_ANSWERS) {
-            throw InvalidAnswerListException::tooFew(self::MIN_ANSWERS);
-        }
-
-        if ($count > self::MAX_ANSWERS) {
-            throw InvalidAnswerListException::tooMany(self::MAX_ANSWERS);
-        }
+        $this->assertAnswerCountAllowed(count($drafts));
 
         $titles = [];
         $usedIds = [];
@@ -271,11 +259,7 @@ final class Question
 
         foreach ($drafts as $draft) {
             $key = mb_strtolower($draft->getTitle()->toString());
-
-            if (isset($titles[$key])) {
-                throw InvalidAnswerListException::duplicateTitle();
-            }
-
+            $this->assertTitleNotAlreadyListed($key, $titles);
             $titles[$key] = true;
 
             $answers[] = $draft->isExisting()
@@ -293,19 +277,17 @@ final class Question
     {
         $id = $draft->getId()->toString();
 
-        if (isset($usedIds[$id])) {
-            throw InvalidAnswerListException::repeatedAnswer($id);
-        }
+        $this->assertNotAlreadyListed($id, $usedIds);
 
-        foreach ($this->answers as $answer) {
-            if ($answer->getId()->equals($draft->getId())) {
-                $usedIds[$id] = true;
+        $answer = $this->findAnswer($draft->getId()) ?? throw InvalidAnswerListException::unknownAnswer($id);
+        $usedIds[$id] = true;
 
-                return $answer->getTitle()->equals($draft->getTitle()) ? $answer : $answer->retitled($draft->getTitle());
-            }
-        }
+        return $answer->getTitle()->equals($draft->getTitle()) ? $answer : $answer->retitled($draft->getTitle());
+    }
 
-        throw InvalidAnswerListException::unknownAnswer($id);
+    private function findAnswer(AnswerId $id): ?Answer
+    {
+        return array_find($this->answers, static fn (Answer $answer): bool => $answer->getId()->equals($id));
     }
 
     /**
@@ -326,6 +308,47 @@ final class Question
         }
 
         return true;
+    }
+
+    private function assertTitleAndSlugTogether(?QuestionTitle $title, ?Slug $slug): void
+    {
+        if ((!$title instanceof QuestionTitle) !== (!$slug instanceof Slug)) {
+            throw new LogicException('A question title and its slug are revised together.');
+        }
+    }
+
+    private function assertAnswersNotFrozen(): void
+    {
+        if ($this->hasVotes()) {
+            throw new SurveyAnswersFrozenException();
+        }
+    }
+
+    private function assertAnswerCountAllowed(int $count): void
+    {
+        if ($count < self::MIN_ANSWERS) {
+            throw InvalidAnswerListException::tooFew(self::MIN_ANSWERS);
+        }
+
+        if ($count > self::MAX_ANSWERS) {
+            throw InvalidAnswerListException::tooMany(self::MAX_ANSWERS);
+        }
+    }
+
+    /** @param array<string, true> $titles */
+    private function assertTitleNotAlreadyListed(string $title, array $titles): void
+    {
+        if (isset($titles[$title])) {
+            throw InvalidAnswerListException::duplicateTitle();
+        }
+    }
+
+    /** @param array<string, true> $usedIds */
+    private function assertNotAlreadyListed(string $id, array $usedIds): void
+    {
+        if (isset($usedIds[$id])) {
+            throw InvalidAnswerListException::repeatedAnswer($id);
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

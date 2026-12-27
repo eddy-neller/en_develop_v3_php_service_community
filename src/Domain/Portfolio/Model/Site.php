@@ -131,9 +131,7 @@ final class Site
         ?SiteDescription $description,
         DateTimeImmutable $now,
     ): void {
-        if ((!$title instanceof SiteTitle) !== (!$slug instanceof Slug)) {
-            throw new LogicException('A site title and its slug are revised together.');
-        }
+        $this->assertTitleAndSlugTogether($title, $slug);
 
         $listingChanged = $this->reviseListing($title, $slug, $url, $date);
         $contentChanged = $this->reviseContent($role, $technology, $description);
@@ -241,9 +239,7 @@ final class Site
      */
     public function recordClick(DateTimeImmutable $now): void
     {
-        if (!$this->published) {
-            throw new SiteNotFoundException();
-        }
+        $this->assertPublished();
 
         $this->recordEvent(new SiteClickedEvent($this->id, $now));
     }
@@ -325,6 +321,20 @@ final class Site
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private function assertTitleAndSlugTogether(?SiteTitle $title, ?Slug $slug): void
+    {
+        if ((!$title instanceof SiteTitle) !== (!$slug instanceof Slug)) {
+            throw new LogicException('A site title and its slug are revised together.');
+        }
+    }
+
+    private function assertPublished(): void
+    {
+        if (!$this->published) {
+            throw new SiteNotFoundException();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

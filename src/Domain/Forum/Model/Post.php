@@ -141,9 +141,7 @@ final class Post
      */
     public function delete(DateTimeImmutable $now): void
     {
-        if ($this->initial) {
-            throw InitialPostDeletionException::create();
-        }
+        $this->assertNotInitial();
 
         $this->recordEvent(new PostDeletedEvent($this->id, $now));
     }
@@ -204,6 +202,13 @@ final class Post
         $post->recordEvent(new PostWrittenEvent($id, $now));
 
         return $post;
+    }
+
+    private function assertNotInitial(): void
+    {
+        if ($this->initial) {
+            throw InitialPostDeletionException::create();
+        }
     }
 
     private function touch(DateTimeImmutable $now): void
