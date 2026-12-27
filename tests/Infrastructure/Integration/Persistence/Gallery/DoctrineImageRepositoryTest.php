@@ -11,6 +11,7 @@ use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageFile;
 use App\Domain\Gallery\ValueObject\ImageId;
 use DateTimeImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class DoctrineImageRepositoryTest extends KernelTestCase
@@ -62,6 +63,39 @@ final class DoctrineImageRepositoryTest extends KernelTestCase
         $this->assertSame(0, $this->imageCount(self::OIL));
         $this->assertSame(1, $this->imageCount(self::NATURE));
         $this->assertImageCountsMatchTheImages();
+    }
+
+    /**
+     * Deux images échangés entre deux catégories s'interbloqueraient si chaque déplacement corrigeait
+     * d'abord la catégorie qu'il quitte : l'ordre est donc le même dans les deux sens. `cmin` est le
+     * rang, dans la transaction, de la commande qui a écrit la ligne.
+     */
+    #[DataProvider('provideMoves')]
+    public function testTheCountersAreCorrectedInTheSameOrderBothWays(string $from, string $to): void
+    {
+        $this->images->add($this->image($from, id: self::IMAGE_ID));
+        $image = $this->images->findById(ImageId::fromString(self::IMAGE_ID));
+        $this->assertInstanceOf(Image::class, $image);
+
+        $image->moveTo(CategoryId::fromString($to), new DateTimeImmutable());
+        $this->images->save($image);
+
+        $expected = [$from, $to];
+        sort($expected);
+
+        $this->assertSame($expected, $this->em->getConnection()->fetchFirstColumn(
+            'SELECT id FROM gallery_category WHERE id IN (:from, :to) ORDER BY cmin::text::bigint',
+            ['from' => $from, 'to' => $to],
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideMoves(): iterable
+    {
+        yield 'one way' => [self::ART, self::NATURE];
+        yield 'the other way' => [self::NATURE, self::ART];
     }
 
     public function testSavingWithoutMovingLeavesTheCountersAlone(): void

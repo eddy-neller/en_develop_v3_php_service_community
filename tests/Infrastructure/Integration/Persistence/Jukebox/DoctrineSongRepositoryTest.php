@@ -67,6 +67,39 @@ final class DoctrineSongRepositoryTest extends KernelTestCase
         $this->assertSongCountsMatchTheSongs();
     }
 
+    /**
+     * Deux morceaux échangés entre deux catégories s'interbloqueraient si chaque déplacement corrigeait
+     * d'abord la catégorie qu'il quitte : l'ordre est donc le même dans les deux sens. `cmin` est le
+     * rang, dans la transaction, de la commande qui a écrit la ligne.
+     */
+    #[DataProvider('provideMoves')]
+    public function testTheCountersAreCorrectedInTheSameOrderBothWays(string $from, string $to): void
+    {
+        $this->songs->add($this->song($from, id: self::SONG_ID));
+        $song = $this->songs->findById(SongId::fromString(self::SONG_ID));
+        $this->assertInstanceOf(Song::class, $song);
+
+        $song->moveTo(CategoryId::fromString($to), new DateTimeImmutable());
+        $this->songs->save($song);
+
+        $expected = [$from, $to];
+        sort($expected);
+
+        $this->assertSame($expected, $this->em->getConnection()->fetchFirstColumn(
+            'SELECT id FROM jukebox_category WHERE id IN (:from, :to) ORDER BY cmin::text::bigint',
+            ['from' => $from, 'to' => $to],
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideMoves(): iterable
+    {
+        yield 'one way' => [self::ROCK, self::JAZZ];
+        yield 'the other way' => [self::JAZZ, self::ROCK];
+    }
+
     public function testSavingWithoutMovingLeavesTheCountersAlone(): void
     {
         $this->songs->add($this->song(self::HEAVY, id: self::SONG_ID));

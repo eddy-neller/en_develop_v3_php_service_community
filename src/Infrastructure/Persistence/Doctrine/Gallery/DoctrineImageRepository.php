@@ -20,6 +20,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * verrouillée (`FOR UPDATE`) : deux déplacements simultanés de la même image se suivent, et le
  * second part de la catégorie où le premier l'a laissée. Lue dans l'agrégat, elle serait celle de
  * sa lecture, et les compteurs dériveraient comme ceux de l'API en_develop_v2.
+ *
+ * Un déplacement corrige ses deux catégories par identifiant croissant : chaque `UPDATE` verrouille sa
+ * ligne jusqu'au commit, et deux déplacements en sens inverse s'interbloqueraient sinon.
  */
 final readonly class DoctrineImageRepository implements ImageRepositoryInterface
 {
@@ -110,8 +113,12 @@ final readonly class DoctrineImageRepository implements ImageRepositoryInterface
             $categoryId = $image->getCategoryId()->toString();
 
             if ($previousCategoryId !== $categoryId) {
-                $this->adjustImageCount($previousCategoryId, -1);
-                $this->adjustImageCount($categoryId, 1);
+                $deltas = [$previousCategoryId => -1, $categoryId => 1];
+                ksort($deltas, SORT_STRING);
+
+                foreach ($deltas as $id => $delta) {
+                    $this->adjustImageCount($id, $delta);
+                }
             }
         });
     }
