@@ -45,6 +45,19 @@ final class AnswerContactTest extends TestCase
         $this->assertSame([ContactAcceptedEvent::class], $this->eventBus->publishedClasses());
     }
 
+    /**
+     * La ligne, puis les membres, puis les comptes : compter avant le verrou laisserait deux
+     * acceptations simultanées dépasser la limite.
+     */
+    public function testTheRequestAndItsMembersAreLockedBeforeCounting(): void
+    {
+        $this->storeContact();
+
+        $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::BOB, 'accepted'));
+
+        $this->assertSame(['findByIdForUpdate', 'lockMembers', 'countAcceptedOf', 'countAcceptedOf'], $this->contacts->calls);
+    }
+
     public function testTheRecipientIgnores(): void
     {
         $this->storeContact();

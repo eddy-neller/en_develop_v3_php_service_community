@@ -45,6 +45,17 @@ final class RequestContactTest extends TestCase
         $this->assertCount(1, $this->members->calls);
     }
 
+    /**
+     * Compter avant le verrou laisserait deux demandes simultanées dépasser la limite.
+     */
+    public function testTheMembersAreLockedBeforeAnythingIsReadOrCounted(): void
+    {
+        $this->handler()->handle(new RequestContactCommand(ContactIds::ALICE, ContactIds::BOB));
+
+        $this->assertSame('lockMembers', $this->contacts->calls[0]);
+        $this->assertEqualsCanonicalizing(['lockMembers', 'findBetween', 'countAcceptedOf', 'countUnacceptedSentBy'], $this->contacts->calls);
+    }
+
     public function testARequesterNotYetKnownHereMayAsk(): void
     {
         $item = $this->handler()->handle(new RequestContactCommand(ContactIds::CAROL, ContactIds::BOB));

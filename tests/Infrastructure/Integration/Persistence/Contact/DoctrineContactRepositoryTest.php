@@ -14,6 +14,8 @@ use App\Infrastructure\Adapter\Uuid\RamseyUuidGenerator;
 use App\Infrastructure\Persistence\Doctrine\Contact\ContactMapper;
 use App\Infrastructure\Persistence\Doctrine\Contact\DoctrineContactRepository;
 use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -212,6 +214,19 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->assertSame(2, $open['totalItems']);
     }
 
+    /**
+     * Triés par date de réponse, ses envois diraient à l'auteur lesquels ont été ignorés.
+     */
+    public function testListSentByFollowsTheSendingDateNotTheAnswer(): void
+    {
+        $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB, ContactStatus::Ignored, day: 1, answeredDay: 9));
+        $this->repository->add($this->contact(self::SECOND_ID, self::ALICE, self::CAROL, day: 2));
+
+        $sent = $this->repository->listSentBy($this->member(self::ALICE), [], 1, 30);
+
+        $this->assertSame([self::SECOND_ID, self::FIRST_ID], $this->ids($sent['items']));
+    }
+
     public function testFindInvolvingFindsEveryRequestOfTheMember(): void
     {
         $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB));
@@ -267,6 +282,50 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->assertSame(3, (int) $this->em->getConnection()->fetchOne(
             "SELECT COUNT(*) FROM pg_locks WHERE locktype = 'advisory' AND pid = pg_backend_pid()",
         ));
+    }
+
+    /**
+     * Deux demandes croisées prennent leurs verrous dans le même ordre : sinon chacune tiendrait celui
+     * que l'autre attend.
+     */
+    public function testLockMembersFollowsTheSameOrderWhicheverWayTheRequestGoes(): void
+    {
+        $locks = [];
+        $connection = $this->createStub(Connection::class);
+        $connection->method('executeQuery')->willReturnCallback(function (string $sql, array $params) use (&$locks): Result {
+            $locks[] = $params['lock'];
+
+            return $this->createStub(Result::class);
+        });
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($connection);
+        $repository = new DoctrineContactRepository($em, new ContactMapper(), new RamseyUuidGenerator());
+
+        $repository->lockMembers($this->member(self::ALICE), $this->member(self::BOB));
+        $repository->lockMembers($this->member(self::BOB), $this->member(self::ALICE));
+
+        $inOrder = ['community-contact-' . self::ALICE, 'community-contact-' . self::BOB];
+        $this->assertSame([...$inOrder, ...$inOrder], $locks);
+    }
+
+    /**
+     * `RowShareLock` est ce qu'un `SELECT … FOR UPDATE` prend sur la table, et qu'aucune autre
+     * requête de ce test ne prend.
+     */
+    public function testFindByIdForUpdateLocksTheRow(): void
+    {
+        $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB));
+        $this->em->clear();
+        $rowLocks = fn (): int => (int) $this->em->getConnection()->fetchOne(
+            "SELECT COUNT(*) FROM pg_locks WHERE relation = 'contact'::regclass AND mode = 'RowShareLock' AND pid = pg_backend_pid()",
+        );
+
+        $this->repository->findById(ContactId::fromString(self::FIRST_ID));
+        $this->assertSame(0, $rowLocks());
+
+        $this->em->clear();
+        $this->em->getConnection()->transactional(fn (): ?Contact => $this->repository->findByIdForUpdate(ContactId::fromString(self::FIRST_ID)));
+        $this->assertSame(1, $rowLocks());
     }
 
     private function contact(string $id, string $requester, string $recipient, ContactStatus $status = ContactStatus::Asked, int $day = 1, ?int $answeredDay = null): Contact

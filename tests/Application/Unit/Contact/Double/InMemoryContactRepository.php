@@ -12,13 +12,17 @@ use App\Domain\Contact\ValueObject\MemberId;
 use App\Tests\Application\Unit\Contact\ContactIds;
 
 /**
- * Repository en mémoire, rangé par identifiant. Il note les verrous demandés et les relectures sous
- * verrou, pour vérifier qu'un cas d'usage les prend.
+ * Repository en mémoire, rangé par identifiant. Il note les verrous demandés, les relectures sous
+ * verrou et les lectures qui décident, dans l'ordre (`$calls`), pour vérifier qu'un cas d'usage prend
+ * les verrous, et les prend avant de lire.
  */
 final class InMemoryContactRepository implements ContactRepositoryInterface
 {
     /** @var array<string, Contact> */
     public array $contacts = [];
+
+    /** @var list<string> */
+    public array $calls = [];
 
     /** @var list<list<string>> */
     public array $lockedMembers = [];
@@ -36,6 +40,7 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
 
     public function lockMembers(MemberId $first, MemberId $second): void
     {
+        $this->calls[] = 'lockMembers';
         $this->lockedMembers[] = [$first->toString(), $second->toString()];
     }
 
@@ -46,6 +51,7 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
 
     public function findByIdForUpdate(ContactId $id): ?Contact
     {
+        $this->calls[] = 'findByIdForUpdate';
         $this->readForUpdate[] = $id->toString();
 
         return $this->findById($id);
@@ -53,6 +59,8 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
 
     public function findBetween(MemberId $first, MemberId $second): ?Contact
     {
+        $this->calls[] = 'findBetween';
+
         foreach ($this->contacts as $contact) {
             if ($contact->involves($first) && $contact->involves($second)) {
                 return $contact;
@@ -64,6 +72,8 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
 
     public function countUnacceptedSentBy(MemberId $member): int
     {
+        $this->calls[] = 'countUnacceptedSentBy';
+
         return count(array_filter(
             $this->contacts,
             static fn (Contact $contact): bool => $contact->getRequesterId()->equals($member) && ContactStatus::Accepted !== $contact->getStatus(),
@@ -72,6 +82,8 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
 
     public function countAcceptedOf(MemberId $member): int
     {
+        $this->calls[] = 'countAcceptedOf';
+
         return count(array_filter(
             $this->contacts,
             static fn (Contact $contact): bool => $contact->involves($member) && ContactStatus::Accepted === $contact->getStatus(),
