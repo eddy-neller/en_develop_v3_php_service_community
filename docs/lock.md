@@ -81,7 +81,7 @@ les verrous dans un ordre fixe. Les endroits qui le font :
 | `lockMembers()`, `lockMailboxes()` | par identifiant de membre croissant |
 | `findByIdsForUpdate()` (Mailbox) | par identifiant de copie croissant |
 | déplacement d'un morceau ou d'une image | les deux compteurs, par identifiant de catégorie croissant |
-| `ForumCounters` | le sujet, puis ses catégories par identifiant croissant |
+| `ForumCounters` | le sujet, puis ses catégories, puis ses auteurs, chacun par identifiant croissant |
 | `AnswerContact` | la demande (`findByIdForUpdate()`), puis les deux membres |
 
 ## Pourquoi pas Symfony Lock

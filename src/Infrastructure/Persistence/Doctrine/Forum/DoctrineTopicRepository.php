@@ -106,7 +106,8 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
 
     /**
      * Les messages partent par la clé étrangère `ON DELETE CASCADE` ; leurs auteurs sont décomptés
-     * avant, d'après les messages encore en base.
+     * avant, d'après les messages encore en base, par identifiant croissant : deux sujets supprimés
+     * en même temps peuvent avoir des auteurs communs, et s'interbloqueraient sinon.
      */
     public function delete(Topic $topic): void
     {
@@ -123,7 +124,7 @@ final readonly class DoctrineTopicRepository implements TopicRepositoryInterface
 
             /** @var list<array{author_id: string, posts: int|string}> $authors */
             $authors = $this->em->getConnection()->fetchAllAssociative(
-                'SELECT author_id, COUNT(*) AS posts FROM forum_post WHERE topic_id = :id AND author_id IS NOT NULL GROUP BY author_id',
+                'SELECT author_id, COUNT(*) AS posts FROM forum_post WHERE topic_id = :id AND author_id IS NOT NULL GROUP BY author_id ORDER BY author_id',
                 ['id' => $topicId],
             );
 

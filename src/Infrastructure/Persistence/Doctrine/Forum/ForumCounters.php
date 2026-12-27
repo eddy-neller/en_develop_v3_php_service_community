@@ -23,8 +23,9 @@ use Doctrine\ORM\EntityManagerInterface;
  *   règle pour l'ajout, la suppression et le déplacement, là où l'API en_develop_v2 avait une
  *   requête par cas.
  * - **Verrous de ligne, toujours dans le même ordre** : le sujet d'abord, puis ses catégories par
- *   identifiant croissant. Deux réponses simultanées au même sujet se suivent, et la seconde
- *   recalcule en voyant la première ; deux écritures ne s'attendent jamais en sens inverse.
+ *   identifiant croissant, puis ses auteurs, de même. Deux réponses simultanées au même sujet se
+ *   suivent, et la seconde recalcule en voyant la première ; deux écritures ne s'attendent jamais en
+ *   sens inverse.
  */
 final readonly class ForumCounters
 {

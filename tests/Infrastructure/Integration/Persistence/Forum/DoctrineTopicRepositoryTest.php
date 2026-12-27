@@ -165,6 +165,35 @@ final class DoctrineTopicRepositoryTest extends KernelTestCase
         $this->assertCountersMatchTheContent();
     }
 
+    /**
+     * Deux sujets supprimés en même temps peuvent avoir des auteurs communs : décomptés dans un ordre
+     * quelconque, ils s'interbloqueraient. `cmin` est le rang, dans la transaction, de la commande
+     * qui a écrit la ligne.
+     */
+    public function testDeletingATopicUncountsItsAuthorsInTheOrderOfTheirIds(): void
+    {
+        $topicId = $this->openTopic(self::PC, self::BOB);
+        $authors = [self::BOB];
+
+        foreach (['f', '3', 'c', '1', 'a', '8'] as $digit) {
+            $author = str_replace('6666', str_repeat($digit, 4), '66666666-6666-4666-8666-666666666666');
+            $this->reply($topicId, $author);
+            $authors[] = $author;
+        }
+
+        sort($authors);
+
+        // Sur une petite table, PostgreSQL regroupe les auteurs en les triant : l'ordre serait bon par
+        // chance. Sans ce plan, il les hache, comme sur une grande table.
+        $this->em->getConnection()->executeStatement('SET LOCAL enable_sort = off');
+        $this->topics->delete($this->loadTopic($topicId));
+
+        $this->assertSame($authors, $this->em->getConnection()->fetchFirstColumn(
+            'SELECT user_account_id FROM forum_member_stats ORDER BY cmin::text::bigint',
+        ));
+        $this->assertCountersMatchTheContent();
+    }
+
     public function testDeletingAnAlreadyDeletedTopicDoesNothing(): void
     {
         $this->topics->delete($this->unsavedTopic());
