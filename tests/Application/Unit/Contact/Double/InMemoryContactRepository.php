@@ -70,6 +70,14 @@ final class InMemoryContactRepository implements ContactRepositoryInterface
         ));
     }
 
+    public function countAcceptedOf(MemberId $member): int
+    {
+        return count(array_filter(
+            $this->contacts,
+            static fn (Contact $contact): bool => $contact->involves($member) && ContactStatus::Accepted === $contact->getStatus(),
+        ));
+    }
+
     public function countPendingReceivedBy(MemberId $member): int
     {
         return count(array_filter(

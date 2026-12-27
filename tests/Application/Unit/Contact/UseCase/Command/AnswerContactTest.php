@@ -10,11 +10,14 @@ use App\Domain\Contact\Event\ContactAcceptedEvent;
 use App\Domain\Contact\Event\ContactIgnoredEvent;
 use App\Domain\Contact\Exception\ContactAlreadyAnsweredException;
 use App\Domain\Contact\Exception\ContactAnswerDeniedException;
+use App\Domain\Contact\Exception\ContactLimitReachedException;
 use App\Domain\Contact\Exception\ContactNotFoundException;
 use App\Domain\Contact\Exception\InvalidContactAnswerException;
+use App\Domain\Contact\Model\Contact;
 use App\Domain\Contact\ValueObject\ContactStatus;
 use App\Tests\Application\Unit\Contact\ContactIds;
 use App\Tests\Application\Unit\Contact\ContactTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class AnswerContactTest extends TestCase
@@ -38,6 +41,7 @@ final class AnswerContactTest extends TestCase
         $this->assertEquals($this->now(), $item->updatedAt);
         $this->assertSame(ContactStatus::Accepted, $this->contacts->contacts[ContactIds::CONTACT]->getStatus());
         $this->assertSame([ContactIds::CONTACT], $this->contacts->readForUpdate, 'La demande est relue sous verrou.');
+        $this->assertSame([[ContactIds::ALICE, ContactIds::BOB]], $this->contacts->lockedMembers, 'Les deux membres sont verrouillés.');
         $this->assertSame([ContactAcceptedEvent::class], $this->eventBus->publishedClasses());
     }
 
@@ -74,6 +78,31 @@ final class AnswerContactTest extends TestCase
         $this->storeContact(status: ContactStatus::Ignored);
 
         $this->expectException(ContactAlreadyAnsweredException::class);
+
+        $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::BOB, 'accepted'));
+    }
+
+    public static function provideMembersWithAllTheirContacts(): iterable
+    {
+        yield 'the recipient' => [ContactIds::BOB, 'You cannot have more than 50 contacts.'];
+        yield 'the requester' => [ContactIds::ALICE, 'This member already has 50 contacts, the maximum.'];
+    }
+
+    #[DataProvider('provideMembersWithAllTheirContacts')]
+    public function testAcceptingIsRefusedWhenAMemberHasAllTheirContacts(string $full, string $message): void
+    {
+        $this->storeContact();
+        for ($i = 1; $i <= Contact::MAX_ACTIVE_CONTACTS; ++$i) {
+            $this->storeContact(
+                requester: $full,
+                recipient: sprintf('660e8400-e29b-41d4-a716-%012d', $i),
+                status: ContactStatus::Accepted,
+                id: sprintf('880e8400-e29b-41d4-a716-%012d', $i),
+            );
+        }
+
+        $this->expectException(ContactLimitReachedException::class);
+        $this->expectExceptionMessage($message);
 
         $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::BOB, 'accepted'));
     }

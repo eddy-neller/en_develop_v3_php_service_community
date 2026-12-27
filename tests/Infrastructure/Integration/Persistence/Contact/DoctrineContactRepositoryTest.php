@@ -123,6 +123,17 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $this->assertSame(1, $this->repository->countActiveOf($this->member(self::BOB)));
     }
 
+    public function testCountAcceptedOfCountsOnlyTheContactsOnBothSides(): void
+    {
+        $this->repository->add($this->contact(self::FIRST_ID, self::ALICE, self::BOB, ContactStatus::Accepted));
+        $this->repository->add($this->contact(self::SECOND_ID, self::CAROL, self::ALICE, ContactStatus::Accepted));
+        $this->repository->add($this->contact(self::THIRD_ID, self::DAVE, self::ALICE));
+        $this->repository->add($this->contact(self::FOURTH_ID, self::ALICE, self::ERIN, ContactStatus::Ignored));
+
+        $this->assertSame(2, $this->repository->countAcceptedOf($this->member(self::ALICE)));
+        $this->assertSame(0, $this->repository->countAcceptedOf($this->member(self::DAVE)));
+    }
+
     public function testCountPendingReceivedByCountsOnlyTheRequestsStillAwaitingAnAnswer(): void
     {
         $this->repository->add($this->contact(self::FIRST_ID, self::BOB, self::ALICE));
@@ -217,7 +228,7 @@ final class DoctrineContactRepositoryTest extends KernelTestCase
         $contact = $this->repository->findById(ContactId::fromString(self::FIRST_ID));
         $this->assertNotNull($contact);
 
-        $contact->answer($this->member(self::BOB), ContactStatus::Accepted, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $contact->answer($this->member(self::BOB), ContactStatus::Accepted, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
         $this->repository->save($contact);
         $this->em->clear();
 

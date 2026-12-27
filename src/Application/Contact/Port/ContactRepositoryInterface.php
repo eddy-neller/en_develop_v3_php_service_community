@@ -20,8 +20,9 @@ interface ContactRepositoryInterface
     /**
      * Sérialise, jusqu'à la fin de la transaction en cours, toute écriture qui concerne l'un de ces
      * deux membres : deux demandes croisées ne se créent pas toutes les deux, et deux demandes
-     * simultanées d'un même membre ne dépassent pas sa limite. À appeler en tête de transaction,
-     * avant toute lecture qui décide.
+     * simultanées d'un même membre, ou deux acceptations, ne dépassent pas sa limite. À appeler avant
+     * toute lecture qui décide ; après `findByIdForUpdate()` s'il en faut les membres, jamais l'inverse,
+     * pour que deux transactions ne s'attendent pas l'une l'autre.
      */
     public function lockMembers(MemberId $first, MemberId $second): void;
 
@@ -43,6 +44,11 @@ interface ContactRepositoryInterface
      * ou reçues, et contacts acceptés.
      */
     public function countActiveOf(MemberId $member): int;
+
+    /**
+     * Les contacts acceptés du membre, qu'il ait envoyé la demande ou l'ait reçue.
+     */
+    public function countAcceptedOf(MemberId $member): int;
 
     /**
      * Les demandes reçues qui attendent encore une réponse.

@@ -140,7 +140,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
                 summary: 'Answers a request: accepted or ignored',
-                description: 'Its recipient only, once.',
+                description: 'Its recipient only, once. Accepting is refused when either member already has 50 accepted contacts.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('IS_AUTHENTICATED_FULLY')",

@@ -37,6 +37,9 @@ final class Contact
     /**
      * Demandes en attente, envoyées ou reçues, et contacts acceptés, au plus, par membre : la limite
      * de l'API en_develop_v2. Une demande ignorée ne compte pas.
+     *
+     * Rien n'empêche d'en recevoir davantage : l'acceptation vérifie donc à son tour que ni l'un ni
+     * l'autre n'a déjà ce nombre de contacts acceptés.
      */
     public const int MAX_ACTIVE_CONTACTS = 50;
 
@@ -116,13 +119,25 @@ final class Contact
     /**
      * Seul le destinataire répond, et une seule fois.
      *
+     * Le cas d'usage a compté, sous verrou, les contacts acceptés des deux membres ; la règle se
+     * décide ici.
+     *
+     * @param int $recipientAcceptedContacts contacts acceptés du destinataire
+     * @param int $requesterAcceptedContacts contacts acceptés de l'auteur
+     *
      * @throws ContactNotFoundException        à qui n'est pas de la demande
      * @throws ContactAnswerDeniedException    à son auteur
      * @throws InvalidContactAnswerException   si la réponse est `asked`
      * @throws ContactAlreadyAnsweredException
+     * @throws ContactLimitReachedException    si l'un des deux n'a plus de place pour un contact
      */
-    public function answer(MemberId $member, ContactStatus $answer, DateTimeImmutable $now): void
-    {
+    public function answer(
+        MemberId $member,
+        ContactStatus $answer,
+        int $recipientAcceptedContacts,
+        int $requesterAcceptedContacts,
+        DateTimeImmutable $now,
+    ): void {
         $this->assertVisibleTo($member);
 
         if (!$this->recipientId->equals($member)) {
@@ -135,6 +150,10 @@ final class Contact
 
         if (ContactStatus::Asked !== $this->status) {
             throw ContactAlreadyAnsweredException::create();
+        }
+
+        if (ContactStatus::Accepted === $answer) {
+            $this->assertRoomForAContact($recipientAcceptedContacts, $requesterAcceptedContacts);
         }
 
         $this->status = $answer;
@@ -237,6 +256,20 @@ final class Contact
         }
 
         throw ContactAlreadyExistsException::requestPending();
+    }
+
+    /**
+     * @throws ContactLimitReachedException
+     */
+    private function assertRoomForAContact(int $recipientAcceptedContacts, int $requesterAcceptedContacts): void
+    {
+        if ($recipientAcceptedContacts >= self::MAX_ACTIVE_CONTACTS) {
+            throw ContactLimitReachedException::forRecipient(self::MAX_ACTIVE_CONTACTS);
+        }
+
+        if ($requesterAcceptedContacts >= self::MAX_ACTIVE_CONTACTS) {
+            throw ContactLimitReachedException::forRequester(self::MAX_ACTIVE_CONTACTS);
+        }
     }
 
     private function touch(DateTimeImmutable $now): void

@@ -136,7 +136,7 @@ final class ContactTest extends TestCase
         $contact = $this->requestContact($createdAt);
         $contact->clearDomainEvents();
 
-        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, $now);
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, 0, 0, $now);
 
         $this->assertSame(ContactStatus::Accepted, $contact->getStatus());
         $this->assertSame($createdAt, $contact->getCreatedAt());
@@ -152,7 +152,7 @@ final class ContactTest extends TestCase
         $contact = $this->requestContact(new DateTimeImmutable('2026-01-01 10:00:00'));
         $contact->clearDomainEvents();
 
-        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Ignored, $now);
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Ignored, 0, 0, $now);
 
         $this->assertSame(ContactStatus::Ignored, $contact->getStatus());
         $this->assertSame($now, $contact->getUpdatedAt());
@@ -164,7 +164,7 @@ final class ContactTest extends TestCase
     {
         $this->expectException(ContactNotFoundException::class);
 
-        $this->reconstituteContact()->answer($this->member(self::STRANGER_ID), ContactStatus::Accepted, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $this->reconstituteContact()->answer($this->member(self::STRANGER_ID), ContactStatus::Accepted, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
     }
 
     public function testAnswerByTheRequesterIsDenied(): void
@@ -172,7 +172,7 @@ final class ContactTest extends TestCase
         $this->expectException(ContactAnswerDeniedException::class);
         $this->expectExceptionMessage('Only the member who received this request can answer it.');
 
-        $this->reconstituteContact()->answer($this->member(self::REQUESTER_ID), ContactStatus::Accepted, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $this->reconstituteContact()->answer($this->member(self::REQUESTER_ID), ContactStatus::Accepted, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
     }
 
     public function testAnswerAskedIsNotAnAnswer(): void
@@ -180,7 +180,7 @@ final class ContactTest extends TestCase
         $this->expectException(InvalidContactAnswerException::class);
         $this->expectExceptionMessage('A request is answered with "accepted" or "ignored".');
 
-        $this->reconstituteContact()->answer($this->member(self::RECIPIENT_ID), ContactStatus::Asked, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $this->reconstituteContact()->answer($this->member(self::RECIPIENT_ID), ContactStatus::Asked, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
     }
 
     public static function provideAnsweredStates(): iterable
@@ -197,7 +197,47 @@ final class ContactTest extends TestCase
         $this->expectException(ContactAlreadyAnsweredException::class);
         $this->expectExceptionMessage('This request has already been answered.');
 
-        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
+    }
+
+    public static function provideMembersWithoutRoom(): iterable
+    {
+        yield 'the recipient' => [Contact::MAX_ACTIVE_CONTACTS, 0, 'You cannot have more than 50 contacts.'];
+        yield 'the requester' => [0, Contact::MAX_ACTIVE_CONTACTS, 'This member already has 50 contacts, the maximum.'];
+    }
+
+    #[DataProvider('provideMembersWithoutRoom')]
+    public function testAnswerAcceptedIsRefusedWhenAMemberHasAllTheirContacts(int $recipientContacts, int $requesterContacts, string $message): void
+    {
+        $contact = $this->reconstituteContact();
+
+        try {
+            $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, $recipientContacts, $requesterContacts, new DateTimeImmutable('2026-02-01 10:00:00'));
+            $this->fail("La limite devait refuser l'acceptation.");
+        } catch (ContactLimitReachedException $exception) {
+            $this->assertSame($message, $exception->getMessage());
+        }
+
+        $this->assertSame(ContactStatus::Asked, $contact->getStatus());
+        $this->assertSame([], $contact->getDomainEvents());
+    }
+
+    public function testAnswerAcceptedIsAllowedJustBelowTheLimit(): void
+    {
+        $contact = $this->reconstituteContact();
+
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, Contact::MAX_ACTIVE_CONTACTS - 1, Contact::MAX_ACTIVE_CONTACTS - 1, new DateTimeImmutable('2026-02-01 10:00:00'));
+
+        $this->assertSame(ContactStatus::Accepted, $contact->getStatus());
+    }
+
+    public function testAnswerIgnoredDoesNotDependOnTheLimit(): void
+    {
+        $contact = $this->reconstituteContact();
+
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Ignored, Contact::MAX_ACTIVE_CONTACTS, Contact::MAX_ACTIVE_CONTACTS, new DateTimeImmutable('2026-02-01 10:00:00'));
+
+        $this->assertSame(ContactStatus::Ignored, $contact->getStatus());
     }
 
     // ------------------------------------------------------------------ visibility

@@ -20,7 +20,8 @@ use App\Domain\Contact\ValueObject\MemberId;
 
 /**
  * La demande est relue sous verrou : deux réponses simultanées se suivent, et la seconde trouve la
- * première déjà donnée (`Contact::answer()`).
+ * première déjà donnée (`Contact::answer()`). Les deux membres sont verrouillés ensuite : leurs
+ * contacts acceptés, que la limite compte, ne changent plus jusqu'au commit.
  */
 final readonly class AnswerContactCommandHandler implements CommandHandlerInterface
 {
@@ -42,7 +43,15 @@ final readonly class AnswerContactCommandHandler implements CommandHandlerInterf
         $contact = $this->transactional->transactional(function () use ($contactId, $memberId, $answer): Contact {
             $contact = $this->repository->findByIdForUpdate($contactId) ?? throw new ContactNotFoundException();
 
-            $contact->answer($memberId, $answer, $this->clock->now());
+            $this->repository->lockMembers($contact->getRequesterId(), $contact->getRecipientId());
+
+            $contact->answer(
+                member: $memberId,
+                answer: $answer,
+                recipientAcceptedContacts: $this->repository->countAcceptedOf($contact->getRecipientId()),
+                requesterAcceptedContacts: $this->repository->countAcceptedOf($contact->getRequesterId()),
+                now: $this->clock->now(),
+            );
 
             $this->repository->save($contact);
             $this->eventBus->publishAll($contact->releaseEvents());
