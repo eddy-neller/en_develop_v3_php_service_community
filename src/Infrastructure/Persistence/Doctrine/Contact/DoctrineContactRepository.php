@@ -43,7 +43,7 @@ final readonly class DoctrineContactRepository implements ContactRepositoryInter
     /**
      * `pg_advisory_xact_lock`, relâché au commit ou au rollback. Les deux verrous se prennent dans un
      * ordre fixe, celui des identifiants : deux demandes croisées qui les prendraient chacune dans
-     * son ordre s'attendraient l'une l'autre sans fin.
+     * son ordre s'interbloqueraient, et PostgreSQL ferait échouer l'une des deux.
      */
     public function lockMembers(MemberId $first, MemberId $second): void
     {

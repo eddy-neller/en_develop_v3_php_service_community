@@ -38,8 +38,8 @@ final readonly class DoctrineReceivedMessageRepository implements ReceivedMessag
 
     /**
      * `pg_advisory_xact_lock`, relâché au commit ou au rollback. Les verrous se prennent dans l'ordre
-     * des identifiants : deux envois aux mêmes destinataires, chacun dans son ordre, s'attendraient
-     * l'un l'autre sans fin.
+     * des identifiants : deux envois aux mêmes destinataires, chacun dans son ordre,
+     * s'interbloqueraient, et PostgreSQL ferait échouer l'un des deux.
      */
     public function lockMailboxes(array $recipients): void
     {
