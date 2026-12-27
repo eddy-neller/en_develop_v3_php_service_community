@@ -42,13 +42,7 @@ final readonly class DoctrineMemberRepository implements MemberRepositoryInterfa
             ->setParameter('active', MemberStatus::Active->value);
 
         if (null !== $search) {
-            SearchFilter::apply(
-                $qb,
-                $search,
-                SearchFilter::text('m.username'),
-                SearchFilter::jsonText('m.profile', 'city'),
-                SearchFilter::jsonText('m.profile', 'job'),
-            );
+            SearchFilter::apply($qb, $search, SearchFilter::text('m.username'));
         }
 
         if ($excluding instanceof UserAccountId) {

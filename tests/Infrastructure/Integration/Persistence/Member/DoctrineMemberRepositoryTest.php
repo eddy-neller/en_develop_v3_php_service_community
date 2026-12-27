@@ -148,8 +148,8 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
     /**
      * @param list<string|null> $usernames
      */
-    #[DataProvider('provideProfileSearches')]
-    public function testListSearchesTheCityAndTheJob(string $search, array $usernames): void
+    #[DataProvider('provideSearches')]
+    public function testListSearchesTheUsernameOnly(string $search, array $usernames): void
     {
         $at = new DateTimeImmutable('2026-12-01 09:00:00');
         $venom = Member::provision(UserAccountId::fromString(self::ACCOUNT), MemberUsername::fromString('venom'), $at, $at);
@@ -169,10 +169,10 @@ final class DoctrineMemberRepositoryTest extends KernelTestCase
     /**
      * @return iterable<string, array{string, list<string>}>
      */
-    public static function provideProfileSearches(): iterable
+    public static function provideSearches(): iterable
     {
-        yield 'the city, without the accents' => ['ZZORLEANS', ['venom']];
-        yield 'the job, without the accents' => ['zzebeniste', ['venom']];
+        yield 'not the city' => ['Zzorléans', []];
+        yield 'not the job' => ['Zzébéniste', []];
         yield 'the username, with an accent it lacks' => ['zzànna', ['zzanna']];
         yield 'not the rest of the profile' => ['zzjardin', []];
     }

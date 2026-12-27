@@ -81,7 +81,7 @@ final class MemberTest extends BaseTest
                 MemberStatus::Active,
                 $at,
                 $at,
-                MemberProfile::fromArray(['city' => 'Paris', 'signature' => 'Bonjour à tous']),
+                MemberProfile::fromArray(['city' => 'Paris', 'job' => 'Graphiste', 'signature' => 'Bonjour à tous']),
             ));
             $members->add(Member::reconstitute(
                 UserAccountId::fromString($this->userIdOf('user_member_1')),
@@ -175,17 +175,25 @@ final class MemberTest extends BaseTest
         self::assertSame('1', $response->getHeaders()['x-total-count'][0]);
     }
 
-    public function testTheDirectorySearchesTheCity(): void
+    public static function provideSearchesOutsideTheUsername(): iterable
     {
-        $this->addActiveMember('user_admin', 'anna');
+        yield 'the list, by city' => [self::URL_API_OPE, 'Paris'];
+        yield 'the list, by job' => [self::URL_API_OPE, 'Graphiste'];
+        yield 'the directory, by city' => [self::OTHERS, 'Paris'];
+        yield 'the directory, by job' => [self::OTHERS, 'Graphiste'];
+    }
 
-        $response = $this->request(Request::METHOD_GET, self::OTHERS, [
-            'auth_bearer' => $this->getToken('user_moder'),
-            'query' => ['q' => 'pâris'],
+    #[DataProvider('provideSearchesOutsideTheUsername')]
+    public function testTheSearchIgnoresTheProfile(string $url, string $search): void
+    {
+        $response = $this->request(Request::METHOD_GET, $url, [
+            'auth_bearer' => $this->getToken('user_admin'),
+            'query' => ['q' => $search],
         ]);
         self::assertNotNull($response);
 
-        self::assertSame(['venom'], array_column($response->toArray(), 'username'));
+        self::assertSame([], $response->toArray());
+        self::assertSame('0', $response->getHeaders()['x-total-count'][0]);
     }
 
     public function testTheDirectorySearchesTheUsername(): void
@@ -194,7 +202,7 @@ final class MemberTest extends BaseTest
 
         $response = $this->request(Request::METHOD_GET, self::OTHERS, [
             'auth_bearer' => $this->getToken('user_moder'),
-            'query' => ['q' => 'VEN'],
+            'query' => ['q' => 'VÉN'],
         ]);
         self::assertNotNull($response);
 

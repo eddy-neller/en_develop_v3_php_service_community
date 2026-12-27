@@ -30,7 +30,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * provisionné répond 404, même sur `/me`.
  *
  * `/members` liste les membres actifs pour l'administrateur seul, avec une recherche `q` sur le
- * pseudo, la ville et le métier : l'administration y trouve un membre sans interroger identity.
+ * pseudo : l'administration y trouve un membre sans interroger identity.
  */
 #[ApiResource(
     shortName: 'CommunityMember',
@@ -96,7 +96,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/members',
             openapi: new Model\Operation(
                 summary: 'Lists the active members',
-                description: 'Administrators only. `q` searches the username, the city and the job, whatever the case and with or without accents.',
+                description: 'Administrators only. `q` searches the username, whatever the case and with or without accents.',
                 parameters: [
                     new Model\Parameter(
                         name: 'q',
@@ -130,7 +130,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/members/others',
             openapi: new Model\Operation(
                 summary: 'Lists the other active members',
-                description: 'The member directory: every active member but the authenticated one, by username unless `order` says otherwise. `q` searches the username, the city and the job, whatever the case and with or without accents.',
+                description: 'The member directory: every active member but the authenticated one, by username unless `order` says otherwise. `q` searches the username, whatever the case and with or without accents.',
                 parameters: [
                     new Model\Parameter(
                         name: 'q',
