@@ -90,7 +90,8 @@ Les commandes d'écriture utilisent `TransactionalInterface`, avec des transacti
   Quand des requêtes concurrentes modifient réellement l'agrégat, le relire par
   `<Module>RepositoryInterface::findByIdForUpdate()`, qui verrouille la ligne et rafraîchit l'entité
   déjà chargée. Modèle : `LoginCommandHandler` de service_identity, qui garde le hachage du mot de
-  passe hors verrou.
+  passe hors verrou. Tous les verrous du service, et l'ordre où les prendre :
+  [`docs/lock.md`](../../docs/lock.md).
 - **Hors transaction** : les lectures réellement indépendantes de l'écriture (par exemple un use case de lecture) et tout I/O externe ou potentiellement long (HTTP, stockage de fichier, queue). Ces effets doivent être coordonnés par un mécanisme adapté, pas maintenus sous verrou DB.
 
 Les Domain Events enregistrés par un agrégat sont publiés par le handler via `DomainEventBusInterface`,
