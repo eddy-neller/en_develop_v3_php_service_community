@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Domain\Contact\ValueObject;
 
 /**
- * Où en est une demande de contact. Elle naît `Asked` ; son destinataire y répond une seule fois,
- * `Accepted` ou `Ignored`. Une demande ignorée le reste : son auteur ne le sait que s'il la relit, et
- * ne peut pas la renouveler tant qu'il ne l'a pas retirée.
+ * Où en est une demande de contact. Elle naît `Asked` ; son destinataire y répond, `Accepted` ou
+ * `Ignored`. Ignorée, il peut encore l'accepter ; son auteur ne le sait que s'il la relit, et ne peut
+ * pas la renouveler tant qu'il ne l'a pas retirée. Acceptée, elle ne change plus.
  */
 enum ContactStatus: string
 {
@@ -21,5 +21,14 @@ enum ContactStatus: string
     public function isAnswer(): bool
     {
         return self::Asked !== $this;
+    }
+
+    public function canBecome(self $answer): bool
+    {
+        return match ($this) {
+            self::Asked => $answer->isAnswer(),
+            self::Ignored => self::Accepted === $answer,
+            self::Accepted => false,
+        };
     }
 }

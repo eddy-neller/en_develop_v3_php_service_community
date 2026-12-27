@@ -183,21 +183,35 @@ final class ContactTest extends TestCase
         $this->reconstituteContact()->answer($this->member(self::RECIPIENT_ID), ContactStatus::Asked, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
     }
 
-    public static function provideAnsweredStates(): iterable
+    public function testAnswerAcceptedIsStillPossibleOnAnIgnoredRequest(): void
     {
-        yield 'accepted' => [ContactStatus::Accepted];
-        yield 'ignored' => [ContactStatus::Ignored];
+        $now = new DateTimeImmutable('2026-02-01 10:00:00');
+        $contact = $this->reconstituteContact(status: ContactStatus::Ignored);
+
+        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, 0, 0, $now);
+
+        $this->assertSame(ContactStatus::Accepted, $contact->getStatus());
+        $this->assertSame($now, $contact->getUpdatedAt());
+        $this->assertCount(1, $contact->getDomainEvents());
+        $this->assertInstanceOf(ContactAcceptedEvent::class, $contact->getDomainEvents()[0]);
     }
 
-    #[DataProvider('provideAnsweredStates')]
-    public function testAnswerIsGivenOnlyOnce(ContactStatus $status): void
+    public static function provideFinalAnswers(): iterable
+    {
+        yield 'accepted twice' => [ContactStatus::Accepted, ContactStatus::Accepted];
+        yield 'ignored once accepted' => [ContactStatus::Accepted, ContactStatus::Ignored];
+        yield 'ignored twice' => [ContactStatus::Ignored, ContactStatus::Ignored];
+    }
+
+    #[DataProvider('provideFinalAnswers')]
+    public function testAnswerIsRefusedOnceSettled(ContactStatus $status, ContactStatus $answer): void
     {
         $contact = $this->reconstituteContact(status: $status);
 
         $this->expectException(ContactAlreadyAnsweredException::class);
         $this->expectExceptionMessage('This request has already been answered.');
 
-        $contact->answer($this->member(self::RECIPIENT_ID), ContactStatus::Accepted, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
+        $contact->answer($this->member(self::RECIPIENT_ID), $answer, 0, 0, new DateTimeImmutable('2026-02-01 10:00:00'));
     }
 
     public static function provideMembersWithoutRoom(): iterable

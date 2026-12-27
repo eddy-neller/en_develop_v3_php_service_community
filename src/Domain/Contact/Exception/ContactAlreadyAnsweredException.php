@@ -7,7 +7,7 @@ namespace App\Domain\Contact\Exception;
 use App\Domain\SharedKernel\Exception\ConflictInterface;
 
 /**
- * On ne répond qu'une fois : une demande acceptée ou ignorée ne change plus d'état.
+ * Une demande acceptée ne change plus d'état ; une demande ignorée ne peut plus qu'être acceptée.
  */
 final class ContactAlreadyAnsweredException extends ContactDomainException implements ConflictInterface
 {

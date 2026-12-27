@@ -39,7 +39,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - le destinataire est un identifiant de compte (`recipientId`), plus une IRI ;
  * - la demande se lit par ses deux membres, plus seulement par son auteur ; un autre reçoit 404 ;
  * - le destinataire rompt aussi un contact accepté ; une demande en attente ou ignorée reste à son
- *   seul auteur.
+ *   seul auteur ;
+ * - une demande ignorée peut encore être acceptée par son destinataire.
  */
 #[ApiResource(
     shortName: 'Contact',
@@ -140,7 +141,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
                 summary: 'Answers a request: accepted or ignored',
-                description: 'Its recipient only, once. Accepting is refused when either member already has 50 accepted contacts.',
+                description: 'Its recipient only. An ignored request can still be accepted; an accepted one no longer changes. Accepting is refused when either member already has 50 accepted contacts.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('IS_AUTHENTICATED_FULLY')",

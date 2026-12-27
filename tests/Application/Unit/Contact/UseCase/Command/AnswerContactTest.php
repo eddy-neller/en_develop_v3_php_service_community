@@ -73,13 +73,23 @@ final class AnswerContactTest extends TestCase
         $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::CAROL, 'accepted'));
     }
 
-    public function testAnAnsweredRequestIsNotAnsweredAgain(): void
+    public function testTheRecipientAcceptsARequestIgnoredEarlier(): void
     {
         $this->storeContact(status: ContactStatus::Ignored);
 
+        $item = $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::BOB, 'accepted'));
+
+        $this->assertSame('accepted', $item->status);
+        $this->assertSame([ContactAcceptedEvent::class], $this->eventBus->publishedClasses());
+    }
+
+    public function testAnAcceptedRequestIsNotAnsweredAgain(): void
+    {
+        $this->storeContact(status: ContactStatus::Accepted);
+
         $this->expectException(ContactAlreadyAnsweredException::class);
 
-        $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::BOB, 'accepted'));
+        $this->handler()->handle(new AnswerContactCommand(ContactIds::CONTACT, ContactIds::BOB, 'ignored'));
     }
 
     public static function provideMembersWithAllTheirContacts(): iterable

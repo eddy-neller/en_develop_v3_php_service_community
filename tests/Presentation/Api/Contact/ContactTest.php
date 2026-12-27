@@ -215,11 +215,22 @@ final class ContactTest extends BaseTest
         self::assertSame('ignored', $this->patch(self::PENDING, ['state' => 'ignored'], 'user_member')['state']);
     }
 
+    public function testPatchAcceptedAfterHavingIgnoredTheRequest(): void
+    {
+        self::assertSame([ContactTestDataSeeder::IGNORED_ID], array_column($this->ok(Request::METHOD_GET, self::CONTACTS . '/received?state=ignored', [], 'user_admin'), 'id'));
+
+        self::assertSame('accepted', $this->patch(self::IGNORED, ['state' => 'accepted'], 'user_admin')['state']);
+
+        self::assertSame([], $this->ok(Request::METHOD_GET, self::CONTACTS . '/received?state=ignored', [], 'user_admin'));
+        self::assertSame([ContactTestDataSeeder::IGNORED_ID], array_column($this->ok(Request::METHOD_GET, self::CONTACTS, [], 'user_admin'), 'id'));
+    }
+
     public static function provideRefusedAnswers(): Generator
     {
         yield 'By its author' => [self::PENDING, 'user_member_1', 'accepted', Response::HTTP_FORBIDDEN, 'Only the member who received this request can answer it.'];
         yield 'By a stranger' => [self::PENDING, 'user_moder', 'accepted', Response::HTTP_NOT_FOUND, 'Contact not found.'];
         yield 'Already answered' => [self::ACCEPTED, 'user_moder', 'ignored', Response::HTTP_CONFLICT, 'This request has already been answered.'];
+        yield 'Ignored twice' => [self::IGNORED, 'user_admin', 'ignored', Response::HTTP_CONFLICT, 'This request has already been answered.'];
         yield 'Not an answer' => [self::PENDING, 'user_member', 'asked', Response::HTTP_UNPROCESSABLE_ENTITY, 'A request is answered with'];
         yield 'Unknown request' => [self::CONTACTS . '/' . self::UNKNOWN_ID, 'user_member', 'accepted', Response::HTTP_NOT_FOUND, 'Contact not found.'];
     }

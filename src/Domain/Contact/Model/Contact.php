@@ -117,7 +117,8 @@ final class Contact
     }
 
     /**
-     * Seul le destinataire répond, et une seule fois.
+     * Seul le destinataire répond. Une demande ignorée peut encore être acceptée ; une demande
+     * acceptée ne change plus : le contact se rompt.
      *
      * Le cas d'usage a compté, sous verrou, les contacts acceptés des deux membres ; la règle se
      * décide ici.
@@ -148,7 +149,7 @@ final class Contact
             throw InvalidContactAnswerException::create();
         }
 
-        if (ContactStatus::Asked !== $this->status) {
+        if (!$this->status->canBecome($answer)) {
             throw ContactAlreadyAnsweredException::create();
         }
 
