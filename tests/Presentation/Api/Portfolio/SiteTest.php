@@ -247,6 +247,19 @@ final class SiteTest extends BaseTest
         self::assertResponseHeaderSame('Location', self::URL_API_OPE . '/' . $result['id']);
     }
 
+    /** « œ » devient « oe » : un titre valide peut donner un slug deux fois plus long que lui. */
+    public function testPostSiteWhoseTitleExpandsBeyondTheSlugColumn(): void
+    {
+        $this->testSuccess(Request::METHOD_POST, self::URL_API_OPE, [
+            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
+            'json' => ['title' => str_repeat('œ', 100)] + $this->sitePayload(),
+        ], Response::HTTP_CREATED, [
+            BaseTest::ASSERTION_TYPE['EQUAL'] => [
+                'slug' => str_repeat('oe', 64),
+            ],
+        ]);
+    }
+
     public static function providePostSiteException(): Generator
     {
         $valid = self::staticSitePayload();

@@ -34,6 +34,21 @@ final class SlugTest extends TestCase
         Slug::fromString('Invalid slug!');
     }
 
+    public function testFromStringAcceptsTheMaximumLength(): void
+    {
+        $value = str_repeat('a', Slug::MAX_LENGTH);
+
+        $this->assertSame($value, Slug::fromString($value)->toString());
+    }
+
+    public function testFromStringRejectsAValueLongerThanTheMaximum(): void
+    {
+        $this->expectException(InvalidSlugException::class);
+        $this->expectExceptionMessage('Slug cannot be longer than 128 characters.');
+
+        Slug::fromString(str_repeat('a', Slug::MAX_LENGTH + 1));
+    }
+
     public function testEqualsComparesByValue(): void
     {
         $slug = Slug::fromString('my-category');

@@ -22,6 +22,8 @@ final readonly class SymfonySlugGenerator implements SlugGeneratorInterface
     {
         $slug = $this->slugger->slug($value)->lower()->toString();
 
-        return Slug::fromString($slug);
+        // La translittération allonge (« œ » → « oe ») : un titre valide peut dépasser la limite. Le
+        // slug est en ASCII, on le coupe donc à l'octet près, sans laisser de tiret au bout.
+        return Slug::fromString(rtrim(substr($slug, 0, Slug::MAX_LENGTH), '-'));
     }
 }

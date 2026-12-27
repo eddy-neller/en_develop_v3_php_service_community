@@ -8,6 +8,9 @@ use App\Domain\SharedKernel\Exception\InvalidSlugException;
 
 final class Slug
 {
+    /** Longueur des colonnes `slug`. */
+    public const int MAX_LENGTH = 128;
+
     private const string SLUG_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/';
 
     private function __construct(
@@ -25,6 +28,10 @@ final class Slug
 
         if (!preg_match(self::SLUG_PATTERN, $normalized)) {
             throw InvalidSlugException::invalidFormat();
+        }
+
+        if (strlen($normalized) > self::MAX_LENGTH) {
+            throw InvalidSlugException::tooLong(self::MAX_LENGTH);
         }
 
         return new self($normalized);

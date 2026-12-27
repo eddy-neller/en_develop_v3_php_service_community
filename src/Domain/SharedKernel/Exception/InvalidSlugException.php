@@ -15,4 +15,9 @@ final class InvalidSlugException extends DomainException implements InvalidArgum
     {
         return new self('Slug format is invalid.');
     }
+
+    public static function tooLong(int $max): self
+    {
+        return new self('Slug cannot be longer than %max% characters.', parameters: ['%max%' => $max]);
+    }
 }

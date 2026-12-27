@@ -64,6 +64,7 @@
 'Site not found.': 'Site introuvable.'
 'Slug cannot be empty.': 'Le slug ne peut pas être vide.'
 'Slug format is invalid.': 'Le format du slug est invalide.'
+'Slug cannot be longer than %max% characters.': 'Le slug ne peut pas dépasser %max% caractères.'
 'Survey answer not found.': 'Réponse du sondage introuvable.'
 'Survey question not found.': 'Question du sondage introuvable.'
 'The "%locale%" content must be at least %min% characters long.': 'Le contenu « %locale% » doit contenir au moins %min% caractères.'
