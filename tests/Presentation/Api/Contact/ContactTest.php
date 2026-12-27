@@ -60,6 +60,7 @@ final class ContactTest extends BaseTest
         yield 'received' => [Request::METHOD_GET, self::CONTACTS . '/received'];
         yield 'sent' => [Request::METHOD_GET, self::CONTACTS . '/sent'];
         yield 'count' => [Request::METHOD_GET, self::CONTACTS . '/received/count'];
+        yield 'with a member' => [Request::METHOD_GET, self::CONTACTS . '/with/' . self::UNKNOWN_ID];
         yield 'item' => [Request::METHOD_GET, self::ACCEPTED];
         yield 'request' => [Request::METHOD_POST, self::CONTACTS, ['json' => ['recipientId' => self::UNKNOWN_ID]]];
         yield 'answer' => [Request::METHOD_PATCH, self::PENDING, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => ['state' => 'accepted']]];
@@ -145,6 +146,27 @@ final class ContactTest extends BaseTest
     {
         $this->fails(Request::METHOD_GET, self::PENDING, Response::HTTP_NOT_FOUND, [], 'user_admin');
         $this->fails(Request::METHOD_GET, self::CONTACTS . '/' . self::UNKNOWN_ID, Response::HTTP_NOT_FOUND, [], 'user_member');
+    }
+
+    public static function provideLinks(): Generator
+    {
+        yield 'A contact, as its author' => ['user_member', 'user_moder', [ContactTestDataSeeder::ACCEPTED_ID]];
+        yield 'A contact, as its recipient' => ['user_moder', 'user_member', [ContactTestDataSeeder::ACCEPTED_ID]];
+        yield 'A received request' => ['user_member', 'user_member_1', [ContactTestDataSeeder::PENDING_ID]];
+        yield 'A sent request, ignored' => ['user_member', 'user_admin', [ContactTestDataSeeder::IGNORED_ID]];
+        yield 'Nothing' => ['user_member', 'user_moder_1', []];
+        yield 'Oneself' => ['user_member', 'user_member', []];
+    }
+
+    /**
+     * @param list<string> $expectedIds
+     */
+    #[DataProvider('provideLinks')]
+    public function testColWithAMemberFindsTheRequestThatLinksThem(string $username, string $member, array $expectedIds): void
+    {
+        $contacts = $this->ok(Request::METHOD_GET, self::CONTACTS . '/with/' . $this->userIdOf($member), [], $username);
+
+        self::assertSame($expectedIds, array_column($contacts, 'id'));
     }
 
     // ------------------------------------------------------------------ demande

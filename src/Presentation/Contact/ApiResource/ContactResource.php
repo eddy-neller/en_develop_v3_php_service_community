@@ -8,6 +8,7 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
+use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model;
@@ -20,6 +21,7 @@ use App\Presentation\Contact\State\Contact\ContactPatchProcessor;
 use App\Presentation\Contact\State\Contact\ContactPostProcessor;
 use App\Presentation\Contact\State\Contact\ContactReceivedCollectionProvider;
 use App\Presentation\Contact\State\Contact\ContactSentCollectionProvider;
+use App\Presentation\Contact\State\Contact\ContactWithMemberProvider;
 use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -40,7 +42,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - la demande se lit par ses deux membres, plus seulement par son auteur ; un autre reçoit 404 ;
  * - le destinataire rompt aussi un contact accepté ; une demande en attente ou ignorée reste à son
  *   seul auteur ;
- * - une demande ignorée peut encore être acceptée par son destinataire.
+ * - une demande ignorée peut encore être acceptée par son destinataire ;
+ * - `GET /contacts/with/{userAccountId}` est nouvelle : la demande qui lie le membre à un autre.
  */
 #[ApiResource(
     shortName: 'Contact',
@@ -112,6 +115,20 @@ use Symfony\Component\Serializer\Attribute\Groups;
             security: "is_granted('IS_AUTHENTICATED_FULLY')",
             name: self::PREFIX_NAME . 'sent-col',
             provider: ContactSentCollectionProvider::class,
+        ),
+        new GetCollection(
+            uriTemplate: '/contacts/with/{userAccountId}',
+            uriVariables: ['userAccountId' => new Link(fromClass: self::class, identifiers: ['userAccountId'])],
+            requirements: ['userAccountId' => RouteRequirements::UUID],
+            openapi: new Model\Operation(
+                summary: 'Finds the request that links the authenticated member to another one',
+                description: 'Whichever way it goes and whatever its state. At most one element; empty when nothing links them.',
+                security: [['JWT' => []]]
+            ),
+            paginationEnabled: false,
+            security: "is_granted('IS_AUTHENTICATED_FULLY')",
+            name: self::PREFIX_NAME . 'with-member',
+            provider: ContactWithMemberProvider::class,
         ),
         new Get(
             uriTemplate: '/contacts/{id}',
