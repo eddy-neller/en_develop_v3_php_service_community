@@ -78,6 +78,14 @@ final class PartnerTest extends TestCase
         $this->assertSame([], $partner->getDomainEvents());
     }
 
+    public function testReconstituteRefusesNegativeClicks(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('A partner cannot have -1 clicks.');
+
+        $this->reconstitutePartner(clickCount: -1);
+    }
+
     public function testReviseChangesTheGivenFieldsOnly(): void
     {
         $createdAt = new DateTimeImmutable('2026-01-01 10:00:00');
@@ -399,6 +407,7 @@ final class PartnerTest extends TestCase
         bool $published = false,
         DateTimeImmutable $createdAt = new DateTimeImmutable('2026-01-01 10:00:00'),
         DateTimeImmutable $updatedAt = new DateTimeImmutable('2026-01-01 10:00:00'),
+        int $clickCount = 1234,
     ): Partner {
         return Partner::reconstitute(
             id: PartnerId::fromString(self::PARTNER_ID),
@@ -408,7 +417,7 @@ final class PartnerTest extends TestCase
             url: PartnerUrl::fromString('https://www.cafe-creme.fr'),
             description: PartnerDescription::fromTranslations(['en' => 'A coffee shop.']),
             published: $published,
-            clickCount: 1234,
+            clickCount: $clickCount,
             imageName: '0123456789abcdef0123456789abcdef.png',
             createdAt: $createdAt,
             updatedAt: $updatedAt,

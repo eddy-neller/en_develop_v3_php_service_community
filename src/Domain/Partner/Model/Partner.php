@@ -99,6 +99,8 @@ final class Partner
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
+        self::assertClickCountNotNegative($clickCount);
+
         return new self(
             id: $id,
             ownerId: $ownerId,
@@ -330,6 +332,13 @@ final class Partner
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertClickCountNotNegative(int $clickCount): void
+    {
+        if ($clickCount < 0) {
+            throw new LogicException(sprintf('A partner cannot have %d clicks.', $clickCount));
+        }
     }
 
     private function assertTitleAndSlugTogether(?PartnerTitle $title, ?Slug $slug): void

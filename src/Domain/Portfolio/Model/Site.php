@@ -100,6 +100,8 @@ final class Site
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
+        self::assertClickCountNotNegative($clickCount);
+
         return new self(
             id: $id,
             title: $title,
@@ -321,6 +323,13 @@ final class Site
     public function getUpdatedAt(): DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    private static function assertClickCountNotNegative(int $clickCount): void
+    {
+        if ($clickCount < 0) {
+            throw new LogicException(sprintf('A site cannot have %d clicks.', $clickCount));
+        }
     }
 
     private function assertTitleAndSlugTogether(?SiteTitle $title, ?Slug $slug): void

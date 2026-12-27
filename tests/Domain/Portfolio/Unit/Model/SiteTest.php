@@ -308,6 +308,30 @@ final class SiteTest extends TestCase
         $this->assertTrue($site->isVisibleTo(false));
     }
 
+    public function testReconstituteRefusesNegativeClicks(): void
+    {
+        $now = new DateTimeImmutable('2025-01-01 10:00:00');
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('A site cannot have -1 clicks.');
+
+        Site::reconstitute(
+            id: SiteId::fromString(self::SITE_ID),
+            title: SiteTitle::fromString('Concours Outremer'),
+            slug: Slug::fromString('concours-outremer'),
+            url: SiteUrl::fromString('http://www.concours-outremer.org'),
+            date: SiteDate::fromString('2011-03-31'),
+            role: SiteRole::fromTranslations(['en' => 'Developer']),
+            technology: SiteTechnology::fromString('PHP, SQL'),
+            description: SiteDescription::fromTranslations(['en' => 'A contest.']),
+            published: false,
+            clickCount: -1,
+            imageName: null,
+            createdAt: $now,
+            updatedAt: $now,
+        );
+    }
+
     private function createSite(DateTimeImmutable $now): Site
     {
         return Site::create(
