@@ -121,7 +121,8 @@ src/Domain/
   la catégorie qui décrit *ce qui s'est passé*, indépendamment du module :
   - `InvalidArgumentInterface` → **422** (invariant violé, valeur refusée par un VO/agrégat),
   - `EntityNotFoundInterface` → **404** (agrégat/entité introuvable),
-  - `ConflictInterface` → **409** (unicité violée, limite atteinte, ressource déjà existante).
+  - `ConflictInterface` → **409** (unicité violée, limite atteinte, ressource déjà existante),
+  - `ForbiddenInterface` → **403** (le bon rôle, mais pas sur cette ressource : `CommentEditDeniedException`).
 
 Règles :
 
@@ -135,10 +136,10 @@ Règles :
   casse sinon.
 - **Le mapping HTTP n'est plus déclaré par classe.** Une nouvelle exception qui entre dans une catégorie
   `implements` simplement l'interface correspondante — **rien à toucher dans le yaml**. Seul un status hors
-  catégorie (401/403/423/429…) reçoit une ligne explicite dans `config/packages/api_platform.yaml`, placée
+  catégorie (401/423/429…) reçoit une ligne explicite dans `config/packages/api_platform.yaml`, placée
   **avant** le fallback `DomainException: 400`.
 - Le Domain **ignore HTTP** : les interfaces portent une sémantique métier (« argument invalide »,
-  « introuvable », « conflit »), jamais un code. Le lien code↔catégorie vit dans `exception_to_status`.
+  « introuvable », « conflit », « refusé »), jamais un code. Le lien code↔catégorie vit dans `exception_to_status`.
 - Fonctionnement détaillé (ordre de résolution, `is_a()`, décision d'ajout) :
   [`docs/exception_handling.md`](../../docs/exception_handling.md).
 

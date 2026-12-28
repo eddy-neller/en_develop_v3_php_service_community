@@ -1,51 +1,46 @@
 # Domain Events
 
-> **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
-> (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
+> **En bref.** Quand un agrégat change, il enregistre un **fait** : « une signature a été postée ».
+> Ce fait est écrit en base dans la **même transaction** que l'agrégat, puis un worker le lit et
+> exécute les réactions. Rien ne se perd si une réaction échoue : le fait attend, et on réessaie.
+>
+> Dans ce service, les faits servent surtout à deux choses : **journaliser** et **purger le cache de
+> lecture**. Un seul a une réaction dédiée, le formulaire de contact. **Ce service ne publie rien sur
+> le bus** entre services, il ne fait qu'y écouter `service_identity` :
+> [`integration_events.md`](integration_events.md).
 
-Cette API publie ses Domain Events dans un **outbox transactionnel** porté par Doctrine, et
-les consomme dans un worker Messenger séparé. Ce document décrit le cycle de vie complet :
-de l'enregistrement d'un fait métier dans un agrégat jusqu'à l'exécution de ses réactions,
-en passant par la garantie d'atomicité et la déduplication des redélivrances.
-
-Pour la mécanique CQRS elle-même (bus de commandes/requêtes, middlewares, adapters), voir
-[`CQRS_messenger.md`](CQRS_messenger.md).
+Pour les bus et les middlewares, voir [`CQRS_messenger.md`](CQRS_messenger.md) ; pour chaque option du
+fichier de configuration, [`config/packages/messenger.md`](config/packages/messenger.md).
 
 ## Le problème résolu
 
-Auparavant, un command handler persistait son agrégat, **puis** publiait ses événements via
-l'`EventDispatcher` Symfony, qui exécutait les réactions en ligne dans la requête HTTP :
+Sans outbox, un handler enregistrerait son agrégat, **puis** exécuterait les réactions :
 
 ```php
-$user = $this->transactional->transactional(fn () => ...);   // COMMIT
-$this->eventDispatcher->dispatchAll($user->releaseEvents()); // hors transaction
+$this->transactional->transactional(fn () => ...);     // COMMIT
+$this->dispatcher->dispatchAll($message->releaseEvents()); // hors transaction
 ```
 
-Deux défauts structurels :
+Deux défauts :
 
-1. **Perte silencieuse.** Si une réaction échouait — Redis indisponible, base occupée, mailer
-   injoignable — l'utilisateur était déjà commité, mais son `Customer` n'était jamais créé et
-   l'e-mail jamais envoyé. Aucune trace, aucune reprise possible.
-2. **Latence facturée au client.** L'appelant HTTP payait le temps de toutes les réactions.
+1. **Perte silencieuse.** Si la réaction échoue, la réponse « message reçu » est déjà acquise, mais
+   personne ne le transmettra jamais. Aucune trace, aucune reprise possible.
+2. **Latence.** L'appelant HTTP attend la fin de toutes les réactions.
 
-L'outbox règle les deux : l'événement est écrit **dans la même transaction** que l'agrégat,
-et les réactions sont exécutées plus tard, avec retries.
+L'**outbox** règle les deux : l'événement est une ligne écrite dans la transaction de l'agrégat, et
+les réactions s'exécutent plus tard, avec des essais répétés.
 
 ## Vue d'ensemble
 
 ```text
 ┌─ Command handler (Application) ──────────────────────────────┐
-│                                                              │
 │  $this->transactional->transactional(function () {           │
-│      $this->repository->save($user);              ──┐        │
-│      $this->eventBus->publishAll(                   │ même   │
-│          $user->releaseEvents()                     │ trans- │
-│      );                                           ──┘ action │
+│      $this->repository->add($signature);          ──┐ même   │
+│      $this->eventBus->publishAll(                   │ trans- │
+│          $signature->releaseEvents()                │ action │
+│      );                                           ──┘        │
 │  });                                                         │
-│                          │                                   │
-└──────────────────────────┼───────────────────────────────────┘
+└──────────────────────────┬───────────────────────────────────┘
                            │ COMMIT atomique
                            ▼
               ┌────────────────────────────────────────────────┐
@@ -60,27 +55,21 @@ et les réactions sont exécutées plus tard, avec retries.
                            │  messenger:consume domain_events
                            ▼
 ┌─ Worker (Infrastructure) ────────────────────────────────────┐
-│  LogDomainEventHandler           tous les événements         │
-│  PublishUserIntegrationEventHandler                          │
-│       registered, created_by_admin, deleted  ──▶ SNS          │
-│  SendActivationEmailHandler      activation_email.requested  │
-│  SendResetPasswordEmailHandler   password_reset.requested    │
-│  RevokeSessionsHandler           reauthentication.required   │
-│                     │                                        │
-│                     ▼                                        │
-│         processed_event  (inbox / déduplication)      │
-└──────────────────────────────────────────────────────────────┘
-                           │ échec définitif après 6 tentatives (~10 min)
+│  LogDomainEventHandler         tous les événements           │
+│  ContactFormSubmittedHandler   community.contact_form.       │
+│                                submitted                     │
+└──────────────────────────┬───────────────────────────────────┘
+                           │ échec définitif après 6 retries (~10 min)
                            ▼
               ┌───────────────────────────────────┐
-              │  queue_name=failed_domain_events   │
+              │  queue_name=failed_domain_events  │
               └───────────────────────────────────┘
 ```
 
 ## 1. Enregistrer un fait métier
 
-Les événements vivent dans `src/Domain/<Context>/Event/`. Ils sont `final readonly`, ne
-dépendent d'aucun framework, et implémentent `DomainEventInterface` :
+Les événements vivent dans `src/Domain/<Module>/Event/`. Ils sont `final readonly`, ne dépendent
+d'aucun framework, et implémentent `DomainEventInterface` :
 
 ```php
 interface DomainEventInterface
@@ -88,20 +77,20 @@ interface DomainEventInterface
     public function eventId(): string;      // identité stable, clé de déduplication
     public function aggregateId(): string;  // sujet de l'événement, pour corréler les journaux
     public function occurredOn(): DateTimeImmutable;
-    public function eventName(): string;    // 'user.registered'
+    public function eventName(): string;    // 'community.guestbook.signature.posted'
 }
 ```
 
-`DomainEventIdentityTrait` (SharedKernel) fournit `eventId()` et le générateur. L'événement
-l'assigne **dans son constructeur** :
+`DomainEventIdentityTrait` (SharedKernel) fournit `eventId()` et le générateur. L'événement l'assigne
+**dans son constructeur** :
 
 ```php
-final readonly class UserRegisteredEvent implements UserDomainEventInterface
+final readonly class SignaturePostedEvent implements GuestbookDomainEventInterface
 {
     use DomainEventIdentityTrait;
 
     public function __construct(
-        private UserId $userId,
+        private SignatureId $signatureId,
         private DateTimeImmutable $occurredOn,
     ) {
         $this->eventId = self::generateEventId();
@@ -110,87 +99,81 @@ final readonly class UserRegisteredEvent implements UserDomainEventInterface
 }
 ```
 
-Les 13 événements du module User implémentent `UserDomainEventInterface`, qui étend
-`DomainEventInterface` en rendant contractuel l'accès au `UserId`. Un consommateur qui doit
-réagir à *tout* fait touchant un compte — l'invalidation de cache, par exemple — se type dessus
-au lieu d'énumérer les classes une par une.
-
-`generateEventId()` fait `bin2hex(random_bytes(16))` — du PHP core, donc aucune dépendance
-Symfony ni Ramsey n'entre dans le Domain. L'identifiant est fixé **une seule fois**, à la
-construction, et voyage avec l'événement lors de la sérialisation : il reste identique à
-chaque redélivrance du même message. C'est précisément ce qui rend la déduplication possible.
-
-`aggregateId()` est implémenté par chaque événement et retourne l'identifiant de son sujet
-(`$this->userId->toString()`, les événements de ce service portant tous sur un utilisateur).
-Il sert à corréler les journaux : retrouver toutes les réactions déclenchées par un utilisateur
-donné se fait par cet identifiant technique, jamais par une donnée personnelle (voir ci-dessous).
+- **`eventId()`** est tiré une seule fois, à la construction (`bin2hex(random_bytes(16))`, du PHP
+  pur), et voyage avec l'événement. Il reste donc identique à chaque redélivrance : c'est ce qui
+  permet de reconnaître un doublon.
+- **`aggregateId()`** rend l'identifiant du sujet (`$this->signatureId->toString()`). Il sert à
+  retrouver dans les journaux tout ce qui concerne une signature, **jamais** par une donnée
+  personnelle.
+- **Le marqueur du module** (`GuestbookDomainEventInterface`) étend `DomainEventInterface`. Un
+  consommateur qui réagit à *tout* fait du module se type dessus, au lieu d'énumérer les classes :
+  c'est ce que fait la purge du cache (§6).
 
 L'agrégat enregistre ses événements via `DomainEventTrait` :
 
 ```php
-$this->recordEvent(new UserRegisteredEvent($id, $now));
+$signature->recordEvent(new SignaturePostedEvent($id, $now));
 // ...
-$events = $user->releaseEvents(); // récupère ET vide la liste
+$events = $signature->releaseEvents(); // récupère ET vide la liste
 ```
 
 ### Les compteurs anonymes sont des faits
 
-Un clic sur un partenaire (`PartnerClickedEvent`, `community.partner.clicked`) ou sur un site du
-portfolio (`SiteClickedEvent`, `community.portfolio.site.clicked`), comme une vue d'image de la
-galerie (`ImageViewedEvent`, `community.gallery.image.viewed`) ou une écoute d'un morceau du
-jukebox (`SongListenedEvent`, `community.jukebox.song.listened`), est enregistré par son agrégat
-comme tout autre fait : publié dans la transaction de l'incrément, il est journalisé par le worker
-et purge le cache de queries de son module (pour une vue ou une écoute, seulement celui des images ou
-des morceaux : les catégories n'en dépendent pas). Le compteur lui-même reste écrit par un
-`UPDATE … + 1` atomique, pour que deux clics simultanés en comptent bien deux. L'événement ne porte
-rien sur le visiteur. Une ligne d'outbox par clic, vue ou écoute est le prix accepté ; le quota Kong
-par IP de chaque route en borne le nombre.
+Un clic sur un partenaire (`PartnerClickedEvent`) ou sur un site du portfolio (`SiteClickedEvent`),
+une vue d'image (`ImageViewedEvent`) ou de sujet (`TopicViewedEvent`), une écoute du jukebox
+(`SongListenedEvent`) sont enregistrés par leur agrégat comme tout autre fait : publiés dans la
+transaction de l'incrément, ils sont journalisés par le worker et purgent le cache de leur module.
+Pour une vue ou une écoute, seulement celui des images, des sujets ou des morceaux : les catégories
+n'en dépendent pas.
+
+Le compteur lui-même reste écrit par un `UPDATE … + 1` atomique, pour que deux clics simultanés en
+comptent bien deux. L'événement ne porte rien sur le visiteur. Une ligne d'outbox par clic, vue ou
+écoute est le prix accepté ; le quota Kong par IP de chaque route en borne le nombre.
+
+**Exception : un vote de sondage n'est pas un événement.** `RecordSurveyVoteCommandHandler` est le
+seul handler de commande qui ne publie rien. Les lectures de Survey ne sont pas en cache, il n'y a
+donc rien à purger ([`redis_query_cache.md`](redis_query_cache.md)).
 
 ### Ce qu'un événement ne doit pas transporter
 
-**Aucun secret.** Un événement est persisté en clair dans `messenger_messages`, et y reste
-tant qu'il n'est pas consommé — voire indéfiniment dans `failed_domain_events`. Les tokens
-d'activation et de réinitialisation ne sont donc **pas** portés par les événements : les
-handlers les relisent sur l'agrégat et remettent l'e-mail directement depuis le worker, sans
-construire de message technique persisté (voir §6).
+**Aucun secret.** Un événement est écrit en clair dans `messenger_messages`, et y reste tant qu'il
+n'est pas consommé, voire indéfiniment dans `failed_domain_events`.
 
-**Aucune donnée personnelle non nécessaire.** Un événement **peut** en porter une, à condition
-qu'une réaction en ait réellement besoin : `ActivationEmailRequestedEvent` et
-`PasswordResetRequestedEvent` transportent une `EmailAddress` parce que
-`SendActivationEmailHandler` et `SendResetPasswordEmailHandler` la passent à
-`TokenProviderInterface::encode()`, qui lie le token à son destinataire.
+**Aucune donnée personnelle non nécessaire.** Un événement peut en porter une si une réaction en a
+besoin. La question à se poser : **quel consommateur la lit ?**
 
-Le test de référence est donc « quel consommateur la lit ? ». `UserRegisteredEvent` et
-`UserCreatedByAdminEvent` transportaient eux aussi une `EmailAddress`, dont plus personne ne se
-servait depuis la disparition du subscriber synchrone qui la journalisait : elle a été retirée.
-Une donnée personnelle sans consommateur n'a rien à faire dans un message persisté.
+- `ContactFormSubmittedEvent` porte le nom, l'adresse, l'objet et le texte du visiteur : l'e-mail à
+  l'administrateur se composera avec. Le message n'est conservé nulle part ailleurs
+  ([`contact_form.md`](contact_form.md)).
+- `SignaturePostedEvent` ne porte que l'identifiant de la signature : aucune réaction ne lit son
+  auteur ni son texte.
 
-Quand elle est justifiée, la règle porte sur ce qu'on en fait : elle ne doit pas ressortir dans
-les journaux, qui sont agrégés, conservés et souvent exportés. C'est le rôle d'`aggregateId()` —
-identifier le sujet sans l'exposer.
+Même justifiée, une donnée personnelle ne sort **jamais** dans un journal : les journaux sont
+agrégés, conservés, souvent exportés. `ContactFormSubmittedHandler` n'écrit que `event`, `event_id` et
+`aggregate_id`.
 
 ### Événements existants
 
-| Événement | `eventName()` | Réaction |
-|---|---|---|
-| `UserRegisteredEvent` | `user.registered` | publication SNS (`identity.user.registered`) |
-| `UserCreatedByAdminEvent` | `user.created_by_admin` | publication SNS (`identity.user.created_by_admin`) |
-| `UserDeletedByAdminEvent` | `user.deleted` | publication SNS (`identity.user.deleted`) |
-| `ActivationEmailRequestedEvent` | `user.activation_email.requested` | e-mail d'activation |
-| `PasswordResetRequestedEvent` | `user.password_reset.requested` | e-mail de réinitialisation |
-| `UserReauthenticationRequiredEvent` | `user.reauthentication.required` | révocation des sessions |
-| `UserActivatedEvent` | `user.activated` | — |
-| `UserUpdatedByAdminEvent` | `user.updated_by_admin` | — |
-| `UserAvatarUpdatedEvent` | `user.avatar_updated` | — |
-| `UserPasswordUpdatedEvent` | `user.password.updated` | — |
-| `PasswordResetCompletedEvent` | `user.password_reset.completed` | — |
-| `UserWrongPasswordAttemptRegisteredEvent` | `user.wrong_password_attempt.registered` | — |
-| `UserWrongPasswordAttemptsResetEvent` | `user.wrong_password_attempts.reset` | — |
+La liste à jour est dans le code (`src/Domain/*/Event/`). Les noms suivent
+`community.<module>.<sujet>.<fait>`, ou `community.<module>.<fait>` quand le module n'a qu'un sujet.
 
-Les 13 événements User déclenchent en outre, systématiquement, la journalisation
-(`LogDomainEventHandler`) dans le worker et l'invalidation du cache de queries
-(`CacheInvalidationMiddleware`) dans la requête : la colonne ci-dessus ne liste que les
-réactions spécifiques.
+| Module | Sujets | Réaction dédiée |
+|---|---|---|
+| Contact | demande de contact | — |
+| ContactForm | message du formulaire | `ContactFormSubmittedHandler` : journalise qu'un message attend |
+| Forum | catégorie, sujet, message | — |
+| Gallery | catégorie, image | — |
+| Guestbook | signature | — |
+| Jukebox | catégorie, morceau | — |
+| Mailbox | message envoyé, copie reçue | — |
+| Member | membre | — |
+| News | article, commentaire | — |
+| Partner | partenaire | — |
+| Portfolio | site | — |
+| Survey | question | — |
+
+**Tous** déclenchent en plus la journalisation (`LogDomainEventHandler`), dans le worker, et passent
+par `DomainEventCacheTags`, dans la requête, pour la purge du cache.
 
 ## 2. Publier dans la transaction
 
@@ -205,52 +188,35 @@ interface DomainEventBusInterface
 ```
 
 **La règle** : `publishAll()` est appelé **à l'intérieur** du callback
-`TransactionalInterface::transactional()`, juste après le `save()` (ou le `delete()`) de
-l'agrégat.
+`TransactionalInterface::transactional()`, juste après l'écriture de l'agrégat.
 
 ```php
-$user = $this->transactional->transactional(function () use ($user): User {
-    $this->uniquenessChecker->ensureEmailAndUsernameAvailable($email, $username);
-
-    $this->repository->save($user);
-    $this->eventBus->publishAll($user->releaseEvents());
-
-    return $user;
+// PostSignatureCommandHandler
+$this->transactional->transactional(function () use ($signature): void {
+    $this->repository->add($signature);
+    $this->eventBus->publishAll($signature->releaseEvents());
 });
 
-return UserItem::fromUser($user);
+return SignatureItem::fromSignature($signature);
 ```
 
-L'implémentation `MessengerDomainEventBus` dispatche sur `event.bus`, routé vers le transport
-`domain_events`. Le transport Doctrine émet son `INSERT` sur **la connexion Doctrine courante**,
-donc dans la transaction ouverte par le handler : l'agrégat et ses événements sont commités
-ensemble, ou pas du tout.
+`MessengerDomainEventBus` dispatche sur `event.bus`, routé vers le transport `domain_events`. Ce
+transport Doctrine fait son `INSERT` sur **la connexion courante**, donc dans la transaction ouverte
+par le handler : l'agrégat et ses événements sont commités ensemble, ou pas du tout.
 
-Le dispatch s'arrête au `SendMessageMiddleware` de Messenger — aucun handler n'est invoqué
-pendant la requête HTTP. C'est pourquoi `MessengerDomainEventBus` ne lit aucun `HandledStamp`,
-contrairement à `MessengerCommandBus`.
+Le dispatch s'arrête au `SendMessageMiddleware` de Messenger : aucune réaction ne s'exécute pendant la
+requête HTTP. C'est pourquoi `MessengerDomainEventBus` ne lit aucun `HandledStamp`, contrairement à
+`MessengerCommandBus`.
 
-### Pourquoi pas seulement `DispatchAfterCurrentBusStamp` ?
+**Corollaire** : publier ne doit jamais déclencher d'appel externe (HTTP, e-mail). Il rallongerait la
+transaction, et le commit dépendrait d'un service tiers.
 
-`DispatchAfterCurrentBusStamp` est utile lorsqu'un handler dispatche directement un second
-message : Messenger diffère alors son traitement jusqu'à la réussite du message courant. Il
-évite notamment qu'un handler synchrone puisse traiter un message enfant avant que son parent
-ait fini.
+### Pourquoi pas `DispatchAfterCurrentBusStamp` ?
 
-Il ne remplace toutefois pas l'outbox transactionnel. Le stamp ordonne deux dispatches dans le
-processus courant, mais ne rend pas atomiques le `COMMIT` de la base et l'envoi vers un transport.
-Après un `COMMIT` réussi, un arrêt du processus avant le dispatch différé peut perdre le message ;
-à l'inverse, un message remis à un transport avant le commit peut survivre à son rollback.
-
-Ici, l'`INSERT` de l'agrégat et celui de l'événement dans `messenger_messages` appartiennent à
-la même transaction : un rollback supprime les deux, et le worker ne peut lire l'événement
-qu'après le commit. Les e-mails ne sont ensuite dispatchés qu'à la consommation de cet événement,
-donc après la création durable de l'utilisateur. `DispatchAfterCurrentBusStamp` reste pertinent
-pour un besoin local d'ordonnancement, mais pas comme mécanisme de fiabilité de ce flux.
-
-**Corollaire** : la publication ne doit jamais déclencher d'I/O externe. Un appel HTTP ou un
-envoi d'e-mail dans le chemin de publication rallongerait la transaction et rendrait le commit
-dépendant d'un service tiers.
+Ce stamp fait attendre un second message jusqu'à la réussite du premier. Il **ordonne** deux envois
+dans le même processus, mais ne rend pas **atomiques** le `COMMIT` et l'envoi : un arrêt du processus
+entre les deux perd le message. Avec l'outbox, un rollback supprime l'agrégat et l'événement
+ensemble, et le worker ne peut lire l'événement qu'après le commit.
 
 ## 3. L'outbox Doctrine
 
@@ -259,7 +225,9 @@ dépendant d'un service tiers.
 domain_events:
   dsn: "doctrine://default?queue_name=domain_events&auto_setup=false"
   options:
-    use_notify: false
+    check_delayed_interval: 1000
+    redeliver_timeout: 300
+  failure_transport: failed_domain_events
   retry_strategy:
     max_retries: 6
     delay: 10000
@@ -268,36 +236,35 @@ domain_events:
     jitter: 0.1
 ```
 
-Deux réglages ne sont pas cosmétiques :
+Trois réglages comptent :
 
-- **`auto_setup=false`, dans tous les environnements.** En PostgreSQL le DDL est transactionnel :
-  si Messenger déclenchait la création de `messenger_messages` à l'intérieur d'une transaction
-  métier, un rollback ferait disparaître la table avec elle. Les tables viennent donc des
-  migrations (`Version20260806120000`), jamais de l'auto-setup.
-- **`LISTEN`/`NOTIFY` reste actif, et `check_delayed_interval` passe à 1 000 ms.** Le producteur
-  émet un `pg_notify` à chaque insert, sans trigger, donc sans dépendre de l'auto-setup : le worker
-  est réveillé dès qu'un événement arrive. Mais un retry différé ne déclenche aucune notification
-  à son échéance. Seul le contrôle périodique le voit, et il n'a lieu que toutes les 60 s par
-  défaut : chaque retry attendait au moins une minute. Détail et mesure dans
-  [`config/packages/messenger.md`](config/packages/messenger.md). Attention : `use_notify` est une
-  **option de transport**, pas un paramètre de DSN — la factory la retire des options avant de
-  valider l'URL, où elle devient une clé inconnue qui fait échouer le démarrage.
+- **`auto_setup=false`, dans tous les environnements.** En PostgreSQL, créer une table fait partie de
+  la transaction : si Messenger créait `messenger_messages` pendant une transaction métier, un
+  rollback la ferait disparaître. La table vient donc d'une migration (`Version20261213120000`).
+- **`check_delayed_interval: 1000`.** Un événement neuf réveille le worker aussitôt (`LISTEN`/`NOTIFY`
+  de PostgreSQL). Un retry différé, lui, ne prévient personne à son échéance : seul un contrôle
+  périodique le voit, toutes les 60 s par défaut, chaque seconde ici.
+- **`redeliver_timeout: 300`.** Un message pris par un worker mort est repris au bout de cinq minutes,
+  au lieu d'une heure.
 
-Le bus lui-même :
+Le détail et les mesures : [`config/packages/messenger.md`](config/packages/messenger.md).
+
+Le bus :
 
 ```yaml
 event.bus:
   default_middleware:
     allow_no_handlers: true
+  middleware:
+    - doctrine_ping_connection
+    - doctrine_close_connection
 ```
 
-- `allow_no_handlers: true` : un événement sans réaction dédiée ne doit pas faire échouer le
-  worker. On peut donc émettre un fait métier avant d'écrire la réaction qui l'exploitera.
-- **Pas de `UnwrapHandlerFailedExceptionMiddleware`** sur ce bus, contrairement à `command.bus` et
-  `query.bus` : Messenger s'appuie sur `HandlerFailedException` pour arbitrer retry / échec
-  définitif. Déballer l'exception dégraderait la stratégie de retry.
+- **`allow_no_handlers: true`** : un événement sans réaction ne doit pas faire échouer le worker.
+- **Pas de `UnwrapHandlerFailedExceptionMiddleware`**, contrairement à `command.bus` et `query.bus` :
+  Messenger s'appuie sur `HandlerFailedException` pour choisir entre un retry et un échec définitif.
 
-Le routage cible l'**interface**, donc tout nouvel événement est couvert sans configuration :
+Le routage cible l'**interface** : tout nouvel événement est couvert sans configuration.
 
 ```yaml
 routing:
@@ -308,46 +275,43 @@ routing:
 
 | Table | Rôle |
 |---|---|
-| `messenger_messages` | outbox (`queue_name = 'domain_events'`) et files d'échec (`failed_domain_events`, `failed_user_events`) |
+| `messenger_messages` | outbox (`queue_name = 'domain_events'`) et files d'échec (`failed_domain_events`, `failed_user_events`, `failed_async`) |
 | `processed_event` | inbox : couples (`event_id`, `handler`) déjà traités, clé primaire composite |
 
 `processed_event` n'est pas une entité ORM. `config/packages/doctrine.yaml` l'exclut de
-l'introspection (`schema_filter`) pour que `doctrine:migrations:diff` ne propose pas de la
-supprimer. `messenger_messages`, elle, est ajoutée au schéma par le listener de
-`symfony/doctrine-messenger` et suit donc les diffs normalement.
+l'introspection (`schema_filter`), sans quoi `doctrine:migrations:diff` proposerait de la supprimer.
+`messenger_messages`, elle, est ajoutée au schéma par `symfony/doctrine-messenger`.
 
 ## 4. Le worker et ses handlers
+
+Le conteneur `worker` lance les consommateurs par Supervisor
+(`docker/app/supervisor/conf.d/worker/messenger-worker.conf`) : deux processus pour `domain_events`.
+Chacun s'arrête après une heure, 256 Mo, 100 messages ou 5 échecs, et Supervisor le relance : un
+processus qui vit trop longtemps accumule mémoire et connexions. À la main :
 
 ```bash
 make messenger-consume-events
 # bin/console messenger:consume domain_events -vv --time-limit=3600 --memory-limit=256M --limit=100 --failure-limit=5
 ```
 
-Le conteneur `app` lance les workers via Supervisor. Chaque processus est relancé automatiquement
-après son message en cours lorsqu'il atteint une de ces bornes : une heure, 256 Mo, 100 messages ou
-5 échecs. Les limites empêchent un worker Doctrine long-vivant d'accumuler mémoire, connexions ou
-état dégradé. Le worker `async` applique le même temps et seuil d'échecs, avec 128 Mo et 200 messages.
+**Au déploiement**, demander d'abord l'arrêt propre avec `make messenger-stop-workers` : Messenger
+termine le message en cours, puis Supervisor redémarre le processus. Si `messenger-worker.conf`
+change, reconstruire l'image et recréer le conteneur `worker` : le fichier est copié dans l'image, pas
+monté.
 
-Lors d'un déploiement, demander d'abord l'arrêt propre avec `make messenger-stop-workers` : Messenger
-termine le message en cours, puis Supervisor redémarre le processus. L'image doit être reconstruite et
-le conteneur `app` recréé lorsque `docker/app/supervisor/conf.d/worker/messenger-worker.conf` change, car ce
-fichier est copié dans l'image. Surveiller aussi
-`messenger:failed:show --transport=failed_domain_events`.
+**Une panne de PostgreSQL fait attendre le worker, elle ne l'arrête pas.** Le transport est décoré par
+`DatabaseOutageTolerantTransport` : une perte de connexion est journalisée (`Outbox database
+unreachable`), le consommateur attend de 1 à 30 s, réessaie, et reprend seul (`Outbox database
+reachable again`). Sans lui, Supervisor abandonnait le processus (`FATAL`) après environ quatre
+minutes, et plus aucun fait ne partait de l'outbox. Toute autre erreur de base tue toujours le
+processus, et c'est voulu.
 
-**Une panne de PostgreSQL fait attendre les workers, elle ne les arrête pas.** Le transport
-`domain_events` est décoré par `DatabaseOutageTolerantTransport` : une perte de connexion à la base
-est journalisée (`Outbox database unreachable`), le consommateur attend de 1 à 30 s et réessaie, puis
-reprend seul (`Outbox database reachable again`). Sans lui, chaque essai tuait la commande, et
-Supervisor la passait `FATAL` après environ quatre minutes : la base revenue, plus aucun fait ne
-partait de l'outbox jusqu'à un `supervisorctl start` à la main. Toute autre erreur de base tue
-toujours le processus, et c'est voulu.
+Les handlers des Domain Events vivent dans
+`src/Infrastructure/Symfony/Messenger/Event/Domain/Handler/`, un par réaction, annotés
+`#[AsMessageHandler(bus: 'event.bus', sign: true)]`.
 
-Les handlers vivent dans `src/Infrastructure/Symfony/Messenger`, un par réaction, annotés
-`#[AsMessageHandler(bus: 'event.bus')]`. Un handler peut couvrir plusieurs événements en portant
-l'attribut sur plusieurs méthodes (`PublishUserIntegrationEventHandler`, qui en porte trois).
-
-`LogDomainEventHandler` est typé sur `DomainEventInterface` : il journalise **tout** événement
-consommé sans qu'aucune déclaration ne soit nécessaire pour un nouvel événement.
+`LogDomainEventHandler` est typé sur `DomainEventInterface` : il journalise **tout** événement, sans
+qu'aucune déclaration soit nécessaire pour un nouveau.
 
 ```php
 $this->logger->info('Domain event handled', [
@@ -358,30 +322,21 @@ $this->logger->info('Domain event handled', [
 ]);
 ```
 
-Un handler de réaction n'a donc **pas** à re-journaliser le fait : ce serait une ligne en double,
-et sémantiquement fausse à cet endroit. Il journalise sa propre réaction quand elle mérite une
-trace — ce qui n'est pas déductible de l'événement seul. `PublishUserIntegrationEventHandler`,
-lui, n'en journalise aucune : le worker trace déjà le message traité, et un échec de publication
-remonte en exception.
+Un handler de réaction n'a donc **pas** à re-journaliser le fait. Il ne trace que ce qui lui est
+propre : `ContactFormSubmittedHandler` signale que le message n'a été transmis à personne, faute de
+service Notification.
 
-L'invalidation du cache de queries, elle, ne passe **pas** par un handler de réaction : elle vit
-dans le `CacheInvalidationMiddleware` du `command.bus` (§7). `DomainEventCacheTags` y applique le
-même principe de typage large, sur `UserDomainEventInterface` : tout fait touchant un compte
-purge `users-collection` et `user-<id>`. C'est la raison d'être de cette interface — sans elle, il
-faudrait réénumérer les 13 événements User à chaque ajout.
-
-Les handlers restent de l'**adaptation** : quand une réaction est un vrai cas d'usage métier local,
-ils passent par le `CommandBusInterface` plutôt que de manipuler les agrégats eux-mêmes ; quand
-elle sort du service, ils passent par un contrat d'infrastructure
-(`PublishUserIntegrationEventHandler` appelle `UserIntegrationEventPublisherInterface`). Dans les
-deux cas, jamais l'agrégat en direct.
+Un handler reste de l'**adaptation**. Si la réaction est un cas d'usage de ce service, il passe par
+`CommandBusInterface` ; si elle sort du service, par un contrat d'infrastructure. Jamais l'agrégat en
+direct.
 
 ## 5. Idempotence
 
-Les retries de Messenger garantissent l'**au-moins-une-fois**, jamais l'exactement-une-fois. La
-table `processed_event` mémorise les réactions déjà exécutées, via
-`ProcessedEventLedgerInterface` (contrat interne à Infrastructure, pas un Port — aucun use case ne
-le consomme) :
+Messenger garantit **au moins une fois**, jamais exactement une fois : un worker tué juste avant
+d'acquitter fait revenir le message. Il faut donc pouvoir reconnaître un doublon.
+
+La table `processed_event` retient les réactions déjà exécutées, via `ProcessedEventLedgerInterface`.
+C'est un contrat interne à l'Infrastructure, pas un Port : aucun cas d'usage ne le consomme.
 
 ```php
 public function once(string $eventId, string $handler, callable $effect): void;
@@ -389,157 +344,55 @@ public function hasProcessed(string $eventId, string $handler): bool;
 public function markProcessed(string $eventId, string $handler): void;
 ```
 
-`once()` enchaîne les deux autres autour de l'effet : elle ne l'exécute pas si l'événement est déjà
-traité, et ne marque qu'après son succès. Un handler n'a donc pas à écrire cet ordre lui-même.
-
-`markProcessed()` insère en `ON CONFLICT DO NOTHING` : deux workers traitant la même
-redélivrance en parallèle sont arbitrés par la clé primaire composite, le perdant n'a rien à
-faire.
+`once()` n'exécute pas l'effet si le couple est déjà traité, et ne marque **qu'après** son succès.
+L'ordre inverse perdrait l'effet sans la moindre erreur en cas de panne entre les deux.
+`markProcessed()` insère en `ON CONFLICT DO NOTHING` : si deux workers traitent le même doublon en
+même temps, la clé primaire les départage.
 
 Trois régimes, selon la nature de l'effet :
 
-| Régime | Handlers | Mécanique | Garantie |
+| Régime | Qui, aujourd'hui | Mécanique | Garantie |
 |---|---|---|---|
-| **Effet en base** | *aucun aujourd'hui* | `hasProcessed()` puis effet puis `markProcessed()`, le tout dans **une même transaction** | exactement-une-fois réel : si l'effet est annulé, la trace l'est aussi |
-| **Effet externe** | `PublishUserIntegrationEventHandler`, `SendActivationEmailHandler`, `SendResetPasswordEmailHandler`, `RevokeSessionsHandler` | `once()` : garde d'entrée, effet, marquage **après** succès | au-moins-une-fois, dédupliqué sur le chemin nominal |
-| **Journalisation** | `LogDomainEventHandler` | aucun ledger | idempotent par nature |
+| **Journalisation** | `LogDomainEventHandler`, `ContactFormSubmittedHandler` | aucun ledger | un doublon n'est qu'une ligne de log en plus |
+| **Commande dispatchée ou effet externe** | les handlers `…OnUser…Handler` des faits d'identity | `once()` | au-moins-une-fois, dédupliqué ; le cas d'usage idempotent absorbe le reste |
+| **Effet en base dans la transaction du handler** | *personne* | `hasProcessed()`, l'effet, puis `markProcessed()`, dans **une même transaction** | exactement une fois : si l'effet est annulé, la trace l'est aussi |
 
-**Le premier régime n'a plus d'usager, et c'est récent.** Les deux handlers de provisionnement
-l'occupaient tant que le module `Shop` vivait ici : leur effet était une écriture locale, donc
-`markProcessed()` partageait sa transaction. Depuis le jalon 3, `Shop` vit dans `service_shop`, et ce
-service ne fait plus que **publier un fait** — un appel réseau, qu'aucune transaction ne couvre. La
-garantie tombe à l'au-moins-une-fois, et **la déduplication devient l'affaire du consommateur**, qui
-s'en charge dans son inbox à partir de l'`eventId` qu'on lui transmet. Le régime reste documenté
-parce que le mécanisme, lui, est intact : le prochain handler à effet local le retrouvera tel quel.
+**Aucun Domain Event de ce service n'utilise donc le ledger** : leurs deux handlers ne font que
+journaliser. Il sert aux faits reçus d'identity ([`integration_events.md`](integration_events.md)).
+`ContactFormSubmittedHandler` en aura besoin le jour où il publiera vraiment vers le service
+Notification : un effet externe, donc `once()`.
 
-**Limite assumée** : un crash entre l'effet et son marquage produit un doublon — un e-mail réexpédié,
-un provisionnement rejoué. Le véritable exactement-une-fois côté fournisseur e-mail exigerait une clé
-d'idempotence supportée par celui-ci ; le ledger ne peut pas le simuler.
+**Limite assumée** : une panne entre l'effet et son marquage rejoue l'effet. Pour une commande, sa
+convergence rend le rejeu inoffensif. Pour une publication sur le bus, c'est au consommateur de
+reconnaître le doublon à l'`eventId`, qu'il ne faudra **jamais régénérer** à la publication.
 
 ### Pourquoi une table plutôt que `DeduplicateStamp`
 
-Symfony fournit un `DeduplicateStamp` et son `DeduplicateMiddleware`, activé automatiquement dès
-que le composant Lock est configuré. Ils sont disponibles ici — le middleware est même déjà présent
-dans les quatre chaînes de bus — et ils **ne conviennent pas** pour cet usage. Ce n'est pas un
-choix par défaut mais par nature : les deux mécanismes ne résolvent pas le même problème.
-
-En lisant `DeduplicateMiddleware::handle()` :
-
-- **à l'émission** (pas de `ReceivedStamp`) il acquiert le verrou ; s'il échoue, il fait
-  `return $envelope;` — le message n'est jamais envoyé ;
-- **à la consommation** il ne teste rien, il relâche le verrou après traitement.
-
-Il empêche donc qu'un **second message** portant la même clé soit émis pendant qu'un premier est
-en vol : c'est de l'exclusion mutuelle, pas de l'idempotence.
-
-Or le scénario qui nous occupe est la **redélivrance du même message**. Un worker meurt après avoir
-envoyé l'e-mail d'activation mais avant l'ack, `redeliver_timeout` remet la ligne en file, le message repasse —
-et il porte alors un `ReceivedStamp`, donc le middleware se contente de relâcher le verrou. Les
-handlers rejouent intégralement. Le verrou n'a rien empêché.
-
-Quatre écarts, chacun rédhibitoire :
+Symfony fournit un `DeduplicateStamp`, et son middleware est déjà présent dans les bus. Il ne répond
+pas au même problème : il empêche d'**émettre** un second message tant qu'un premier de même clé est
+en vol. À la consommation, il ne vérifie rien, il relâche son verrou. Un message **redélivré** passe
+donc sans être arrêté.
 
 | | `DeduplicateStamp` | ledger `processed_event` |
 |---|---|---|
-| Durée | TTL (300 s par défaut) | permanente |
+| Durée | celle du verrou (300 s par défaut) | permanente |
 | Granularité | l'enveloppe | le couple (`event_id`, `handler`) |
-| Atomicité avec l'effet | impossible : relâcher un verrou n'est pas transactionnel | `markProcessed()` dans la transaction de l'effet |
-| Collision | message écarté silencieusement | no-op tracé |
+| Atomicité avec l'effet | impossible : relâcher un verrou n'est pas transactionnel | possible : `markProcessed()` dans la transaction de l'effet |
+| Doublon | écarté sans bruit | reconnu, sans effet |
 
-Le TTL suffirait à trancher : les retries suivent un backoff exponentiel plafonné, et un
-message rejoué depuis `failed_domain_events` via `messenger:failed:retry` peut l'être des jours plus tard. Le
-verrou a expiré depuis longtemps.
+La granularité est décisive ici : `identity.user.deleted` a sept handlers, un par module qui garde un
+`userAccountId`. Si celui du forum échoue, lui seul doit recommencer.
 
-La granularité aussi : `UserRegisteredEvent` déclenche plusieurs handlers (journal, publication
-sur le bus). Si seule la publication échoue, on veut rejouer celle-là — un verrou unique par
-enveloppe ne sait pas l'exprimer.
-
-Et surtout l'atomicité : un handler à effet local peut appeler `markProcessed()` dans la
-transaction de son effet, si bien qu'un rollback emporte la trace avec lui. Aucun verrou ne peut
-offrir ça. Aucun handler n'exerce cette propriété aujourd'hui — les derniers à le faire étaient
-ceux du provisionnement, avant que `Shop` ne parte — mais c'est elle qui a dicté le choix de la
-table, et elle reste disponible.
-
-S'ajoute une incompatibilité propre à notre chaîne : `publishAll()` est appelé **à l'intérieur** de
-la transaction métier. Y poser un verrou violerait la règle « pas d'I/O externe dans le chemin de
-publication » (§2), et un rollback ultérieur laisserait le verrou pris pour tout son TTL — ce qui
-ferait taire silencieusement la republication légitime du même événement.
-
-`DeduplicateStamp` reste le bon outil pour dédoublonner une enveloppe Messenger transportée.
-Les e-mails à token n'en utilisent toutefois pas : le token ne doit pas être porté par une
-enveloppe persistée.
-
-### Déduplication à l'émission des e-mails à token
-
-La ledger dédoublonne les **réactions**. Un cran plus loin, `UserNotifier` prend un verrou Symfony
-Redis juste avant de remettre les deux e-mails porteurs d'un token au SMTP. Un second envoi portant
-la même clé pendant ce laps de temps est **écarté sans être envoyé**. Le lien reste en mémoire dans
-le worker `domain_events` et ne passe ni par RabbitMQ, ni par `failed_domain_events`.
-
-```text
-user.<canal>.<userId>.<sha256 tronqué du token>
-   canaux : activation_email · password_reset_email
-```
-
-Trois composants, trois raisons :
-
-- **le canal**, pour qu'une demande de réinitialisation n'annule jamais un e-mail d'activation émis
-  au même instant ;
-- **l'identifiant utilisateur**, périmètre naturel de la déduplication ;
-- **le token**, et c'est lui qui rend le dispositif sûr. `User::requestActivation()` et
-  `User::requestPasswordReset()` **remplacent le token** à chaque demande, et les handlers relisent
-  le token courant au moment où ils traitent l'événement. Avec une clé réduite à l'utilisateur, une
-  demande arrivant pendant l'envoi du mail précédent verrait son propre mail écarté : l'utilisateur
-  ne recevrait que le mail antérieur, porteur d'un token déjà remplacé — un **lien mort sans
-  suivi**. En intégrant le token, deux mails portant le même token sont de vrais doublons et le
-  second est écarté, tandis qu'un token régénéré produit une clé différente et part toujours.
-
-Le token est haché parce que la clé devient un identifiant de verrou stocké tel quel dans Redis.
-
-Deux conséquences opérationnelles :
-
-- **`LOCK_DSN` doit pointer sur Redis, pas sur `flock`.** Le verrou doit être partagé entre les
-  workers et les conteneurs ; `flock` ne garantit pas cette coordination distribuée. Les verrous
-  sont isolés en base 1 (`LOCK_DSN="${REDIS_URL}/1"`). Mesure et procédure de vérification :
-  [`lock.md`](lock.md).
-- **L'envoi écarté ne lève aucune exception.** `UserNotifier` journalise
-  `Duplicate user mail discarded…` — sans cette trace, un envoi supprimé serait indiscernable d'un
-  envoi perdu.
-
-Ce mécanisme protège des rafales, **pas d'une cadence** : le verrou est relâché après chaque
-tentative d'envoi, y compris en cas d'erreur, afin que le retry du Domain Event puisse reprendre.
-Un véritable plafond par fenêtre relève des limiteurs déclarés dans
-`config/packages/rate_limiter.yaml` (`register_activation_email` et `reset_password_email`,
-3 / 30 min), qui ne sont aujourd'hui **consommés par aucun code**.
-
-### Idempotence métier, en plus du ledger
-
-Le ledger n'est pas la seule ligne de défense, et il ne peut pas l'être seul dès que l'effet sort du
-service : il ne couvre que le chemin nominal, jamais un crash entre l'effet et son marquage.
-
-C'est pourquoi la publication transmet l'**`eventId` du Domain Event** sans le régénérer : c'est
-avec lui que le consommateur déduplique, dans sa propre inbox. Un doublon publié après un crash
-entre l'appel et le marquage lui paraîtra donc identique au premier, et sera écarté.
-
-Trois points importants :
-
-- **La responsabilité a changé de côté.** Tant que `Shop` vivait ici, c'est le handler qui attrapait
-  le conflit de création et le traitait comme un succès, l'unicité étant garantie par une contrainte
-  locale. Désormais ce service **annonce un fait et n'attend rien** : ce qu'il faut en faire, et
-  comment ne le faire qu'une fois, appartient à chaque consommateur.
-- **La déduplication exige la stabilité de l'`eventId`.** C'est la seule obligation que ce service
-  garde envers ses consommateurs, et elle est invisible : régénérer l'identifiant à la publication
-  ferait passer chaque redélivrance pour un fait neuf, sans qu'aucun test local ne rougisse.
-- **L'ordre que tient `once()` porte le reste** : le marquage **après** la publication. L'inverser
-  rendrait un échec de transport indistinguable d'un succès, et le fait disparaîtrait sans trace.
-  C'est ce que vérifie `DoctrineProcessedEventLedgerTest`.
+S'ajoute une incompatibilité : `publishAll()` est appelé dans la transaction métier. Y prendre un
+verrou Redis violerait la règle « aucun appel externe pendant la publication » (§2), et un rollback
+laisserait le verrou pris.
 
 ### À traiter plus tard : purger l'inbox
 
-**Décidé le 2026-12-15, pas encore fait.** `processed_event` n'est jamais purgée. Depuis l'agrégat
-`Member`, elle reçoit une ligne par fait de `service_identity` en plus de nos Domain Events, et
-grossit sans fin, alors qu'une redélivrance n'arrive plus après quelques semaines. Même chantier
-dans service_identity (`docs/domain_events.md`, même section).
+**Décidé le 2026-12-15, pas encore fait.** `processed_event` n'est jamais purgée. Elle reçoit une
+ligne par fait de `service_identity` et par handler, et grossit sans fin, alors qu'une redélivrance
+n'arrive plus après quelques semaines. Même chantier dans service_identity (son
+`docs/domain_events.md`, même section).
 
 **La cible**, celle du shop transposée à PostgreSQL :
 
@@ -553,87 +406,20 @@ dans service_identity (`docs/domain_events.md`, même section).
 marge franche ; la redélivrance de l'outbox est de l'ordre de l'heure, 7 jours couvrent un rejeu
 manuel depuis la file d'échec. Se souvenir plus longtemps ne protège d'aucun doublon.
 
-**Par où commencer** : la colonne et l'enum d'abord (migration avec `DEFAULT 'outbox'` pour les
-lignes existantes), la commande ensuite, le déclencheur en dernier. **Quand ça devient nécessaire** :
+**Par où commencer** : la colonne et l'enum d'abord (toutes les lignes existantes viennent d'identity,
+donc `bus.identity`), la commande ensuite, le déclencheur en dernier. **Quand ça devient nécessaire** :
 avant la mise en production ; d'ici là, le volume de développement est négligeable.
 
 **Piège déjà payé** : ne pas ajouter l'enum seul « pour plus tard » — une colonne que rien ne lit.
 C'est ce qui a été écarté le 2026-12-15.
 
-## 6. Échecs et données obsolètes
+## 6. Le cache de lecture n'attend pas le worker
 
-### Retries
+Un client qui relit juste après son écriture — le front qui recharge le livre d'or après une
+signature — arrive avant le réveil du worker. Si la purge du cache passait par l'outbox, il recevrait
+la version d'avant.
 
-`domain_events` retente 6 fois avec des délais de 10 s, 20 s, 40 s, 80 s, 160 s puis 300 s
-(± 10 % de jitter), soit environ 10 minutes avant l'échec définitif. Cette fenêtre reste
-inférieure à la validité de 15 minutes d'un token de réinitialisation. Après épuisement, le message
-part dans le transport `failed_domain_events` (même table) et reste inspectable :
-
-```bash
-bin/console messenger:failed:show --transport=failed_domain_events
-bin/console messenger:failed:show --transport=failed_domain_events <id> -vv
-bin/console messenger:failed:retry --transport=failed_domain_events
-```
-
-**Un rejeu qui échoue encore reste dans `failed_domain_events`**, avec l'erreur du dernier essai,
-grâce à `KeepFailedReplayInFailureTransportListener`. Sans lui, Messenger le supprimait : la file
-globale est sa propre file d'échec, et Messenger renonce à y renvoyer un message qui en vient. Un
-e-mail rejoué trop tôt, SMTP toujours coupé, disparaissait ainsi.
-
-Un rejeu n'est pas un seul essai : `failed_domain_events` n'ayant pas de `retry_strategy`, Messenger
-applique la sienne par défaut, trois retries à 1, 2 puis 4 s, chacun sous un nouvel `id`. Chaque
-`messenger:failed:retry` n'en joue qu'un ; la perte survenait au quatrième.
-
-Mesuré le 2026-10-24, SMTP coupé, sur deux demandes de réinitialisation arrivées dans
-`failed_domain_events` après leurs six essais. Sans l'écouteur, le quatrième rejeu de la première a
-journalisé « Removing from transport », et le message n'existait plus nulle part. Avec lui, la seconde
-est restée dans la file, origine `domain_events` et erreur conservées, puis, Mailpit redémarré, un
-dernier rejeu l'a remise : l'e-mail est arrivé.
-
-### Dépendance injoignable : `RecoverableMessageHandlingException`
-
-L'inverse du cas suivant. Quand l'échec tient à une dépendance **momentanément injoignable**, et que
-l'adaptateur l'a reconnu comme tel, le handler lève `RecoverableMessageHandlingException` : Messenger
-le rejoue **sans limite de nombre**, toutes les 5 minutes une fois le plafond atteint, jusqu'au retour
-de la dépendance. Seul `PublishUserIntegrationEventHandler` l'utilise aujourd'hui, pour le bus.
-
-Ne jamais l'appliquer à un échec quelconque : rejoué sans fin, il n'atteindrait jamais la file
-d'échec, et personne ne le verrait. Messenger saute au rejeu les handlers qui ont déjà réussi sur le
-message (`HandledStamp`) ; seul celui qui a échoué recommence.
-
-### Échec définitif : `UnrecoverableMessageHandlingException`
-
-Certaines situations ne sont pas rattrapables par un retry. Les relancer plusieurs fois ne fait que
-polluer les logs et retarder la file. Les handlers doivent alors lever
-`UnrecoverableMessageHandlingException`, qui envoie directement le message dans
-`failed_domain_events`. Cette exception est réservée à un message réellement invalide, pas à un état
-métier normal.
-
-Les handlers d'e-mail relisent le token courant sur l'agrégat plutôt que de le recevoir dans
-l'événement, puis remettent directement l'e-mail au SMTP depuis le worker (voir §1 : aucun secret
-dans un transport). En asynchrone, un événement rejoué tardivement peut tomber sur un token
-remplacé, expiré, ou sur un utilisateur supprimé. C'est un no-op métier attendu : le handler le
-journalise, puis retourne normalement, et `once()` marque l'événement comme traité.
-
-```php
-if (null === $token || null === $tokenTtl || $tokenTtl < $this->clock->now()->getTimestamp()) {
-    $this->logger->info('Activation email skipped because its token is stale.', [...]);
-
-    return;
-}
-```
-
-**Conséquence fonctionnelle à connaître** : si un utilisateur demande deux fois son e-mail
-d'activation coup sur coup, le second token écrase le premier ; le premier événement, s'il est
-traité après, est acquitté sans e-mail et sans alimenter `failed_domain_events`. C'est le comportement voulu.
-
-### Le cache de queries n'attend pas le worker
-
-L'invalidation du cache est la seule réaction que l'outbox ne peut pas porter : un client qui relit
-juste après son écriture — le front qui recharge `/api/users/me` après un upload d'avatar — arrive
-avant le réveil du worker et reçoit la version cachée d'avant, pour tout le TTL restant.
-
-Elle vit donc dans la requête, dans le `CacheInvalidationMiddleware` du `command.bus` :
+Elle a donc lieu dans la requête, dans le `CacheInvalidationMiddleware` du `command.bus` :
 
 ```text
 command.bus ─→ CacheInvalidationMiddleware ─→ … ─→ handler
@@ -641,125 +427,152 @@ command.bus ─→ CacheInvalidationMiddleware ─→ … ─→ handler
                             └────────────────────────┘ purge des tags, au retour
 ```
 
-- `MessengerDomainEventBus` remet chaque événement publié au `PublishedDomainEventCollector`,
-  en plus de l'écrire dans l'outbox.
-- Le middleware, placé **autour** du handler, s'exécute après son `commit` : les tags sont purgés
-  quand la donnée est visible en base. Purger avant le commit serait pire que tardif — un lecteur
-  concurrent recacherait l'état d'avant l'écriture.
-- `DomainEventCacheTags` fait la correspondance événement → tags.
-- Le collecteur est vidé même quand la commande lève : un worker traite les messages en série,
-  aucun événement ne doit fuir vers le suivant.
+- `MessengerDomainEventBus` remet chaque événement publié au `PublishedDomainEventCollector`, en plus
+  de l'écrire dans l'outbox.
+- Le middleware **entoure** le handler : il purge après le commit. Purger avant serait pire que tard,
+  un autre lecteur remettrait en cache l'état d'avant l'écriture.
+- `DomainEventCacheTags` fait la correspondance événement → tags, module par module.
+- Le collecteur est vidé même quand la commande lève : un worker traite les messages en série, aucun
+  événement ne doit fuir vers le suivant.
 
-C'est **exhaustif sans être redondant** : les 13 publieurs sont tous des command handlers, donc
-tous traversent ce middleware. Un handler d'invalidation branché en plus sur l'outbox n'attraperait
-rien de mieux, et laisserait croire que cette purge tolère un délai — ce qui est précisément le bug.
+Rien n'y échappe : `publishAll()` n'est appelé que par des handlers de commande, qui traversent tous
+ce middleware. Les faits d'identity aussi, puisque leurs handlers dispatchent une commande.
 
-Corollaire pour un module ajouté ici : ses queries cachées ne seront invalidées que s'il
-déclare ses tags dans `DomainEventCacheTags`. Sans quoi elles dépendront de leur seul TTL, sans que
-rien ne le signale.
+Corollaire : un module qui met une lecture en cache déclare ses tags dans `DomainEventCacheTags`,
+**dans le même commit**. Sans quoi la lecture reste périmée jusqu'à son TTL, sans que rien ne le
+signale. Qui purge quoi : [`redis_query_cache.md`](redis_query_cache.md).
 
-## 7. Sérialisation
+## 7. Échecs
 
-Les événements passent par le `PhpSerializer` de Messenger. Il gère nativement les Value Objects
-et les enums qu'ils transportent (`EmailAddress`, `UserId`, `ReauthenticationReason`), sans aucun
-normalizer à écrire.
+### Retries
 
-Les handlers du bus `event.bus` demandent aussi `sign: true`. Le serializer ajoute une signature HMAC
-SHA-256 du corps avec `APP_SECRET`, vérifiée avant décodage par le worker. La signature prévient une
-injection ou une altération dans l'outbox, mais ne chiffre pas le message : la règle « aucun secret
-dans un Domain Event » reste impérative. Avant d'activer cette version, drainer `domain_events` et
-`failed_domain_events`, puis garder `APP_SECRET` stable tant que des messages signés restent en file.
+`domain_events` réessaie 6 fois, après 10 s, 20 s, 40 s, 80 s, 160 s puis 300 s (± 10 %), soit environ
+10 minutes. Ensuite, le message part dans `failed_domain_events` (même table) :
 
-**Contrepartie, qui est une vraie contrainte d'exploitation** : renommer ou déplacer une classe
-d'événement — ou un Value Object qu'elle porte — rend illisibles les messages déjà en file.
+```bash
+bin/console messenger:failed:show --transport=failed_domain_events
+bin/console messenger:failed:show --transport=failed_domain_events <id> -vv
+bin/console messenger:failed:retry --transport=failed_domain_events
+```
 
-> **Règle** : vider `domain_events` et `failed_domain_events` avant tout renommage ou déplacement d'une classe
-> d'événement ou d'un VO transporté. En pratique : arrêter les émissions, laisser le worker
-> drainer la file, puis refactorer.
+Au rejeu, Messenger saute les handlers qui ont déjà réussi sur ce message (`HandledStamp`) : seul
+celui qui a échoué recommence.
 
-## 8. Environnement de test
+**Un rejeu qui échoue encore reste dans la file d'échec**, grâce à
+`KeepFailedReplayInFailureTransportListener`. Sans lui, Messenger le supprimait : la file globale est
+sa propre file d'échec, et il renonce à y renvoyer un message qui en vient. Mesuré dans
+service_identity le 2026-10-24, d'où vient l'écouteur : au quatrième rejeu raté, le message n'existait
+plus nulle part.
 
-En test, `domain_events` est remplacé par `sync://` : les réactions s'exécutent en ligne, au
-dispatch. Les tests API qui vérifient un effet de bord juste après un appel (par exemple le
-`Customer` créé après un register) restent donc valides sans modification.
+### Quelle exception lever
 
-L'écart avec la production est assumé et connu : en `sync://`, les handlers tournent **dans** la
-transaction englobante, donc un échec de handler y annule l'écriture métier — ce que la
-production ne fait pas. Les tests d'intégration ci-dessous couvrent le comportement réel.
+| Situation | Que faire |
+|---|---|
+| Échec quelconque | laisser l'exception remonter : retries, puis file d'échec |
+| **État métier attendu** (agrégat disparu, fait déjà dépassé) | retourner normalement, après une ligne de journal : ce n'est pas un échec |
+| **Message invalide**, qu'aucun retry ne réparera | `UnrecoverableMessageHandlingException` : file d'échec directement |
+| **Dépendance momentanément injoignable**, reconnue par son adaptateur | `RecoverableMessageHandlingException` : rejoué sans limite de nombre, toutes les 5 minutes une fois le plafond atteint |
+
+Aucun handler de Domain Event ne lève les deux dernières aujourd'hui. `Unrecoverable…` sert à
+`RejectUndecodableIntegrationEventHandler`, pour un corps reçu du bus qui viole le contrat.
+`Recoverable…` n'a pas d'usage ici : le modèle est `PublishUserIntegrationEventHandler` de
+service_identity, et ce sera le cas de `ContactFormSubmittedHandler` quand il publiera sur le bus. Ne
+jamais l'appliquer à un échec quelconque : rejoué sans fin, personne ne le verrait.
+
+## 8. Sérialisation
+
+Les événements passent par le `PhpSerializer` de Messenger. Il gère les Value Objects qu'ils
+transportent (`SignatureId`, `SenderEmail`, `MessageBody`), sans normalizer à écrire.
+
+`sign: true` sur les handlers ajoute au corps une signature HMAC SHA-256 calculée avec `APP_SECRET`,
+vérifiée avant le décodage. Elle empêche une altération dans l'outbox, mais **ne chiffre pas** : la
+règle « aucun secret dans un événement » reste entière. Garder `APP_SECRET` stable tant que des
+messages signés sont en file ; le changer impose de vider d'abord `domain_events` et
+`failed_domain_events`.
+
+> **Règle** : vider aussi ces deux files avant de renommer ou de déplacer une classe d'événement, ou
+> un Value Object qu'elle transporte. Les messages déjà en file deviendraient illisibles. En
+> pratique : arrêter les émissions, laisser le worker finir, puis refactorer.
+
+## 9. Environnement de test
+
+En test, `domain_events` est remplacé par `sync://` : les réactions s'exécutent en ligne, au dispatch,
+sans worker à lancer.
+
+L'écart avec la production est connu : les handlers tournent alors **dans** la transaction, donc un
+échec de réaction annule l'écriture métier, ce que la production ne fait pas. `DomainEventOutboxTest`
+couvre le comportement réel, en reconstruisant un vrai transport Doctrine : l'événement est commité
+avec la transaction, il disparaît au rollback, son identité et ses Value Objects survivent au
+stockage, et un corps altéré est refusé.
 
 | Suite | Périmètre |
 |---|---|
-| `infra.symfony.messenger.event` | bus et handlers en isolation avec doubles, **et** l'atomicité de l'outbox avec un Doctrine réel — la suite couvre les deux dossiers (`tests/Infrastructure/Unit/Symfony/Messenger/Event` et `tests/Infrastructure/Integration/Symfony/Messenger/Event`) |
-| `infra.persist` | le ledger de déduplication contre un Doctrine réel (`tests/Infrastructure/Integration/Persistence/DoctrineProcessedEventLedgerTest.php`) |
-| `domain.shared` | stabilité de `eventId` à travers la sérialisation |
-| `appli.user` | publication effectuée **dans** le callback transactionnel |
+| `infra.symfony.messenger.event` | bus et handlers avec des doubles, et `DomainEventOutboxTest` |
+| `infra.adapter.cache` | les tags que chaque fait purge (`DomainEventCacheTagsTest`) |
+| `infra.persist` | le ledger contre un vrai PostgreSQL (`DoctrineProcessedEventLedgerTest`) |
+| `domain.shared` | l'`eventId`, et les conventions des événements (`DomainConventionTest`) |
+| `appli.<module>` | la publication faite **dans** le callback transactionnel |
 
-`DomainEventOutboxTest` reconstruit un vrai transport Doctrine (puisque l'environnement de test
-route vers `sync://`) et vérifie trois propriétés : la ligne outbox est visible dans la
-transaction avant le commit, elle disparaît au rollback, et le message stocké restitue
-`eventId()` ainsi que ses Value Objects après désérialisation.
+## 10. Recettes
 
-## 9. Recettes
+### Ajouter un événement
 
-### Ajouter un nouvel événement
-
-1. Créer la classe dans `src/Domain/<Context>/Event/<Catégorie>/`, `final readonly`, avec
+1. Créer la classe dans `src/Domain/<Module>/Event/`, `final readonly`, avec
    `DomainEventIdentityTrait` et `$this->eventId = self::generateEventId();` au constructeur.
-   Implémenter `aggregateId()`, `occurredOn()` et `eventName()`. Pour le module User,
-   implémenter `UserDomainEventInterface` plutôt que `DomainEventInterface` — sinon l'invalidation
-   de cache ne se déclenchera pas.
-2. L'enregistrer depuis l'agrégat via `recordEvent()`, dans la méthode métier concernée.
-3. Vérifier que le use case appelle bien `publishAll($aggregate->releaseEvents())` **dans** son
-   callback transactionnel.
-4. Rien à configurer : le routage cible `DomainEventInterface`, et `LogDomainEventHandler` le
-   journalisera déjà.
-5. Tester l'enregistrement côté Domain (`domain.<context>`) et la publication côté Application
-   (`appli.<context>`).
+   Implémenter le **marqueur du module** (`<Module>DomainEventInterface`), pas `DomainEventInterface`
+   directement : sinon le cache ne sera pas purgé.
+2. L'enregistrer depuis l'agrégat par `recordEvent()`, dans la méthode métier concernée.
+3. Vérifier que le cas d'usage appelle `publishAll($aggregate->releaseEvents())` **dans** son callback
+   transactionnel.
+4. Rien à configurer : le routage et `LogDomainEventHandler` ciblent l'interface.
+5. Tester l'enregistrement côté Domain (`domain.<module>`) et la publication côté Application
+   (`appli.<module>`).
+
+Pour un **nouveau module** : créer aussi son marqueur, et son bras dans `DomainEventCacheTags`.
 
 ### Ajouter une réaction
 
-1. Créer le handler dans `src/Infrastructure/Symfony/Messenger`, `final readonly`,
-   annoté `#[AsMessageHandler(bus: 'event.bus')]`.
-2. Choisir le régime d'idempotence (§5) et injecter `ProcessedEventLedgerInterface` en conséquence :
-   `once()`, sauf si le handler détient lui-même la transaction de son effet. Utiliser `self::class` comme clé de handler.
-3. Passer par le `CommandBusInterface` si la réaction est un cas d'usage métier.
-4. Réserver `UnrecoverableMessageHandlingException` à un message réellement invalide ; les états
-   métier attendus sont des no-op journalisés et marqués comme traités.
-5. Écrire le test unitaire dans `tests/Infrastructure/Unit/Symfony/Messenger/Event/Domain/Handler/` : chemin
-   nominal, événement déjà traité, et no-op métier.
+1. Créer le handler dans `src/Infrastructure/Symfony/Messenger/Event/Domain/Handler/<Module>/`,
+   `final readonly`, annoté `#[AsMessageHandler(bus: 'event.bus', sign: true)]`.
+2. Choisir le régime d'idempotence (§5). Si ce n'est pas de la journalisation : `once()` avec
+   `self::class` comme clé, sauf si le handler détient lui-même la transaction de son effet.
+3. Passer par `CommandBusInterface` si la réaction est un cas d'usage.
+4. Choisir ce qu'il lève en cas d'échec (§7).
+5. Écrire son test dans `tests/Infrastructure/Unit/Symfony/Messenger/Event/Domain/Handler/<Module>/` :
+   chemin nominal, événement déjà traité, état métier attendu.
 
-## 10. Diagnostic
+Pour réagir à un fait de **`service_identity`**, ce n'est pas ici :
+[`integration_events.md`](integration_events.md).
+
+## 11. Diagnostic
 
 ```bash
 bin/console debug:messenger event.bus     # handlers enregistrés, par événement
-bin/console messenger:stats               # profondeur des files
+bin/console messenger:stats               # profondeur des files, à lancer depuis `worker` : `app` ne joint pas SQS
 bin/console messenger:failed:show --transport=failed_domain_events
 ```
-
-Requêtes utiles :
 
 ```sql
 -- Outbox en attente
 SELECT COUNT(*) FROM messenger_messages WHERE queue_name = 'domain_events';
 
--- Messages en échec des Domain Events
+-- Domain Events en échec
 SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_domain_events' ORDER BY id DESC;
 
 -- Faits d'identity refusés (contrat non respecté, ou relances épuisées)
 SELECT id, created_at FROM messenger_messages WHERE queue_name = 'failed_user_events' ORDER BY id DESC;
 
--- Réactions déjà exécutées pour un événement
+-- Réactions déjà exécutées pour un fait
 SELECT handler, processed_at FROM processed_event WHERE event_id = '…';
 ```
 
-Un outbox qui grossit sans se vider signifie que le worker est arrêté — c'est la première chose
-à vérifier devant un Customer manquant ou un e-mail non parti.
+Un outbox qui grossit sans se vider signifie que le worker est arrêté : c'est la première chose à
+vérifier.
 
 ## Limites connues
 
-- **Ordre non garanti** entre messages distincts d'une même transaction. Aucune réaction actuelle
-  n'en dépend, mais un futur enchaînement causal devrait l'expliciter plutôt que de compter sur
-  l'ordre d'insertion.
-- **Doublon d'e-mail possible** en cas de crash entre l'envoi et le marquage (§5).
-- **`DomainEventCacheTags` ne connaît que les événements `user.*`.** Un module ajouté ici
-  devrait y déclarer ses tags, sans quoi ses queries cachées ne dépendraient que de leur TTL (§6).
+- **L'ordre n'est pas garanti** entre deux messages, même d'une même transaction. Aucune réaction n'en
+  dépend aujourd'hui.
+- **Un doublon reste possible** en cas de panne entre l'effet et son marquage (§5).
+- **Le message d'un visiteur n'est transmis à personne** tant que le service Notification n'existe
+  pas ([`contact_form.md`](contact_form.md)).

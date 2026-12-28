@@ -1,10 +1,5 @@
 # Gestion des exceptions → statuts HTTP
 
-> **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
-> (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
-
 > Référence technique. Les règles font foi dans les `AGENTS.md` (`src/Domain/AGENTS.md` § « Exceptions métier »).
 > Ce document explique **le mécanisme** : où vit le mapping, comment API Platform résout le statut, et
 > comment ajouter une exception sans alourdir la configuration.
@@ -16,9 +11,10 @@
 - Une exception du Domain qui remonte jusqu'à l'API est convertie en statut HTTP par
   **`config/packages/api_platform.yaml`** → clé `api_platform.exception_to_status`.
   ⚠️ **Pas** dans `config/routes/api_platform.yaml` (celui-ci ne fait que déclarer la route sous `/api`).
-- Le mapping ne se fait **plus classe par classe**. Trois **interfaces marqueur** sémantiques portent les
-  catégories courantes ; chaque exception `implements` la sienne et hérite du statut.
-- Seuls les cas hors catégorie (401/403/423/429…) restent des lignes explicites.
+- Le mapping ne se fait **plus classe par classe**. Quatre **interfaces marqueur** sémantiques portent les
+  catégories ; chaque exception `implements` la sienne et hérite du statut.
+- Une exception hors catégorie (401, 423, 429…) recevrait une ligne explicite. **Il n'y en a aucune
+  aujourd'hui** : toutes les exceptions de ce service entrent dans une catégorie.
 
 ---
 
@@ -28,8 +24,8 @@
 |---|---|
 | `config/routes/api_platform.yaml` | Déclare la route API Platform (`prefix: /api`). **Rien à voir avec les exceptions.** |
 | `config/packages/api_platform.yaml` → `exception_to_status` | Table exception/interface → code HTTP. |
-| `src/Domain/SharedKernel/Exception/` | `DomainException` (base) + les 3 interfaces sémantiques. |
-| `src/Domain/<Module>/**/Exception/` | Bases par module (`UserDomainException`, …) + feuilles ciblées. |
+| `src/Domain/SharedKernel/Exception/` | `DomainException` (base) + les 4 interfaces sémantiques. |
+| `src/Domain/<Module>/Exception/` | Bases par module (`GuestbookDomainException`, …) + feuilles ciblées. |
 | `src/Infrastructure/ApiPlatform/State/TranslatedErrorProvider.php` | Traduit le `detail` d'une erreur métier dans la langue de la requête. |
 | `translations/exceptions.fr.yaml` | Traductions françaises des messages métier (clé : le message anglais). |
 
@@ -43,41 +39,44 @@ Une exception métier se classe selon **deux axes indépendants**, portés par d
                       DomainException (SharedKernel)  ── fallback 400
                               ▲
                               │                             axe « module »
-                      UserDomainException                    (héritage de classe)
+                   GuestbookDomainException                  (héritage de classe)
                               ▲
-   UserNotFoundException  ── implements EntityNotFoundInterface ──▶ 404   axe « sémantique »
-                                                                         (interface marqueur)
+   SignatureNotFoundException ── implements EntityNotFoundInterface ──▶ 404   axe « sémantique »
+                                                                             (interface marqueur)
 ```
 
-- **Axe module** = *chaîne d'héritage*. `UserNotFoundException extends UserDomainException extends
-  DomainException`. Il sert au regroupement par module : les `throw new UserDomainException(...)` directs
-  (tokens, invariants divers) et les `expectException(UserDomainException::class)` des tests en dépendent.
-  C'est aussi lui qui fournit le **fallback 400**.
+- **Axe module** = *chaîne d'héritage*. `SignatureNotFoundException extends GuestbookDomainException extends
+  DomainException`. Il sert au regroupement par module, et fournit le **fallback 400**.
 - **Axe sémantique** = *interface marqueur*. La feuille `implements` la catégorie décrivant **ce qui s'est
   passé**, quel que soit le module. C'est cet axe qui pilote le statut 4xx.
 
 Pourquoi deux mécanismes ? L'héritage simple de PHP ne permet qu'**un** parent : il est déjà pris par le module.
-Les catégories transverses (« introuvable », « conflit », « argument invalide ») traversent tous les modules → elles
+Les catégories transverses (« introuvable », « conflit », « argument invalide », « refusé ») traversent tous les modules → elles
 sont donc modélisées en **interfaces**, qu'une classe peut cumuler avec son héritage. API Platform matche les
 deux via `is_a()` (voir plus bas), donc une interface dans `exception_to_status` fonctionne exactement comme une
 classe.
 
-### Les 3 catégories sémantiques
+### Les 4 catégories sémantiques
 
 | Interface (`SharedKernel\Exception\…`) | Statut | Sens métier |
 |---|---|---|
 | `InvalidArgumentInterface` | **422** | Invariant violé, valeur refusée par un VO/agrégat |
 | `EntityNotFoundInterface` | **404** | Agrégat/entité recherché introuvable |
-| `ConflictInterface` | **409** | Unicité violée, limite atteinte, ressource déjà existante |
+| `ConflictInterface` | **409** | Unicité violée, limite atteinte, état qui interdit l'action |
+| `ForbiddenInterface` | **403** | L'appelant a le bon rôle, mais pas sur **cette** ressource |
 
 Les interfaces ne mentionnent **aucun** code HTTP : le Domain ignore HTTP, la correspondance code↔catégorie
 n'existe que dans le yaml.
+
+`ForbiddenInterface` ne remplace pas le contrôle de rôle, qui reste à la Presentation (`security:`).
+Elle sert quand il faut d'abord charger la ressource pour décider : corriger le commentaire d'un autre
+membre (`CommentEditDeniedException`), par exemple.
 
 ---
 
 ## Comment API Platform résout le statut
 
-`ApiPlatform\Symfony\EventListener\ErrorListener::getStatusCode()` (≈ ligne 167) itère la table dans
+`ApiPlatform\Symfony\EventListener\ErrorListener::getStatusCode()` itère la table dans
 **l'ordre déclaré** et renvoie le statut du **premier** `is_a()` vrai :
 
 ```php
@@ -93,7 +92,7 @@ Deux conséquences :
 1. **`is_a(..., allow_string: true)` matche l'héritage ET les interfaces.** On peut donc mapper une interface
    (`InvalidArgumentInterface`) et toutes ses implémentations héritent du statut, sans être listées.
 2. **Le premier match gagne** → il faut classer **du plus spécifique au plus générique** :
-   cas particuliers d'abord, catégories ensuite, `DomainException: 400` **en dernier**.
+   cas particuliers d'abord s'il y en a, catégories ensuite, `DomainException: 400` **en dernier**.
 
 Si aucune ligne ne matche, API Platform retombe sur son comportement par défaut (500 pour une exception non
 mappée) — c'est voulu pour les erreurs techniques (voir `src/Domain/AGENTS.md` § « Exception vs Error »).
@@ -105,34 +104,27 @@ mappée) — c'est voulu pour les erreurs techniques (voir `src/Domain/AGENTS.md
 ```yaml
 # config/packages/api_platform.yaml
 exception_to_status:
-    # 1. Cas spécifiques : sémantique propre (sécurité / rate-limit), pas une simple catégorie
-    App\Domain\User\Exception\Security\InvalidCredentialsException: 401
-    App\Domain\User\Exception\Security\InvalidRefreshTokenException: 401
-    App\Domain\User\Exception\Security\AccountNotActivatedException: 403
-    App\Domain\User\Exception\Security\UserLockedException: 423
-    App\Domain\User\Exception\RateLimit\ActivationLimitReachedException: 429
-    App\Domain\User\Exception\RateLimit\ResetPasswordLimitReachedException: 429
-    # 2. Catégories sémantiques (interfaces, match par is_a)
+    # 1. Catégories sémantiques (interfaces, match par is_a)
     App\Domain\SharedKernel\Exception\InvalidArgumentInterface: 422
     App\Domain\SharedKernel\Exception\ConflictInterface: 409
     App\Domain\SharedKernel\Exception\EntityNotFoundInterface: 404
-    # 3. Fallback : toute DomainException non catégorisée (inclut les bases par module)
+    App\Domain\SharedKernel\Exception\ForbiddenInterface: 403
+    # 2. Fallback : toute DomainException non catégorisée (inclut les bases par module)
     App\Domain\SharedKernel\Exception\DomainException: 400
-    # 4. Erreurs de forme du corps, levées par le sérialiseur (copie des défauts d'API Platform)
+    # 3. Erreurs de forme du corps, levées par le sérialiseur (copie des défauts d'API Platform)
     Symfony\Component\Serializer\Exception\ExceptionInterface: 400
     ApiPlatform\Metadata\Exception\InvalidArgumentException: 400
 ```
 
-> Les cas spécifiques doivent rester **avant** le fallback. Entre eux et les interfaces, l'ordre n'a pas
-> d'importance (ces exceptions n'implémentent aucune interface de catégorie), mais on les garde en tête par
+> Une ligne explicite, le jour où il en faut une, se place **avant** le fallback, et en tête par
 > lisibilité.
 
 ### Cette liste remplace celle d'API Platform
 
 `exception_to_status` n'est **pas fusionné** avec les valeurs par défaut d'API Platform : le déclarer
-les efface. Le groupe 4 en est la copie. Sans lui, tout corps mal formé répondait **500** — JSON
-invalide, objet ou nombre à la place d'une chaîne — y compris sur `POST /api/auth/login`, public
-(corrigé le 2026-12-11 ; même trou, même correctif dans `service_shop`).
+les efface. Le groupe 3 en est la copie. Sans lui, tout corps mal formé répondait **500** — JSON
+invalide, objet ou nombre à la place d'une chaîne. Le trou a été trouvé et corrigé dans
+`service_identity` et `service_shop` le 2026-12-11 ; ce service est né avec le correctif.
 
 - **400, pas 422** : ce sont des erreurs de forme, levées avant tout cas d'usage ; aucune règle
   métier n'a été évaluée. Messages génériques : « The input data is misformatted. », « Syntax error ».
@@ -144,8 +136,8 @@ invalide, objet ou nombre à la place d'une chaîne — y compris sur `POST /api
 - La 3ᵉ valeur par défaut, `Doctrine\ORM\OptimisticLockException: 409`, est omise : aucune entité ne
   porte `#[ORM\Version]`. **À rajouter le jour où une entité en porte une.**
 
-Vérification : `make unit-suite s=api.user`, cas `Email as an object` et `Body not JSON` de
-`testLoginException`.
+Vérification : `make unit-suite s=api.guestbook`, cas `Author is not a string` (400) à côté de
+`Blank author` (422) dans `SignatureTest`. Même paire dans `ContactFormTest` (`api.contact_form`).
 
 ---
 
@@ -159,20 +151,25 @@ flowchart TD
     C -- "Valeur/invariant refusé (422)" --> D[implements InvalidArgumentInterface]
     C -- "Introuvable (404)" --> E[implements EntityNotFoundInterface]
     C -- "Conflit / unicité / limite (409)" --> F[implements ConflictInterface]
-    C -- "Aucune (401/403/423/429…)" --> G[Ligne explicite dans exception_to_status, avant le fallback 400]
+    C -- "Pas sur cette ressource (403)" --> I[implements ForbiddenInterface]
+    C -- "Aucune (401/423/429…)" --> G[Ligne explicite dans exception_to_status, avant le fallback 400]
     D --> H[Rien à changer dans le yaml]
     E --> H
     F --> H
+    I --> H
 ```
 
 En pratique, pour une exception qui entre dans une catégorie :
 
 ```php
-final class EmailAlreadyUsedException extends UserDomainException implements ConflictInterface
+final class CategoryTitleAlreadyUsedException extends GalleryDomainException implements ConflictInterface
 {
-    public function __construct()
-    {
-        parent::__construct('Email is already used.');   // message métier, jamais de code HTTP
+    public function __construct(
+        string $message = 'A gallery category already has this title.',   // message métier, jamais de code HTTP
+        int $code = 0,
+        ?Throwable $previous = null,
+    ) {
+        parent::__construct($message, $code, $previous);
     }
 }
 ```
@@ -183,28 +180,67 @@ final class EmailAlreadyUsedException extends UserDomainException implements Con
 
 ## Table de référence (état courant)
 
-**422 — `InvalidArgumentInterface`**
-`InvalidUuidException` (SharedKernel) · `InvalidEmailAddressException` · `InvalidFirstnameException` ·
-`InvalidLastnameException` · `InvalidRoleException` · `InvalidUsernameException` ·
-`Security\InvalidCurrentPasswordException` · `Security\SamePasswordException` · `Profile\InvalidAvatarException`
-(User)
+La liste qui fait foi est dans le code (`src/Domain/*/Exception/`) :
+
+```bash
+grep -rl 'implements ConflictInterface' src/Domain    # idem pour les trois autres
+```
+
+**422 — `InvalidArgumentInterface`** : la catégorie la plus fournie. Tous les `Invalid…Exception` de chaque
+module et du SharedKernel, plus :
+
+| Module | Exceptions |
+|---|---|
+| Contact | `ContactWithSelfException`, `UnknownContactMemberException` |
+| Forum | `CategoryDepthException` |
+| Gallery | `CategoryCycleException` |
+| Jukebox | `CategoryCycleException` |
+| Mailbox | `UnknownMailboxMemberException` |
 
 **404 — `EntityNotFoundInterface`**
-`UserNotFoundException` (User)
+
+| Module | Exceptions |
+|---|---|
+| Contact | `ContactNotFoundException` |
+| Forum | `CategoryNotFoundException`, `PostNotFoundException`, `TopicNotFoundException` |
+| Gallery | `CategoryNotFoundException`, `ImageNotFoundException` |
+| Guestbook | `SignatureNotFoundException` |
+| Jukebox | `CategoryNotFoundException`, `SongNotFoundException` |
+| Mailbox | `MessageNotFoundException` |
+| Member | `MemberNotFoundException` |
+| News | `ArticleNotFoundException`, `CommentNotFoundException` |
+| Partner | `PartnerNotFoundException` |
+| Portfolio | `SiteNotFoundException` |
+| Survey | `AnswerNotFoundException`, `QuestionNotFoundException` |
 
 **409 — `ConflictInterface`**
-`Uniqueness\EmailAlreadyUsedException` · `Uniqueness\UsernameAlreadyUsedException` (User)
 
-**Cas spécifiques (lignes explicites)**
-401 `InvalidCredentialsException`, `InvalidRefreshTokenException` · 403 `AccountNotActivatedException` ·
-423 `UserLockedException` · 429 `ActivationLimitReachedException`, `ResetPasswordLimitReachedException`
+| Module | Exceptions |
+|---|---|
+| Contact | `ContactAlreadyAnsweredException`, `ContactAlreadyExistsException`, `ContactLimitReachedException` |
+| Forum | `CategoryNameAlreadyUsedException`, `CategoryNotEmptyException`, `InitialPostDeletionException`, `TopicClosedException` |
+| Gallery | `CategoryNotEmptyException`, `CategoryTitleAlreadyUsedException` |
+| Jukebox | `CategoryNotEmptyException`, `CategoryTitleAlreadyUsedException` |
+| Mailbox | `MailboxFullException` |
+| News | `ArticleImageRequiredException`, `ArticleTitleAlreadyUsedException` |
+| Partner | `PartnerImageRequiredException`, `PartnerTitleAlreadyUsedException` |
+| Portfolio | `SiteTitleAlreadyUsedException` |
+| Survey | `QuestionTitleAlreadyUsedException`, `SurveyAnswersFrozenException` |
 
-**400 — erreurs de forme (sérialiseur, API Platform)**
-`Symfony\Component\Serializer\Exception\ExceptionInterface` · `ApiPlatform\Metadata\Exception\InvalidArgumentException`
+**403 — `ForbiddenInterface`**
 
-**400 — fallback `DomainException`**
-Toute exception Domain non catégorisée, y compris la base de module (`UserDomainException`,
-seule de ce service depuis le jalon 3) et les `throw new <Module>DomainException(...)` directs.
+| Module | Exceptions |
+|---|---|
+| Contact | `ContactAnswerDeniedException`, `ContactRemovalDeniedException` |
+| Forum | `ForumEditDeniedException` |
+| News | `ArticleEditDeniedException`, `ArticlePublicationDeniedException`, `CommentEditDeniedException` |
+| Partner | `PartnerImageEditDeniedException` |
+
+**400 — erreurs de forme (sérialiseur, API Platform)** :
+`Symfony\Component\Serializer\Exception\ExceptionInterface`, `ApiPlatform\Metadata\Exception\InvalidArgumentException`.
+
+**400 — fallback `DomainException`** : une exception du Domain sans catégorie, ou une base de module levée
+directement (`throw new <Module>DomainException(...)`). Aucun cas aujourd'hui : c'est un filet.
 
 ---
 

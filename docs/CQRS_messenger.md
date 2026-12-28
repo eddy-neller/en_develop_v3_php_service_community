@@ -1,16 +1,11 @@
 # CQRS synchrone avec Symfony Messenger
 
-> **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
-> (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
-
 ## Architecture
 
 Les couches externes continuent à dépendre uniquement des contrats Application :
 
 ```text
-Presentation / Infrastructure subscriber
+Presentation / handlers d'intégration
         ↓
 CommandBusInterface / QueryBusInterface          Application
         ↓
@@ -90,11 +85,14 @@ tests verte.
 
 ## Bus et synchronisme
 
-Trois bus sont configurés :
+Quatre bus sont configurés :
 
 - `command.bus`, bus par défaut, pour les Commands ;
-- `query.bus` pour les Queries.
-- `event.bus` pour les Domain Events, routés vers l'outbox Doctrine `domain_events`.
+- `query.bus` pour les Queries ;
+- `event.bus` pour les Domain Events, routés vers l'outbox Doctrine `domain_events`, et pour les faits
+  reçus de `service_identity` ([`integration_events.md`](integration_events.md)) ;
+- `async.bus` pour les messages techniques, sur le RabbitMQ du service. Rien n'y passe aujourd'hui
+  ([`config/packages/messenger.md`](config/packages/messenger.md)).
 
 Les Commands et Queries ne sont routées vers aucun transport. Messenger appelle donc immédiatement leur handler dans le processus courant. Les adapters exigent exactement un `HandledStamp` et retournent son résultat ; une commande `void` produit un résultat `null` valide.
 
@@ -108,10 +106,11 @@ en-têtes `Body-Sign` et `Sign-Algo`. Un corps sans signature ou altéré est re
 le handler. Cela protège l'intégrité, **pas** la confidentialité : aucun secret ne doit être ajouté
 aux messages pour autant.
 
-La mise en service requiert de drainer `domain_events` et son failure transport avant le
-déploiement : les messages créés avant cette évolution n'ont pas de signature et seront refusés. Tous
-les producteurs et workers doivent conserver le même `APP_SECRET` pendant ce drainage ; une rotation
-de cette clé impose le même drainage préalable.
+**Les handlers des faits d'identity, eux, n'en portent jamais** : l'émetteur n'a pas notre `APP_SECRET`,
+chaque message serait refusé.
+
+Tous les producteurs et workers doivent partager le même `APP_SECRET`. Le changer impose de vider
+d'abord `domain_events` et `failed_domain_events` : les messages signés avec l'ancien seraient refusés.
 
 ## Enregistrement des handlers
 
@@ -143,13 +142,16 @@ Le tag `method: handle` est explicite alors que Messenger route par défaut vers
 L'ordre utile des middlewares est :
 
 ```text
-command.bus : logging → exception unwrapping → Messenger defaults → handler
+command.bus : logging → exception unwrapping → cache invalidation → Messenger defaults → handler
 query.bus   : logging → exception unwrapping → query cache → Messenger defaults → handler
 ```
 
 Messenger enveloppe une exception de handler dans `HandlerFailedException`. Le middleware d'unwrapping relance l'unique exception originale afin de préserver les mappings API Platform et le contrat historique des buses.
 
 Le cache des queries stocke uniquement le résultat. Sur un cache hit, le middleware ajoute un `HandledStamp` synthétique pour que l'adapter conserve exactement le même contrat que lors d'une exécution réelle du handler.
+
+`CacheInvalidationMiddleware` purge les tags de cache des faits que la commande a publiés, après son
+commit et avant la réponse : [`redis_query_cache.md`](redis_query_cache.md).
 
 ## Transactions et événements
 
@@ -173,7 +175,7 @@ Contrairement aux buses CQRS, `event.bus` porte `allow_no_handlers: true` et **a
 php bin/console debug:messenger command.bus
 php bin/console debug:messenger query.bus
 php bin/console debug:messenger event.bus
-php bin/console messenger:stats
+php bin/console messenger:stats               # depuis `worker` : `app` ne joint pas SQS
 php bin/console messenger:failed:show --transport=failed_domain_events
 ```
 
