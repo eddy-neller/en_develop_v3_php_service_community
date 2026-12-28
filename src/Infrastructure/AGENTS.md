@@ -272,7 +272,7 @@ Règles, dont trois dont l'oubli ne lève rien :
 - Entités Doctrine **≠** entités Domain.
 - Les entités Doctrine vivent dans `src/Infrastructure/Persistence/Doctrine/<Module>/...`, à côté de
   leurs repositories et mappers, et leur nom se termine obligatoirement par `Entity`
-  (`UserEntity`, `ProductEntity`, etc.).
+  (`SignatureEntity`, `TopicEntity`, etc.).
 - Elles sont exclues de l'autowiring et de l'autoconfiguration par le glob
   `src/Infrastructure/Persistence/Doctrine/**/*Entity.php` dans `config/services.yaml` : ne pas les
   enregistrer comme services.
@@ -316,7 +316,7 @@ public function toDoctrine(DomainFoo $foo, ?DoctrineFoo $entity = null): Doctrin
 ```
 
 - Traiter de la même façon **tout champ objet immuable** — un rattachement fixé à la création dont le
-  modèle de domaine n'expose aucun mutateur (ex. `Customer::$userAccountId`).
+  modèle de domaine n'expose aucun mutateur (ex. `Post::$topicId`).
 - Pour un agrégat **entièrement** immuable (ex. `RefreshToken` : émis puis supprimé, jamais modifié),
   ne pas prévoir de chemin « entité managée » du tout : `toDoctrine()` ne prend pas de second paramètre
   et le `save()` du repository ne fait **pas** de `find()` préalable. L'identifiant venant de
@@ -358,9 +358,8 @@ le produit cartésien. Doctrine passe alors par un détour en **3 requêtes** �
 distincts de la page, puis `SELECT … WHERE id IN (?, ? … × itemsPerPage)`.
 
 Aucune requête paginée du projet ne fetch-join de collection : toutes passent `false`, ce qui ramène
-à **2 requêtes**. Un fetch-join **to-one** (`ManyToOne`, ex. `p.category` dans
-`DoctrineProductRepository`) ne duplique pas les lignes et n'impose donc pas `true` — le fetch-join
-reste actif, sans N+1 sur l'association.
+à **2 requêtes**. Un fetch-join **to-one** (`ManyToOne`) ne duplique pas les lignes et n'impose donc
+pas `true` — le fetch-join reste actif, sans N+1 sur l'association.
 
 > À l'ajout d'une nouvelle requête paginée : passer `false` par défaut, et ne repasser à `true` que
 > si un `OneToMany` / `ManyToMany` est fetch-joint. Vérifier alors qu'une page ne contient pas de
@@ -381,7 +380,7 @@ Désactivés, Doctrine utilise `CountWalker` et génère `SELECT count(DISTINCT 
 Condition de sûreté : `CountWalker` ne sait pas traiter un `HAVING`, et un `ORDER BY` sur une
 expression aliasée ou calculée doit rester du ressort des output walkers. Aucune requête paginée du
 projet n'est dans ce cas — les champs triables sont tous des colonnes d'entité, éventuellement d'une
-entité jointe en to-one (`u.username` pour Customer, `c.title` pour Product), ce qui reste supporté.
+entité jointe en to-one, ce qui reste supporté.
 
 > **Vérifier après coup, pas seulement à la lecture** : le comptage est ce que change ce réglage.
 > Comparer les en-têtes `X-Total-Count` / `X-Total-Pages` avant et après, cache vidé, sur chaque
@@ -420,8 +419,8 @@ Le tri client reste prioritaire ; l'identifiant n'intervient qu'en départage.
 
 - Déclarer les index et contraintes uniques **dans l'entité Doctrine** via les attributs `#[ORM\Index]` / `#[ORM\UniqueConstraint]` (source de vérité), pas seulement dans la migration.
 - Nommer explicitement en PascalCase :
-  - index → `{Entité}{Colonnes}Idx` (ex. `ShopCustomerUserAccountIdx`, `ShopCartLineCartIdx`),
-  - contraintes uniques → `{Entité}{Colonnes}Uniq` (ex. `ShopCartCustomerUniq`, `ShopCartLineProductUniq`).
+  - index → `{Entité}{Colonnes}Idx` (ex. `ContactRequesterIdx`, `GalleryImageCategoryIdx`),
+  - contraintes uniques → `{Entité}{Colonnes}Uniq` (ex. `PortfolioSiteTitleUniq`, `SurveyQuestionSlugUniq`).
 - Déclarer **explicitement** les index implicites des clés étrangères (`ManyToOne` / `OneToOne`) pour figer leur nom.
 - Garder des noms **identiques** entre les attributs d'entité et la migration.
 - Vérifier l'absence de diff via `php bin/console doctrine:schema:update --dump-sql` après toute modification d'index.
@@ -469,8 +468,8 @@ seule source de données du service : rien n'est repris de la base de l'ancienne
 - **Il n'existe pas de fixtures `test`**, comme dans le shop : chaque test API pose son propre jeu par
   un seeder (`tests/Presentation/Api/<Module>/<Ressource>TestDataSeeder.php`) qui passe par les
   repositories, et DAMA l'annule à la fin du test. Pas de `doctrine:fixtures:load -e test` à jouer.
-- Ajouter des fixtures `dev` uniquement si elles servent un parcours métier réaliste ou l'UX de développement ; ne pas préremplir un état qui doit naturellement démarrer vide (ex. panier utilisateur).
-- Les fixtures d'une feature déclarent leurs dépendances via `DependentFixtureInterface` et réutilisent les références des fixtures amont (`CustomerFixtures`, `ProductFixtures`, etc.) au lieu de requêter une donnée arbitraire.
+- Ajouter des fixtures `dev` uniquement si elles servent un parcours métier réaliste ou l'UX de développement ; ne pas préremplir un état qui doit naturellement démarrer vide.
+- Les fixtures d'une feature déclarent leurs dépendances via `DependentFixtureInterface` et réutilisent les références des fixtures amont (`MemberFixtures`) au lieu de requêter une donnée arbitraire.
 - Un seeder de test est déterministe : identifiants nommés en constantes, volumes limités, dates fixes.
 - Ajouter des références (`addReference`) aux entités seedées si une feature aval doit composer ses propres données.
 - Toute fixture déclare le groupe `dev` via `FixtureGroupInterface`.

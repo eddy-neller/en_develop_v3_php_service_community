@@ -104,8 +104,8 @@ sans tag à purger. Le cacher servirait des résultats périmés pendant toute l
 - Redis local : `REDIS_URL` / `REDIS_PORT` dans `.env.dist`, service exposé par
   `docker-compose.override.yaml`.
 
-Le résultat mis en cache est l'objet retourné par le handler (ReadModel, ex. `ProductList`,
-`CategoryList`, `UserList`), sérialisé tel quel par le pool Symfony Cache. Ce sont des DTOs
+Le résultat mis en cache est l'objet retourné par le handler (ReadModel, ex. `ImageList`,
+`CategoryList`, `MemberItem`), sérialisé tel quel par le pool Symfony Cache. Ce sont des DTOs
 `readonly` simples (pas d'entités Doctrine ni de closures), donc sérialisables sans précaution
 particulière.
 
@@ -145,9 +145,6 @@ Seules 2 Queries implémentent `CacheableQueryInterface` — **ce n'est pas limi
 Toutes les autres Queries implémentent seulement `QueryInterface` : elles passent le middleware sans
 jamais toucher Redis.
 
-`DisplayListProductQuery` et `DisplayListCategoryQuery` figuraient ici jusqu'au retrait du module
-`Shop` ; elles vivent désormais dans `service_shop`.
-
 Pour la Query de liste, la clé est un hash SHA-256 du payload normalisé (`page`, `itemsPerPage`,
 `filters` et `orderBy` triés par clé via `ksort()`) — deux appels équivalents mais avec des filtres/tri
 dans un ordre différent produisent la même clé de cache.
@@ -171,10 +168,6 @@ propre modification.
 `DomainEventCacheTags` rend `['users-collection', 'user-' . $userId]` pour tout événement `user.*`
 (création, mise à jour, suppression, activation, reset de mot de passe, avatar, tentatives de mot de
 passe erronées…), ce qui purge à la fois la liste utilisateurs et l'item concerné.
-
-C'est aujourd'hui le seul domaine caché, donc le seul à invalider : le trou qui existait ici — des
-listes catalogue cachées 1h que **rien** ne purgeait — est parti avec le module `Shop`. Il y a été
-refermé, `service_shop` invalidant par tags depuis ses Domain Events.
 
 La règle à retenir pour la suite : **une Query ne devient `CacheableQueryInterface` qu'avec son
 invalidation.** Les deux ensemble, ou aucun des deux.

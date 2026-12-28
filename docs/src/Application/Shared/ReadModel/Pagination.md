@@ -26,8 +26,8 @@ lecteur du site doit pouvoir jouer en entier (ajouté le 2026-12-26).
   une instance de `Pagination`.
 - Le handler construit `Pagination`, puis transmet les entiers normalisés au
   Port de repository.
-- Le Domain reste réservé aux Value Objects métier, tels que `UserId`,
-  `Email` ou `Money`.
+- Le Domain reste réservé aux Value Objects métier, tels que `UserAccountId`,
+  `SenderEmail` ou `Slug`.
 
 Ne déplacer `Pagination` vers le Domain que si la pagination devenait un
 concept métier avec des invariants propres à un agrégat, ce qui n'est pas le

@@ -110,14 +110,14 @@ Les tests de commande reflètent ce découpage : une erreur de validation pure a
 
 ### Aucune logique métier dans l'Application
 
-Calculs de montants/totaux, conversions d'unités monétaires (euros↔cents), arithmétique sur prix/quantités, décisions métier (ex. « pas de publication d'un article sans image ») appartiennent au **Domain** (VOs `Money`, méthodes d'agrégat). Cela vaut pour les handlers, les **services applicatifs** et les **factories de read model**.
+Calculs, normalisations, conversions d'unités, décisions métier (ex. « pas de publication d'un article sans image ») appartiennent au **Domain** (Value Objects, méthodes d'agrégat). Cela vaut pour les handlers, les **services applicatifs** et les **factories de read model**.
 
 > **Application = orchestration, Domain = règles métier.**
 > Un handler charge l'agrégat, appelle une méthode métier (`Article::publish()`, `Topic::moderate()`, …) et persiste — il ne calcule ni ne décide lui-même.
 
-- Calcul de prix → `Money::multiply()` / `Money::add()` / `Money::fromEuros()` / `toEuros()`, **jamais** `* 100`, `/ 100`, `round()` ni devise codée en dur.
+- Normaliser, borner ou convertir une valeur → dans son Value Object (`CategoryPosition::atMost()`, `SiteDate::fromString()`), **jamais** à la main dans un handler.
 - Règle de transition d'état → méthode d'agrégat dédiée, pas un `if` dans le handler.
-- **Restent acceptables** dans le handler : les guards techniques (404 « not found », `null === $aggregate`) et les invariants *set-based* nécessitant un repository (limite par compte, unicité, réassignation d'adresse par défaut).
+- **Restent acceptables** dans le handler : les guards techniques (404 « not found », `null === $aggregate`) et les invariants *set-based* nécessitant un repository (limite par compte, unicité).
 
 ---
 
@@ -149,7 +149,7 @@ Calculs de montants/totaux, conversions d'unités monétaires (euros↔cents), a
 
 - Chaque handler dépend d'interfaces (Ports) → testable avec des mocks (`<Module>RepositoryInterface`, `ClockInterface`, …), sans kernel.
 - **Aucun** attribut/annotation framework dans Application (`#[AsMessageHandler]`, `#[AutowireIterator]`, …) → wiring uniquement dans Infrastructure.
-- **Test obligatoire par use case** : chaque `*Command`/`*Query` doit avoir sa classe `*Test` (ex. `AddToCartCommand` → `AddToCartTest`), dans `tests/Application/Unit/<Module>/UseCase/Command|Query[/<sous-domaine>]/`. Vérifié **automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler livré sans test fait échouer GrumPHP (pre-commit) et la CI — ce n'est pas qu'une recommandation.
+- **Test obligatoire par use case** : chaque `*Command`/`*Query` doit avoir sa classe `*Test` (ex. `PostSignatureCommand` → `PostSignatureTest`), dans `tests/Application/Unit/<Module>/UseCase/Command|Query[/<sous-domaine>]/`. Vérifié **automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler livré sans test fait échouer GrumPHP (pre-commit) et la CI — ce n'est pas qu'une recommandation.
 - Suites : `appli.shared`, puis une `appli.<module>` par module (cf. `AGENTS.md` racine).
 
 ### Conventions de tests unitaires
@@ -176,7 +176,7 @@ $this->transactional->expects($this->once())
 - Les commandes d'écriture vérifient que les agrégats sont persistés via le repository (`save`, `delete`, etc.) et utilisent `$this->callback(...)` quand il faut inspecter l'état de l'objet sauvegardé.
 - Les queries vérifient les paramètres transmis au repository de lecture (`filters`, `orderBy`, pagination) et l'output retourné. Les queries cacheables testent aussi `cacheKey()`, `cacheTtl()` et `cacheTags()`.
 - Quand un cache key dépend de tableaux (`filters`, `orderBy`), ajouter un test de stabilité si l'ordre des clés ne doit pas changer la clé de cache.
-- Utiliser des fixtures locales privées (`private function createUser()`, `createProduct()`, `createCategory()`, etc.) pour construire des objets Domain lisibles, sans fixture globale ni Object Mother prématurée.
+- Utiliser des fixtures locales privées (`private function createSignature()`, `createPartner()`, etc.) pour construire des objets Domain lisibles, sans fixture globale ni Object Mother prématurée.
 - Privilégier des dates fixes (`new DateTimeImmutable('2025-01-01 10:00:00')`) et des UUID explicites pour rendre les assertions déterministes.
 - Les tests peuvent utiliser des constantes privées pour les UUID répétitifs d'un scénario.
 - Les assertions portent sur les objets métier / read models retournés (`assertSame`, `assertTrue($id->equals(...))`, `assertInstanceOf`, `assertCount`) plutôt que sur une sérialisation JSON ou un format HTTP.
@@ -194,8 +194,8 @@ $this->transactional->expects($this->once())
 - [ ] Le handler dépend uniquement de Ports, Domain et services applicatifs purs internes injectés directement ; aucun Port/adaptateur artificiel n'est créé pour ces derniers.
 - [ ] Le temps est géré via `ClockInterface`.
 - [ ] Les Domain Events sont libérés et publiés par le handler **dans** le callback transactionnel, après la persistance de l'agrégat.
-- [ ] **Aucune logique métier** : calculs de montants/totaux, conversions d'unités, arithmétique prix/quantités et décisions métier délégués au Domain (VOs/agrégats).
+- [ ] **Aucune logique métier** : calculs, normalisations, conversions d'unités et décisions métier délégués au Domain (VOs/agrégats).
 - [ ] Aucun attribut framework dans Application.
 - [ ] Les tests mockent les Ports et tournent sans kernel.
-- [ ] Chaque use case a une classe `*Test` (ex. `AddToCartCommand` → `AddToCartTest`), dans `tests/Application/Unit/<Module>/UseCase/Command|Query[/<sous-domaine>]/`. **Vérifié automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler sans test fait échouer GrumPHP et la CI.
+- [ ] Chaque use case a une classe `*Test` (ex. `PostSignatureCommand` → `PostSignatureTest`), dans `tests/Application/Unit/<Module>/UseCase/Command|Query[/<sous-domaine>]/`. **Vérifié automatiquement** par `HandlerConventionTest` (suite `appli.shared`) : un handler sans test fait échouer GrumPHP et la CI.
 - [ ] Les tests couvrent le chemin nominal, les erreurs attendues, les interactions positives/négatives avec les Ports et les métadonnées de cache des queries concernées.

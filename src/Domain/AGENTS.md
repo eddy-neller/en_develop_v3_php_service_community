@@ -77,10 +77,10 @@ src/Domain/
   Ces bornes sont revérifiées à chaque lecture de la base (`TopicTitle`…) : une valeur déjà enregistrée qui
   ne les respecte plus rendrait son agrégat illisible.
 - Comparaison par valeur : `equals(self $other): bool`.
-- Utiliser des VOs pour : emails, montants, quantités, statuts, préférences, langues, tokens, limites, etc. — **pas de `string`/`int` bruts** pour ces concepts.
+- Utiliser des VOs pour : emails, statuts, préférences, langues, tokens, limites, etc. — **pas de `string`/`int` bruts** pour ces concepts.
 - Le VO encapsule **toute** l'arithmétique et les conversions de son concept :
-  - ex. `Money` porte `fromEuros()` / `toEuros()` (conversion euros↔cents), `multiply()`, `add()`, `zero()` ;
-  - ces opérations ne doivent **jamais** être réimplémentées à la main (`* 100`, `/ 100`, `round()`, devise en dur) ailleurs (handler ou service Application).
+  - ex. `CategoryPosition` porte ses bornes (`first()`, `atMost()`), `SiteDate` ses conversions (`fromString()`, `toDateTime()`) ;
+  - ces opérations ne doivent **jamais** être réimplémentées à la main ailleurs (handler ou service Application).
 
 ---
 
@@ -244,7 +244,7 @@ Tout `Model` a un test couvrant les comportements publics de l'agrégat, pas ses
    - tester les effets observables (`add`, fusion, retrait, vidage, limites),
    - ne pas exposer ni tester l'implémentation interne au-delà de l'ordre/du contenu retourné par l'API publique.
 
-Les helpers privés (`createUser()`, `createProduct()`, `createCart()`, …) sont encouragés pour réduire
+Les helpers privés (`createSignature()`, `createSite()`, …) sont encouragés pour réduire
 le bruit, à condition qu'ils construisent un objet valide via les factories publiques. Ils ne doivent pas
 masquer la donnée importante du scénario : toute valeur qui explique le cas testé reste visible dans le test.
 
@@ -274,12 +274,12 @@ Tout VO a un test couvrant **systématiquement** (cf. `SharedKernel` comme réf�
 Conventions de forme : `private const string UUID = …;` pour les identifiants UUID, une assertion par comportement,
 nommage explicite des méthodes (`testFromStringThrowsWhenEmpty`, `testEqualsReturnsFalseForDifferentValue`, …).
 
-Pour les VO non scalaires ou composites (`RoleSet`, `Preferences`, `Security`, `Money`, …), ajouter les cas
+Pour les VO non scalaires ou composites (`RoleSet`, `Preferences`, `Security`, …), ajouter les cas
 adaptés au comportement public :
 
 - normalisation d'entrée (trim, uppercase, déduplication, valeurs par défaut, réindexation),
-- conversions (`fromArray`, `toArray`, `jsonSerialize`, `fromInt`, `fromEuros`, …),
-- immutabilité des méthodes `with*`, `add`, `multiply` : vérifier l'ancienne instance et la nouvelle,
+- conversions (`fromArray`, `toArray`, `jsonSerialize`, `fromInt`, …),
+- immutabilité des méthodes `with*`, `add` : vérifier l'ancienne instance et la nouvelle,
 - préservation des autres champs lors d'une copie modifiée,
 - erreurs de type volontairement testées avec annotation locale (`@phpstan-ignore argument.type`) plutôt
   qu'en affaiblissant les signatures de production.

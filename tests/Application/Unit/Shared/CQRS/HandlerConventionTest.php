@@ -92,7 +92,7 @@ final class HandlerConventionTest extends TestCase
     {
         $parts = explode('\\', $useCaseClass);
         $shortName = array_pop($parts);
-        array_pop($parts); // drop the use case folder segment (e.g. CreateProductByAdmin)
+        array_pop($parts); // drop the use case folder segment (e.g. PostSignature)
 
         $testName = (string) preg_replace('/' . preg_quote($suffix, '/') . '$/', 'Test', $shortName);
         $testNamespace = str_replace('App\\Application\\', 'App\\Tests\\Application\\Unit\\', implode('\\', $parts));
