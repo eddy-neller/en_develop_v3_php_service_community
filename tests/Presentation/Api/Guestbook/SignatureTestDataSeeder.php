@@ -22,6 +22,10 @@ final readonly class SignatureTestDataSeeder
 
     public const string ANCHOR_AUTHOR = 'auteur 1';
 
+    public const string ANCHOR_MESSAGE = 'Message de la signature 1';
+
+    public const string ANCHOR_DATE = '2025-01-01 10:00:00';
+
     public const string NEWEST_AUTHOR = 'auteur 7';
 
     public const int COUNT = 7;
