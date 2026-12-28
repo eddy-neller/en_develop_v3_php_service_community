@@ -31,6 +31,15 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - l'auteur est un identifiant de compte et son profil public (`member`) : pseudo, citation,
  *   signature, userbar et nombre de messages. Ni avatar ni rôles, que ce service ne connaît pas ;
  * - le message initial ne se supprime pas (409) : c'est le sujet qu'on supprime.
+ *
+ * @phpstan-type ForumProfile array{
+ *     userAccountId: string,
+ *     username: string|null,
+ *     quote: string|null,
+ *     signature: string|null,
+ *     userbarUrl: string|null,
+ *     nbPost: int|null,
+ * }
  */
 #[ApiResource(
     shortName: 'ForumPost',
@@ -124,7 +133,7 @@ final class ForumPostResource
      * `null` si son compte a été supprimé ; tout sauf `userAccountId` est `null` tant que son profil
      * n'est pas arrivé ici par le bus.
      *
-     * @var array<string, mixed>|null
+     * @var ForumProfile|null
      */
     #[Groups(['forum_post:read'])]
     public ?array $member = null;

@@ -144,6 +144,20 @@ toute propriété qui n'en porte aucun, **sans erreur**.
   que `false` (réponse 204).
 - **Un Presenter par ressource**, dans `Presenter/<sous-domaine>/`, méthode `toResource()`.
 
+### Le schéma OpenAPI, comparé par le front à ses fixtures
+
+`GET /api/docs.jsonopenapi` (dev et test seulement) décrit chaque réponse. Le front en garde une copie
+et y compare ses fixtures : un champ renommé, retiré ou devenu facultatif s'y voit. Deux décorateurs de
+`src/Infrastructure/ApiPlatform/JsonSchema/` le rendent fidèle, sans rien changer aux réponses :
+
+- `AutoGroupSchemaFactory` applique les groupes d'`AutoGroup` : un schéma pour le détail
+  (`<ShortName>-item`), un pour la liste (`<ShortName>-col`) ;
+- `PhpDocPropertyMetadataFactory` lit le `@var` des propriétés `array` et marque `required` ce qui est
+  toujours envoyé. Une propriété à `null` est absente de la réponse, donc jamais `required`.
+
+Le `@var` d'une propriété `array` fait donc partie du contrat : `list<…>` ou `array{champ: type}`,
+**jamais** `array<string, mixed>`. `OpenApiSchemaTest` échoue sinon.
+
 ### Décision : pas d'Output DTO pour les réponses (2026-12-02)
 
 C'est le patron que recommande la documentation d'API Platform 4, **« DTO as a Resource »**
@@ -170,8 +184,8 @@ d'abord à ces points :
 - **Une seule règle pour la pile PHP.** Dans le shop, un Output ne porte aucun `Cache-Tags` : Varnish
   ne purge plus ce qu'il sert. Ce service n'a plus de cache HTTP, mais le problème reviendrait avec un
   cache, et les deux services suivent la même règle.
-- **Coût accepté** : l'OpenAPI décrit une seule forme par ressource. Le schéma de la liste admin annonce
-  `nbLogin`, que la réponse ne contient pas — c'était le gain des Outputs.
+- **L'OpenAPI précise des collections**, seul gain des Outputs, s'obtient sans eux : « Le schéma
+  OpenAPI », ci-dessus.
 
 ---
 

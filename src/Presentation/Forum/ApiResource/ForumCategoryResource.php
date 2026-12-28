@@ -31,6 +31,26 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * page d'accueil du forum en une requête, sans pagination. Les compteurs `nbTopic`/`nbPost` sont
  * ceux de la catégorie seule ; `nbTopicTotal`/`nbPostTotal` et `lastPost` comptent aussi ses
  * sous-catégories.
+ *
+ * @phpstan-import-type ForumAuthorSummary from ForumTopicResource
+ *
+ * @phpstan-type CategoryLastPost array{
+ *     id: string,
+ *     topicId: string,
+ *     topicTitle: string,
+ *     createdAt: DateTimeImmutable,
+ *     member: ForumAuthorSummary|null,
+ * }
+ * @phpstan-type ForumSubcategory array{
+ *     id: string,
+ *     name: string,
+ *     slug: string,
+ *     description: string|null,
+ *     position: int,
+ *     nbTopic: int,
+ *     nbPost: int,
+ *     lastPost: CategoryLastPost|null,
+ * }
  */
 #[ApiResource(
     shortName: 'ForumCategory',
@@ -144,7 +164,7 @@ final class ForumCategoryResource
      * `{"id": "…", "topicId": "…", "topicTitle": "…", "createdAt": "…", "member": {"userAccountId": "…", "username": "…"}}`,
      * `member` à `null` si son compte a été supprimé.
      *
-     * @var array<string, mixed>|null
+     * @var CategoryLastPost|null
      */
     #[Groups(['forum_category:read'])]
     public ?array $lastPost = null;
@@ -152,7 +172,7 @@ final class ForumCategoryResource
     /**
      * Les sous-catégories, par rang, avec les mêmes champs sauf `children`.
      *
-     * @var list<array<string, mixed>>
+     * @var list<ForumSubcategory>
      */
     #[Groups(['forum_category:read'])]
     public array $children = [];

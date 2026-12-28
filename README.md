@@ -49,6 +49,7 @@ Toutes les commandes passent par `make` et s'exécutent dans le conteneur `app` 
 |---|---|
 | http://localhost:20920/health | sonde |
 | http://localhost:20920/api/docs | documentation OpenAPI |
+| http://localhost:20920/api/docs.jsonopenapi | la même en JSON (dev), que le front compare à ses fixtures |
 | http://localhost:20926 | administration RabbitMQ (`guest` / `guest`), transport `async` |
 
 ## Qualité

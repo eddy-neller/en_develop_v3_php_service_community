@@ -35,3 +35,13 @@ api_platform:
         # ici : aucune entité ne porte `#[ORM\Version]`.
         Symfony\Component\Serializer\Exception\ExceptionInterface: 400
         ApiPlatform\Metadata\Exception\InvalidArgumentException: 400
+
+# Le schéma des réponses en JSON : `GET /api/docs.jsonopenapi`. Le front le recopie pour y comparer
+# ses fixtures. En dev et en test seulement, comme les deux décorateurs qui le rendent fidèle
+# (`src/Infrastructure/ApiPlatform/JsonSchema/`).
+when@dev: &documented_schema
+    api_platform:
+        docs_formats:
+            jsonopenapi: ["application/vnd.openapi+json"]
+
+when@test: *documented_schema

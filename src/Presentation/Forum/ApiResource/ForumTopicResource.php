@@ -39,6 +39,10 @@ use Symfony\Component\Serializer\Attribute\Groups;
  * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires.
  *
  * Un sujet fermé n'accepte plus aucune réponse, modérateur compris, jusqu'à sa réouverture.
+ *
+ * @phpstan-import-type ForumProfile from ForumPostResource
+ *
+ * @phpstan-type ForumAuthorSummary array{userAccountId: string, username: string|null}
  */
 #[ApiResource(
     shortName: 'ForumTopic',
@@ -190,7 +194,7 @@ final class ForumTopicResource
     /**
      * L'auteur : `{"userAccountId": "…", "username": "…"}`, `null` si son compte a été supprimé.
      *
-     * @var array{userAccountId: string, username: string|null}|null
+     * @var ForumAuthorSummary|null
      */
     #[Groups(['forum_topic:read', 'forum_topic_moderation:read'])]
     public ?array $member = null;
@@ -198,7 +202,7 @@ final class ForumTopicResource
     /**
      * Le message le plus récent : `{"id": "…", "createdAt": "…", "member": {…}|null}`.
      *
-     * @var array<string, mixed>|null
+     * @var array{id: string, createdAt: DateTimeImmutable, member: ForumAuthorSummary|null}|null
      */
     #[Groups(['forum_topic:read', 'forum_topic_moderation:read'])]
     public ?array $lastPost = null;
@@ -207,7 +211,7 @@ final class ForumTopicResource
      * Le message initial, avec le seul sujet (absent des listes) : le même contenu que
      * `GET /forum/posts/{id}`.
      *
-     * @var array<string, mixed>|null
+     * @var array{id: string, content: string, member: ForumProfile|null, createdAt: DateTimeImmutable, updatedAt: DateTimeImmutable}|null
      */
     #[Groups(['forum_topic:read', 'forum_topic_moderation:read'])]
     public ?array $initialPost = null;

@@ -27,9 +27,9 @@ final readonly class AutoGroup implements SerializerContextBuilderInterface
 
         if ($operation) {
             if (!empty($context['groups'])) {
-                $context['groups'] = array_unique(array_merge($context['groups'], $this->getDefaultGroups($operation, $normalization)));
+                $context['groups'] = array_unique(array_merge($context['groups'], self::groupsOf($operation, $normalization)));
             } else {
-                $context['groups'] = $this->getDefaultGroups($operation, $normalization);
+                $context['groups'] = self::groupsOf($operation, $normalization);
             }
         }
 
@@ -37,9 +37,12 @@ final readonly class AutoGroup implements SerializerContextBuilderInterface
     }
 
     /**
-     * Create custom groups for a given operation.
+     * Create custom groups for a given operation. The generated OpenAPI schema uses them too
+     * (`AutoGroupSchemaFactory`).
+     *
+     * @return list<string>
      */
-    private function getDefaultGroups(object $operation, bool $normalization): array
+    public static function groupsOf(object $operation, bool $normalization): array
     {
         /* The shortName is basically the entity name converted in camel case */
         $resourceShortName = $operation->getShortName();

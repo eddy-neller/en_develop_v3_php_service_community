@@ -23,6 +23,11 @@ use App\Presentation\Forum\ApiResource\ForumTopicResource;
  * Un auteur se montre en entier sous un message (profil public et nombre de messages), en bref
  * ailleurs (pseudo) : c'est sous ses messages qu'un forum présente quelqu'un. Un champ laissé à
  * `null` n'apparaît pas dans la réponse.
+ *
+ * @phpstan-import-type CategoryLastPost from ForumCategoryResource
+ * @phpstan-import-type ForumSubcategory from ForumCategoryResource
+ * @phpstan-import-type ForumAuthorSummary from ForumTopicResource
+ * @phpstan-import-type ForumProfile from ForumPostResource
  */
 final readonly class ForumResourcePresenter
 {
@@ -116,7 +121,7 @@ final readonly class ForumResourcePresenter
     }
 
     /**
-     * @return array<string, mixed>
+     * @return ForumSubcategory
      */
     private function child(CategoryItem $child): array
     {
@@ -133,7 +138,7 @@ final readonly class ForumResourcePresenter
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return CategoryLastPost|null
      */
     private function categoryLastPost(?LastPost $lastPost): ?array
     {
@@ -151,7 +156,7 @@ final readonly class ForumResourcePresenter
     }
 
     /**
-     * @return array{userAccountId: string, username: string|null}|null
+     * @return ForumAuthorSummary|null
      */
     private function briefMember(?string $authorId, ?ForumAuthor $author): ?array
     {
@@ -163,7 +168,7 @@ final readonly class ForumResourcePresenter
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return ForumProfile|null
      */
     private function fullMember(?string $authorId, ?ForumAuthor $author): ?array
     {
