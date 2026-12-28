@@ -86,6 +86,7 @@ shop (`routePrefix: '/shop'`).
 ## Validation & Sécurité
 
 - Validation dans les DTOs Presentation (`Assert\*`, validators custom) — côté HTTP uniquement, **pas de logique métier**.
+- Un caractère de contrôle dans un texte du corps, tabulation et retours à la ligne exceptés, est refusé au décodage (422), pour tous les champs de tous les modules : `ControlCharacterGuard` (Infrastructure), appelé par le décodeur JSON et par `MultipartDecoder`. PostgreSQL couperait le texte au caractère nul, sans erreur. Rien à ajouter dans un Input ni dans un Value Object.
 - Un message de contrainte écrit à la main (`message:`, `minMessage:`, `maxMessage:`…) est en anglais et reçoit sa traduction française dans `translations/validators.fr.xlf`, en `trans-unit` d'`id` `community.…` : la violation arrive dans la langue de la requête. `ValidationTranslationsTest` (suite `pres.translations`) casse sinon.
 - Les Value Objects Domain ne sont autorisés dans Presentation **que pour leurs constantes publiques** : rôles dans les expressions de sécurité, choix Symfony (`Assert\Choice`) ou valeurs par défaut API. Presentation ne construit, ne type ni ne transporte jamais une instance de VO Domain (`new`, `from*()`, propriété/paramètre/retour typé VO).
 - Les Inputs et les `Command`/`Query` restent scalaires (sauf exception transverse explicitement admise, comme `Pagination`) ; la conversion scalaire → VO et la validation des invariants métier se font dans le handler Application.

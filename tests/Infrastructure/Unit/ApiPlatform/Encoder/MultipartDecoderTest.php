@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Infrastructure\Unit\ApiPlatform\Encoder;
 
+use App\Domain\SharedKernel\Exception\InvalidTextException;
 use App\Infrastructure\ApiPlatform\Encoder\MultipartDecoder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -79,5 +81,25 @@ final class MultipartDecoderTest extends TestCase
         $this->assertSame(['foo' => 'bar'], $result['payload']);
         $this->assertSame('value', $result['plain']);
         $this->assertSame('"baz"', $result['jsonString']);
+    }
+
+    #[DataProvider('provideFieldsWithAControlCharacter')]
+    public function testDecodeRefusesAControlCharacter(string $field): void
+    {
+        $this->requestStack->method('getCurrentRequest')
+            ->willReturn(new Request([], ['title' => $field]));
+
+        $this->expectException(InvalidTextException::class);
+
+        $this->multipartDecoder->decode('data', 'multipart');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideFieldsWithAControlCharacter(): iterable
+    {
+        yield 'plain field' => ["E\0ddy"];
+        yield 'field encoded in JSON' => ['{"fr":"E\u0000ddy"}'];
     }
 }

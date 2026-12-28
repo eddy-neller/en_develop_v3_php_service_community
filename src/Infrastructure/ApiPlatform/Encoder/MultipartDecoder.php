@@ -25,12 +25,16 @@ final class MultipartDecoder implements DecoderInterface
             return null;
         }
 
-        return array_map(static function (string $element) {
+        $fields = array_map(static function (string $element) {
             // Multipart form values will be encoded in JSON.
             $decoded = json_decode($element, true);
 
             return is_array($decoded) ? $decoded : $element;
-        }, $request->request->all()) + $request->files->all();
+        }, $request->request->all());
+
+        ControlCharacterGuard::check($fields);
+
+        return $fields + $request->files->all();
     }
 
     public function supportsDecoding(string $format): bool

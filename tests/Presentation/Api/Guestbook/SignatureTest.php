@@ -290,6 +290,9 @@ final class SignatureTest extends BaseTest
     {
         yield 'By the validation' => [['auteur' => 'E'] + self::VALID_POST, Response::HTTP_UNPROCESSABLE_ENTITY];
         yield 'By the domain' => [['auteur' => '     '] + self::VALID_POST, Response::HTTP_UNPROCESSABLE_ENTITY];
+        // PostgreSQL couperait ce texte au caractère nul : `E`, trop court pour être relu, et toute la
+        // liste répondrait 422.
+        yield 'With a null character' => [['auteur' => "E\0ddy"] + self::VALID_POST, Response::HTTP_UNPROCESSABLE_ENTITY];
         // L'identifiant vient du serveur : en fournir un ne remplace pas la signature qui le porte.
         yield 'With the id of another signature' => [
             ['id' => SignatureTestDataSeeder::ANCHOR_ID] + self::VALID_POST, Response::HTTP_BAD_REQUEST,
@@ -518,6 +521,11 @@ final class SignatureTest extends BaseTest
             $moder + ['json' => ['message' => ['Corrigé']]],
             Response::HTTP_BAD_REQUEST,
             null,
+        ];
+        yield 'Null character' => [
+            $moder + ['json' => ['message' => "Corrigé\0 par la modération"]],
+            Response::HTTP_UNPROCESSABLE_ENTITY,
+            'A text cannot contain control characters.',
         ];
         // Le droit se vérifie avant le corps : un anonyme n'apprend rien de la validation.
         yield 'No token and an invalid body' => [['json' => ['message' => 'abc']], Response::HTTP_UNAUTHORIZED, null];
