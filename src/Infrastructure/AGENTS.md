@@ -160,8 +160,8 @@ Règles pour un handler d'événement (`src/Infrastructure/Symfony/Messenger/Eve
   file d'échec. Modèle : `PublishUserIntegrationEventHandler` de service_identity.
 - **Un appel réseau d'un worker est borné dans le temps**, sans quoi une connexion coupée sans
   réponse le bloque jusqu'à `default_socket_timeout` (300 s) et retient tous les messages derrière
-  lui. Le jour où ce service appellera le bus (étape Member, réception SQS), borner le client comme le
-  font `BoundedSnsClientFactory` (identity) et le transport SQS du shop.
+  lui. La réception SQS l'est par `Symfony/Messenger/Transport/BoundedSqsTransportFactory` (30 s par
+  requête).
 - Tout handler consommant un transport asynchrone porte `sign: true` dans `#[AsMessageHandler]` :
   Messenger vérifie ainsi l'HMAC du corps avant le handler. La signature protège l'intégrité, jamais
   la confidentialité ; les messages restent dépourvus de secrets.
@@ -279,9 +279,9 @@ Règles, dont trois dont l'oubli ne lève rien :
 - Le mapping Doctrine couvre `src/Infrastructure/Persistence/Doctrine` avec le préfixe
   `App\Infrastructure\Persistence\Doctrine` ; il ne retient que les classes portant des attributs ORM.
 - Mappers dédiés :
-  - `UserMapper::toDomain(DoctrineUser $entity): DomainUser`,
-  - `UserMapper::toDoctrine(DomainUser $user, ?DoctrineUser $entity): DoctrineUser`.
-- Le mapper consomme des VOs Domain, appelle `DomainUser::reconstitute()` pour reconstruire l'agrégat **sans events**, et **préserve les timestamps** Domain.
+  - `SignatureMapper::toDomain(SignatureEntity $entity): Signature`,
+  - `SignatureMapper::toDoctrine(Signature $signature, ?SignatureEntity $entity = null): SignatureEntity`.
+- Le mapper consomme des VOs Domain, appelle `Signature::reconstitute()` pour reconstruire l'agrégat **sans events**, et **préserve les timestamps** Domain.
 
 ### Champs immuables : n'écrire que sur la branche de création
 
@@ -292,9 +292,6 @@ réaffecté à chaque mapping (`Uuid::fromString(...)`, VO reconstruit…) produ
 Conséquences, toutes silencieuses :
 
 - un `UPDATE` est émis même quand rien n'a changé ;
-- Gedmo `Timestampable(on: 'update')` se déclenche, donc **`updatedAt` ne veut plus dire « dernière
-  modification » mais « dernier appel à `save()` »** — toute logique métier ou tout tri qui s'appuie
-  dessus devient faux ;
 - le vrai changeset est noyé, ce qui masque les autres champs faussement sales.
 
 **Do**
@@ -317,9 +314,9 @@ public function toDoctrine(DomainFoo $foo, ?DoctrineFoo $entity = null): Doctrin
 
 - Traiter de la même façon **tout champ objet immuable** — un rattachement fixé à la création dont le
   modèle de domaine n'expose aucun mutateur (ex. `Post::$topicId`).
-- Pour un agrégat **entièrement** immuable (ex. `RefreshToken` : émis puis supprimé, jamais modifié),
-  ne pas prévoir de chemin « entité managée » du tout : `toDoctrine()` ne prend pas de second paramètre
-  et le `save()` du repository ne fait **pas** de `find()` préalable. L'identifiant venant de
+- Pour un agrégat **entièrement** immuable (ex. `Message` de Mailbox : envoyé, jamais modifié),
+  ne pas prévoir de chemin « entité managée » du tout : `MailboxMapper::messageToDoctrine()` ne prend
+  pas de second paramètre et le `add()` du repository ne fait **pas** de `find()` préalable. L'identifiant venant de
   `nextIdentity()`, cette lecture est un aller-retour SQL perdant par construction ; un identifiant
   déjà pris doit échouer bruyamment plutôt qu'écraser en silence.
 
@@ -369,13 +366,13 @@ pas `true` — le fetch-join reste actif, sans N+1 sur l'association.
 
 Avec `fetchJoinCollection: false`, les *output walkers* ne pilotent plus que la requête de comptage.
 Laissés actifs, ils produisent un COUNT à triple imbrication dont la sous-requête interne sélectionne
-**toutes les colonnes** de l'entité (mot de passe compris) juste pour être comptées :
+**toutes les colonnes** de l'entité (texte des messages compris) juste pour être comptées :
 
 ```sql
-SELECT COUNT(*) FROM (SELECT DISTINCT id_0 FROM (SELECT u0_.id, u0_.firstname, …, u0_.password FROM "user" u0_))
+SELECT COUNT(*) FROM (SELECT DISTINCT id_0 FROM (SELECT g0_.id, g0_.author, g0_.message, … FROM guestbook_signature g0_))
 ```
 
-Désactivés, Doctrine utilise `CountWalker` et génère `SELECT count(DISTINCT u0_.id) FROM "user" u0_`.
+Désactivés, Doctrine utilise `CountWalker` et génère `SELECT count(DISTINCT g0_.id) FROM guestbook_signature g0_`.
 
 Condition de sûreté : `CountWalker` ne sait pas traiter un `HAVING`, et un `ORDER BY` sur une
 expression aliasée ou calculée doit rester du ressort des output walkers. Aucune requête paginée du
@@ -401,7 +398,7 @@ foreach ($orderBy as $field => $direction) {
     // … tri demandé par le client …
 }
 
-$qb->addOrderBy('u.id', 'ASC');
+$qb->addOrderBy('s.id', 'ASC');
 ```
 
 Le tri client reste prioritaire ; l'identifiant n'intervient qu'en départage.

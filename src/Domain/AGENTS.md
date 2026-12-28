@@ -86,8 +86,8 @@ src/Domain/
 
 ## Domain Events
 
-- Représentent des faits métier **accomplis**, donc nommés au passé : `SignaturePosted`,
-  `SignatureModerated`, `TopicLocked`, `MessageDeleted`, …
+- Représentent des faits métier **accomplis**, donc nommés au passé : `SignaturePostedEvent`,
+  `SignatureModeratedEvent`, `TopicOpenedEvent`, `MessageSentEvent`, …
 - Vivent dans `src/Domain/<Module>/Event/` et implémentent `DomainEventInterface` du SharedKernel :
   `eventId()`, `aggregateId()`, `occurredOn()`, `eventName()`.
 - **Obligatoire** : utiliser `DomainEventIdentityTrait` et assigner `$this->eventId = self::generateEventId();`
@@ -97,8 +97,7 @@ src/Domain/
   c'est ce qui rend les journaux corrélables. **Jamais** une donnée personnelle (ni pseudo, ni e-mail).
 - Les événements d'un module implémentent un marqueur `<Module>DomainEventInterface` (qui étend
   `DomainEventInterface`) : un consommateur — dont `DomainEventCacheTags` — réagit ainsi à tout fait du
-  module sans énumérer les classes. Modèle : `UserDomainEventInterface` (identity),
-  `CatalogDomainEventInterface` (shop).
+  module sans énumérer les classes. Modèle : `GuestbookDomainEventInterface`.
 - L'Aggregate Root enregistre les events (`recordEvent()` de `DomainEventTrait`) et les expose (`releaseEvents()`).
 - Un événement transporte des Value Objects, **jamais de secret** (token brut, mot de passe) : il est persisté
   en clair dans l'outbox et dans le transport `failed`. Il peut porter une donnée personnelle **si une
@@ -126,7 +125,7 @@ src/Domain/
 
 Règles :
 
-- Exceptions ciblées : une classe par cas métier (`ActivationLimitReachedException`,
+- Exceptions ciblées : une classe par cas métier (`ContactLimitReachedException`,
   `CategoryTitleAlreadyUsedException`, …), message **métier** (pas technique).
 - **Message en anglais, littéral, traduit à la frontière.** Il sert de clé dans
   `translations/exceptions.fr.yaml` : le détail de l'erreur arrive dans la langue de la requête.
@@ -274,12 +273,12 @@ Tout VO a un test couvrant **systématiquement** (cf. `SharedKernel` comme réf�
 Conventions de forme : `private const string UUID = …;` pour les identifiants UUID, une assertion par comportement,
 nommage explicite des méthodes (`testFromStringThrowsWhenEmpty`, `testEqualsReturnsFalseForDifferentValue`, …).
 
-Pour les VO non scalaires ou composites (`RoleSet`, `Preferences`, `Security`, …), ajouter les cas
+Pour les VO non scalaires ou composites (`MemberProfile`, `TopicModeration`, `LocalizedText`, …), ajouter les cas
 adaptés au comportement public :
 
 - normalisation d'entrée (trim, uppercase, déduplication, valeurs par défaut, réindexation),
-- conversions (`fromArray`, `toArray`, `jsonSerialize`, `fromInt`, …),
-- immutabilité des méthodes `with*`, `add` : vérifier l'ancienne instance et la nouvelle,
+- conversions (`fromArray`, `toArray`, `fromInt`, …),
+- immutabilité des méthodes qui rendent une copie (`MemberProfile::with()`) : vérifier l'ancienne instance et la nouvelle,
 - préservation des autres champs lors d'une copie modifiée,
 - erreurs de type volontairement testées avec annotation locale (`@phpstan-ignore argument.type`) plutôt
   qu'en affaiblissant les signatures de production.

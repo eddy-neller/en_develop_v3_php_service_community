@@ -27,7 +27,7 @@
     (`DisplayList<Ressource>Query::SORT_FIELDS`).
   - `testPresentationIgnoresInfrastructure` — exclut les seuls dossiers `ApiResource/`, pour `entityClass`.
   - `testPresentationNeverBuildsDomainObjects` — du Domain, seuls les `ValueObject` sont visibles. PHPat ne
-    distingue pas `RoleSet::ROLE_ADMIN` de `RoleSet::fromArray()` : l'appel de factory reste à chercher à la
+    distingue pas `LocalizedText::DEFAULT_LOCALE` de `LocalizedText::fromArray()` : l'appel de factory reste à chercher à la
     main (skill `regle-dependance`).
 
 ---
@@ -90,7 +90,7 @@ shop (`routePrefix: '/shop'`).
 - Les Value Objects Domain ne sont autorisés dans Presentation **que pour leurs constantes publiques** : rôles dans les expressions de sécurité, choix Symfony (`Assert\Choice`) ou valeurs par défaut API. Presentation ne construit, ne type ni ne transporte jamais une instance de VO Domain (`new`, `from*()`, propriété/paramètre/retour typé VO).
 - Les Inputs et les `Command`/`Query` restent scalaires (sauf exception transverse explicitement admise, comme `Pagination`) ; la conversion scalaire → VO et la validation des invariants métier se font dans le handler Application.
 - Sécurité : `security` / `security_post_denormalize` sur les opérations API Platform ; `Security` Symfony dans les Processors/Providers si besoin.
-- Endpoints `/me` : passer par un trait de sécurité (modèle : `CustomerMeSecurityTrait` du shop, qui garantit 401/403 correct et l'entry point JWT) — ne pas lever d'exception HTTP directe.
+- Endpoints `/me` : passer par la classe `Security/` du module (modèle : `Contact/Security/CurrentMember`, qui lève l'`AccessDeniedException` de Symfony, donc un 401/403 correct par l'entry point JWT) — ne pas lever d'exception HTTP directe.
 - Rôles : ceux du JWT émis par service_identity (`ROLE_USER`, `ROLE_MODERATEUR`, `ROLE_ADMIN`, `ROLE_SUPER_ADMIN`, hiérarchie dans `config/packages/security.yaml`). Ce service n'a pas de `RoleSet` : les centraliser en constantes le jour où plusieurs ressources les citent.
 - L'identité vient **uniquement** des claims du token (`sub`, `roles`) : `JwtAuthenticatedUser` ne lit aucune base. Le `sub` est l'`userAccountId` de service_identity, seule donnée d'identité que ce service conserve.
 
@@ -101,7 +101,7 @@ shop (`routePrefix: '/shop'`).
 - `shortName` sur `#[ApiResource]`, `name` stable sur chaque `Operation`.
 - UUID : `App\Presentation\Shared\RouteRequirements::UUID` pour les paramètres `{id}`.
 - **Variable d'URI ≠ identifiant de la ressource** : si l'`uriTemplate` a une variable qui ne correspond pas à l'identifiant (ex. `/contacts/with/{userAccountId}` sur `ContactResource`, identifiée par `id`), API Platform génère par défaut une `uriVariable` nommée `id` → `InvalidIdentifierException` → **404 « Invalid uri variables »**. Déclarer alors explicitement : `uriVariables: ['userAccountId' => new Link(fromClass: self::class, identifiers: ['userAccountId'])]`. La propriété (`userAccountId`) n'existant pas sur la ressource, aucune transformation n'est tentée et la valeur brute (string) arrive dans le Processor/Provider. Ajouter aussi `read: false` quand l'opération n'a ni `provider` ni `stateOptions` (cible résolue par le Processor, ex. via le compte courant).
-- Endpoints sécurisés : `security` + OpenAPI `security: [['ApiKeyAuth' => []]]`.
+- Endpoints sécurisés : `security` + OpenAPI `security: [['JWT' => []]]`.
 - Pagination : `PaginatedCollectionProvider` → attributs Request `_total_items` / `_total_pages` → `PaginationHeaderListener` produit `X-Total-Count` / `X-Total-Pages`. **Ne pas recalculer/poser manuellement** ces headers.
 - Pas d'endpoints hors API Platform si `ApiResource` + `Provider/Processor` suffit.
   - **Seule exception : `GET /health`** (`Shared/Controller/HealthController`), contrôleur Symfony.

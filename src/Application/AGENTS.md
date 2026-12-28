@@ -28,9 +28,10 @@ Un Port représente une dépendance externe ou technique que l'Application doit 
 
 **Shared Ports** (`Application/Shared/Port/`) :
 - `ClockInterface` (temps `now()`), `TransactionalInterface` (exécution atomique),
-  `DomainEventBusInterface` (publication des Domain Events).
+  `DomainEventBusInterface` (publication des Domain Events), `FileInterface` (fichier — pas
+  d'`UploadedFile` Symfony), `SlugGeneratorInterface` (slug d'un titre).
 - À reprendre de service_identity quand un module en aura besoin, pas avant : `ConfigInterface`
-  (configuration), `FileInterface` (fichier — pas d'`UploadedFile` Symfony).
+  (configuration).
 
 **Ports métier** (`Application/<Module>/Port/`) :
 - `<Module>RepositoryInterface` (ex. `SignatureRepositoryInterface`), et tout ce que le module doit abstraire.
@@ -89,8 +90,8 @@ Les commandes d'écriture utilisent `TransactionalInterface`, avec des transacti
   statut) l'écrivent chacune depuis le même point de départ, et l'une des deux mises à jour se perd.
   Quand des requêtes concurrentes modifient réellement l'agrégat, le relire par
   `<Module>RepositoryInterface::findByIdForUpdate()`, qui verrouille la ligne et rafraîchit l'entité
-  déjà chargée. Modèle : `LoginCommandHandler` de service_identity, qui garde le hachage du mot de
-  passe hors verrou. Tous les verrous du service, et l'ordre où les prendre :
+  déjà chargée. Modèle : `ReplyToTopicCommandHandler`, où une fermeture du sujet attend
+  la réponse en cours. Tous les verrous du service, et l'ordre où les prendre :
   [`docs/lock.md`](../../docs/lock.md).
 - **Hors transaction** : les lectures réellement indépendantes de l'écriture (par exemple un use case de lecture) et tout I/O externe ou potentiellement long (HTTP, stockage de fichier, queue). Ces effets doivent être coordonnés par un mécanisme adapté, pas maintenus sous verrou DB.
 

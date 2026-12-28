@@ -178,8 +178,8 @@ final class DependencyRule
     }
 
     /**
-     * La Presentation ne lit du Domain que des constantes de Value Objects (rôles, statuts) ; elle
-     * n'en construit jamais. Les appels de factory (`RoleSet::fromArray()`) échappent à PHPat : le
+     * La Presentation ne lit du Domain que des constantes de Value Objects (langues, statuts) ; elle
+     * n'en construit jamais. Les appels de factory (`LocalizedText::fromArray()`) échappent à PHPat : le
      * skill `regle-dependance` les cherche à part.
      */
     public function testPresentationNeverBuildsDomainObjects(): Rule

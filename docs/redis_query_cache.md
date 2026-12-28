@@ -1,12 +1,7 @@
 # Cache Redis des Queries
 
-> **Repris tel quel de service_identity au squelette (2026-12-13).** Le mécanisme décrit est celui du
-> code présent ici ; les **exemples** citent encore le module User d'identity (événements, handlers,
-> e-mails, SNS), absent de ce service. À réécrire avec les exemples du premier module migré
-> (Guestbook), et à ne pas lire comme la liste de ce que fait ce service.
-
 Ce document décrit le cache applicatif (Redis, tag-aware) posé sur certaines Queries CQRS : ici on
-cache le **résultat du handler**, avant toute sérialisation HTTP. Le service n'embarque plus de cache
+cache le **résultat du handler**, avant toute sérialisation HTTP. Le service n'a pas de cache
 HTTP Varnish.
 
 ## 1) Vue d'ensemble
@@ -66,8 +61,10 @@ demande.
 catégories (`Forum\…\DisplayCategoryQuery`, `DisplayListCategoryQuery`), `forum-topics` pour les
 sujets et les messages (`DisplayTopicQuery`, `DisplayListTopicQuery`, `DisplayPostQuery`,
 `DisplayListPostQuery`). Une réponse change les compteurs et le dernier message de son sujet **et**
-de sa catégorie : tout fait du forum purge donc les deux tags, sauf une vue de sujet
-(`TopicViewedEvent`), qui ne change que le `nbView` du sujet et ne purge que `forum-topics`. Comme
+de sa catégorie : tout fait du forum purge donc les deux tags, et
+`community-member-forum-posts` pour les fiches des membres, qui affichent leur nombre de messages.
+Sauf une vue de sujet (`TopicViewedEvent`), qui ne change que le `nbView` du sujet et ne purge que
+`forum-topics`. Comme
 News, le forum affiche le pseudo et le profil public de ses auteurs, lus dans Member : tout fait de
 Member purge aussi `forum` et `forum-topics` (`DomainEventCacheTags`). Le lecteur ne fait pas partie
 de la clé : tout le forum est public, et les droits d'un membre sur un message ne se décident qu'à
@@ -89,7 +86,7 @@ sans tag à purger. Le cacher servirait des résultats périmés pendant toute l
 - **Infrastructure** — `App\Infrastructure\Adapter\Cache\QueryCacheInterface`
   (`src/Infrastructure/Adapter/Cache/QueryCacheInterface.php`) : contrat interne
   `get(key, ttlSeconds, tags, callback)` / `invalidateTags(tags)`. Ce n'est **pas** un Port : aucun
-  use case ne l'injecte, seuls le middleware et les listeners Infrastructure le consomment
+  use case ne l'injecte, seuls `QueryCacheMiddleware` et `CacheInvalidationMiddleware` le consomment
   (cf. `src/Infrastructure/AGENTS.md`).
 
 ## 3) Implémentation (Infrastructure)
@@ -135,24 +132,43 @@ $result = $this->cache->get(
 
 ## 5) Queries concernées aujourd'hui
 
-Seules 2 Queries implémentent `CacheableQueryInterface` — **ce n'est pas limité aux listes** :
+26 Queries implémentent `CacheableQueryInterface`, des fiches comme des listes, toutes avec un TTL de
+3600 s :
 
-| Query | Type | Clé | Tags | TTL |
-|---|---|---|---|---|
-| `DisplayListUserQuery` | liste | `user-list-<sha256(payload)>` | `users-collection` | 3600s |
-| `DisplayUserQuery` | item (single) | `user-item-<userId>` | `users-collection`, `user-<userId>` | 3600s |
+| Module | Queries | Tags |
+|---|---|---|
+| Forum | `DisplayCategoryQuery`, `DisplayListCategoryQuery` | `forum` |
+| Forum | `DisplayTopicQuery`, `DisplayListTopicQuery`, `DisplayPostQuery`, `DisplayListPostQuery` | `forum-topics` |
+| Gallery | `DisplayCategoryQuery`, `DisplayListCategoryQuery` | `gallery` |
+| Gallery | `DisplayImageQuery`, `DisplayListImageQuery` | `gallery-images` |
+| Guestbook | `DisplaySignatureQuery`, `DisplayListSignatureQuery` | `guestbook-signatures` |
+| Jukebox | `DisplayCategoryQuery`, `DisplayListCategoryQuery` | `jukebox` |
+| Jukebox | `DisplaySongQuery`, `DisplayListSongQuery` | `jukebox-songs` |
+| Jukebox | `DisplayCategorySongsQuery` | `jukebox-songs`, `jukebox` |
+| Member | `DisplayMemberQuery` | `community-member-<userAccountId>`, `community-member-forum-posts` |
+| Member | `DisplayListMemberQuery` | `community-members`, `community-member-forum-posts` |
+| News | `DisplayArticleQuery`, `DisplayListArticleQuery`, `DisplayListCommentQuery` | `news` |
+| Partner | `DisplayPartnerQuery`, `DisplayListPartnerQuery` | `partners` |
+| Portfolio | `DisplaySiteQuery`, `DisplayListSiteQuery` | `portfolio-sites` |
 
-Toutes les autres Queries implémentent seulement `QueryInterface` : elles passent le middleware sans
-jamais toucher Redis.
+Les 12 autres implémentent seulement `QueryInterface` : elles passent le middleware sans jamais
+toucher Redis. Ce sont toutes celles de Survey, de Contact et de Mailbox, et `DisplayCommentQuery` de
+News. Un vote doit se voir aussitôt ; un carnet de contacts ou une boîte de messages n'est lu que par
+son membre, qui doit voir aussitôt ce qui arrive.
 
-Pour la Query de liste, la clé est un hash SHA-256 du payload normalisé (`page`, `itemsPerPage`,
-`filters` et `orderBy` triés par clé via `ksort()`) — deux appels équivalents mais avec des filtres/tri
-dans un ordre différent produisent la même clé de cache.
+**La clé** dit tout ce qui change la réponse :
+
+- une fiche porte son identifiant (`gallery-image-item-<imageId>`) ;
+- une liste paginée porte un hash SHA-256 de ses paramètres : page, taille, filtres, recherche, tri
+  (`gallery-image-list-<sha256>`). `orderBy` y est trié par `ksort()` : le même tri écrit dans un autre
+  ordre donne la même clé ;
+- quand la réponse dépend de **qui lit**, le lecteur en fait partie : News, Partner, et Portfolio pour
+  les sites non publiés. L'oublier servirait à un visiteur ce que seul l'administrateur doit voir.
 
 ## 6) Invalidation par tags
 
 `QueryCacheInterface::invalidateTags()` → `TagAwareCacheInterface::invalidateTags()` sur le pool
-Redis tag-aware. Seul le domaine **User** a des queries cachées aujourd'hui, donc seul lui invalide.
+Redis tag-aware.
 
 **Ce n'est pas un listener d'événements**, mais un middleware :
 `App\Infrastructure\Symfony\Messenger\CQRS\Middleware\CacheInvalidationMiddleware`, placé sur
@@ -165,9 +181,23 @@ d'**avant** l'écriture. Confier l'invalidation au worker la ferait arriver quel
 millisecondes après la réponse, et le client qui relit juste après son écriture ne verrait pas sa
 propre modification.
 
-`DomainEventCacheTags` rend `['users-collection', 'user-' . $userId]` pour tout événement `user.*`
-(création, mise à jour, suppression, activation, reset de mot de passe, avatar, tentatives de mot de
-passe erronées…), ce qui purge à la fois la liste utilisateurs et l'item concerné.
+`DomainEventCacheTags` reconnaît le module de l'événement à son marqueur
+(`<Module>DomainEventInterface`), et rend ses tags :
+
+| Fait | Tags purgés |
+|---|---|
+| Forum | `forum`, `forum-topics`, `community-member-forum-posts` |
+| Forum, vue d'un sujet (`TopicViewedEvent`) | `forum-topics` |
+| Gallery | `gallery`, `gallery-images` |
+| Gallery, vue d'une image (`ImageViewedEvent`) | `gallery-images` |
+| Guestbook | `guestbook-signatures` |
+| Jukebox | `jukebox`, `jukebox-songs` |
+| Jukebox, écoute d'un morceau (`SongListenedEvent`) | `jukebox-songs` |
+| Member | `community-member-<userAccountId>`, `community-members`, `news`, `forum`, `forum-topics`, `partners` |
+| News | `news` |
+| Partner | `partners` |
+| Portfolio | `portfolio-sites` |
+| Contact, ContactForm, Mailbox, Survey | aucun |
 
 La règle à retenir pour la suite : **une Query ne devient `CacheableQueryInterface` qu'avec son
 invalidation.** Les deux ensemble, ou aucun des deux.
