@@ -59,7 +59,7 @@ src/Domain/
     seulement. Un plafond dans `reconstitute()` rendrait illisibles les données existantes le jour où il baisse.
   - Un **Value Object à plusieurs champs** suit la même règle (`ImageFile`, `MemberProfile`).
     À un seul champ, il n'est pas concerné : sa factory est déjà la règle.
-- Les **décisions métier** vivent ici, pas dans l'Application. Ex. « quantité 0 ⇒ retirer la ligne » → méthode d'agrégat dédiée (`Cart::changeLineQuantity()`), jamais un `if` dans un handler.
+- Les **décisions métier** vivent ici, pas dans l'Application. Ex. « pas de publication d'un article sans image » → méthode d'agrégat dédiée (`Article::publish()`), jamais un `if` dans un handler.
 
 ---
 

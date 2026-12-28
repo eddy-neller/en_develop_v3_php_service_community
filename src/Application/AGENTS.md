@@ -110,10 +110,10 @@ Les tests de commande reflètent ce découpage : une erreur de validation pure a
 
 ### Aucune logique métier dans l'Application
 
-Calculs de montants/totaux, conversions d'unités monétaires (euros↔cents), arithmétique sur prix/quantités, décisions métier (ex. « quantité 0 ⇒ retirer la ligne ») appartiennent au **Domain** (VOs `Money`, méthodes d'agrégat). Cela vaut pour les handlers, les **services applicatifs** et les **factories de read model**.
+Calculs de montants/totaux, conversions d'unités monétaires (euros↔cents), arithmétique sur prix/quantités, décisions métier (ex. « pas de publication d'un article sans image ») appartiennent au **Domain** (VOs `Money`, méthodes d'agrégat). Cela vaut pour les handlers, les **services applicatifs** et les **factories de read model**.
 
 > **Application = orchestration, Domain = règles métier.**
-> Un handler charge l'agrégat, appelle une méthode métier (`Cart::changeLineQuantity()`, `Money::fromEuros()`, …) et persiste — il ne calcule ni ne décide lui-même.
+> Un handler charge l'agrégat, appelle une méthode métier (`Article::publish()`, `Topic::moderate()`, …) et persiste — il ne calcule ni ne décide lui-même.
 
 - Calcul de prix → `Money::multiply()` / `Money::add()` / `Money::fromEuros()` / `toEuros()`, **jamais** `* 100`, `/ 100`, `round()` ni devise codée en dur.
 - Règle de transition d'état → méthode d'agrégat dédiée, pas un `if` dans le handler.
