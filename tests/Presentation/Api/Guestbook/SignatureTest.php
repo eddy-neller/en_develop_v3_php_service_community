@@ -104,6 +104,8 @@ final class SignatureTest extends BaseTest
         yield 'Order is not a list of fields' => [['order' => 'createdAt'], $all, 7, 1];
         yield 'Search is not a string' => [['q' => ['auteur 7']], $all, 7, 1];
 
+        yield 'Search is not readable text' => [['q' => "\xFF"], $all, 7, 1];
+
         yield 'Empty search' => [['q' => ''], $all, 7, 1];
         yield 'Blank search' => [['q' => '   '], $all, 7, 1];
         yield 'Search around spaces' => [['q' => '  auteur 7  '], [7], 1, 1];

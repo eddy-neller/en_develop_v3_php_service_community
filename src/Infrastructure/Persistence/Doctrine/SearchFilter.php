@@ -20,6 +20,11 @@ final readonly class SearchFilter
      */
     public static function apply(QueryBuilder $qb, string $search, string ...$conditions): void
     {
+        // PostgreSQL refuse un texte qui n'est pas de l'UTF-8 (`?q=%FF`) : rien de lisible à chercher.
+        if (!mb_check_encoding($search, 'UTF-8')) {
+            return;
+        }
+
         // `%` et `_` cherchés tels quels : PostgreSQL échappe par l'antislash dans un LIKE.
         $qb->andWhere(implode(' OR ', $conditions))
             ->setParameter('search', '%' . addcslashes($search, '%_\\') . '%');

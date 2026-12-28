@@ -13,21 +13,25 @@ trait CollectionParameterNormalizerTrait
 
     /**
      * Une valeur ou une liste : `state=asked` ou `state[]=asked&state[]=ignored`, comme le
-     * `SearchFilter` d'en_develop_v2. Une valeur qui n'est pas une chaîne est écartée.
+     * `SearchFilter` d'en_develop_v2. Une valeur qui n'est pas une chaîne lisible est écartée.
      *
      * @return list<string>
      */
     private function normalizeListParameter(mixed $value): array
     {
-        if (is_string($value)) {
-            return [$value];
-        }
+        return array_values(array_filter(
+            is_array($value) ? $value : [$value],
+            fn (mixed $item): bool => null !== $this->normalizeText($item),
+        ));
+    }
 
-        if (!is_array($value)) {
-            return [];
-        }
-
-        return array_values(array_filter($value, is_string(...)));
+    /**
+     * `null` pour ce qui n'est pas de l'UTF-8 (`state=%FF`) : l'erreur qui citerait cette valeur ne
+     * pourrait pas s'écrire en JSON.
+     */
+    private function normalizeText(mixed $value): ?string
+    {
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : null;
     }
 
     /**

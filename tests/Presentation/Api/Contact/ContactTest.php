@@ -97,6 +97,7 @@ final class ContactTest extends BaseTest
         yield 'Sent, newest first' => ['/sent', [], [ContactTestDataSeeder::IGNORED_ID, ContactTestDataSeeder::ACCEPTED_ID]];
         yield 'Sent and accepted' => ['/sent', ['state' => 'accepted'], [ContactTestDataSeeder::ACCEPTED_ID]];
         yield 'Sent and pending' => ['/sent', ['state' => 'asked'], [ContactTestDataSeeder::IGNORED_ID]];
+        yield 'Sent, with an unreadable state left out' => ['/sent', ['state' => ['asked', "\xFF"]], [ContactTestDataSeeder::IGNORED_ID]];
         yield 'Sent and still open' => ['/sent', ['state' => ['asked', 'ignored']], [ContactTestDataSeeder::IGNORED_ID]];
     }
 

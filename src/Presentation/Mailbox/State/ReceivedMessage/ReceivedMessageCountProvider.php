@@ -11,9 +11,12 @@ use App\Application\Shared\CQRS\Query\QueryBusInterface;
 use App\Presentation\Mailbox\ApiResource\MailboxCountResource;
 use App\Presentation\Mailbox\Presenter\MailboxResourcePresenter;
 use App\Presentation\Mailbox\Security\CurrentMember;
+use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 
 final readonly class ReceivedMessageCountProvider implements ProviderInterface
 {
+    use CollectionParameterNormalizerTrait;
+
     public function __construct(
         private QueryBusInterface $queryBus,
         private MailboxResourcePresenter $presenter,
@@ -28,7 +31,7 @@ final readonly class ReceivedMessageCountProvider implements ProviderInterface
 
         return $this->presenter->toCountResource($this->queryBus->dispatch(new DisplayReceivedMessageCountQuery(
             memberId: $this->currentMember->userAccountId(),
-            state: is_string($state) ? $state : null,
+            state: $this->normalizeText($state),
         )));
     }
 }
