@@ -88,6 +88,7 @@ final class SignatureTest extends BaseTest
         yield 'Middle page' => [['page' => 2, 'itemsPerPage' => 3], [4, 3, 2], 7, 3];
         yield 'Last page, incomplete' => [['page' => 3, 'itemsPerPage' => 3], [1], 7, 3];
         yield 'Page after the last one' => [['page' => 99], [], 7, 1];
+        yield 'Largest page a request can name' => [['page' => PHP_INT_MAX], [], 7, 1];
         yield 'Oldest first, second page' => [
             ['order' => ['createdAt' => 'asc'], 'page' => 2, 'itemsPerPage' => 3], [4, 5, 6], 7, 3,
         ];
