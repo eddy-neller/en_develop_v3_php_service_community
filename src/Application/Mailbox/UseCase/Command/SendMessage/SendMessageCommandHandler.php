@@ -78,7 +78,7 @@ final readonly class SendMessageCommandHandler implements CommandHandlerInterfac
                     id: $this->copies->nextIdentity(),
                     messageId: $message->getId(),
                     recipientId: $recipientId,
-                    unread: $this->copies->countIn($recipientId, ReceivedMessageState::Unread),
+                    unread: $this->copies->countIn($recipientId, [ReceivedMessageState::Unread]),
                     stored: $this->copies->countIn($recipientId),
                     recipientName: $members[$recipientId->toString()]->username ?? $recipientId->toString(),
                     now: $message->getCreatedAt(),

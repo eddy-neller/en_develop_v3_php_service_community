@@ -187,9 +187,10 @@ final class MailboxTest extends BaseTest
      * @param list<string>        $expectedIds
      */
     #[DataProvider('provideStates')]
-    public function testColReceivedFiltersByState(string|array $state, array $expectedIds): void
+    public function testTheMailboxAndItsCountAreFilteredByState(string|array $state, array $expectedIds): void
     {
         $this->assertPage(self::RECEIVED, ['state' => $state], $expectedIds, count($expectedIds), [] === $expectedIds ? 0 : 1);
+        self::assertSame(['count' => count($expectedIds)], $this->ok(Request::METHOD_GET, self::COUNT, ['query' => ['state' => $state]], 'user_member'));
     }
 
     public static function provideUnknownStates(): Generator
@@ -204,9 +205,10 @@ final class MailboxTest extends BaseTest
     {
         $message = sprintf('"%s" is not a message state: use "unread", "read", "archived" or "deleted".', $state);
 
-        $this->fails(Request::METHOD_GET, self::RECEIVED, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => $state]], 'user_member', $message);
-        $this->fails(Request::METHOD_GET, self::RECEIVED, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => ['unread', $state]]], 'user_member', $message);
-        $this->fails(Request::METHOD_GET, self::COUNT, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => $state]], 'user_member', $message);
+        foreach ([self::RECEIVED, self::COUNT] as $url) {
+            $this->fails(Request::METHOD_GET, $url, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => $state]], 'user_member', $message);
+            $this->fails(Request::METHOD_GET, $url, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => ['unread', $state]]], 'user_member', $message);
+        }
     }
 
     public function testCountGivesTheBadgeOfNewMessages(): void

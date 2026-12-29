@@ -175,7 +175,8 @@ final class DoctrineMailboxRepositoryTest extends KernelTestCase
 
         $bob = MemberId::fromString(self::BOB);
         $this->assertSame(2, $this->received->countIn($bob));
-        $this->assertSame(1, $this->received->countIn($bob, ReceivedMessageState::Unread));
+        $this->assertSame(1, $this->received->countIn($bob, [ReceivedMessageState::Unread]));
+        $this->assertSame(2, $this->received->countIn($bob, ReceivedMessageState::cases()));
         $this->assertSame(0, $this->received->countIn(MemberId::fromString(self::ALICE)));
     }
 

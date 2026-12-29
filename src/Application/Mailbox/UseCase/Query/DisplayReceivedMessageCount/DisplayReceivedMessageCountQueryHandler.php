@@ -20,10 +20,11 @@ final readonly class DisplayReceivedMessageCountQueryHandler implements QueryHan
 
     public function handle(DisplayReceivedMessageCountQuery $query): MessageCount
     {
-        $state = null === $query->state
-            ? null
-            : ReceivedMessageState::tryFrom($query->state) ?? throw InvalidReceivedMessageStateException::forValue($query->state);
+        $states = array_map(
+            static fn (string $state): ReceivedMessageState => ReceivedMessageState::tryFrom($state) ?? throw InvalidReceivedMessageStateException::forValue($state),
+            $query->states,
+        );
 
-        return new MessageCount($this->copies->countIn(MemberId::fromString($query->memberId), $state));
+        return new MessageCount($this->copies->countIn(MemberId::fromString($query->memberId), $states));
     }
 }

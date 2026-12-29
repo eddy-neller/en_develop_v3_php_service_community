@@ -31,7 +31,7 @@ final readonly class ReceivedMessageCountProvider implements ProviderInterface
 
         return $this->presenter->toCountResource($this->queryBus->dispatch(new DisplayReceivedMessageCountQuery(
             memberId: $this->currentMember->userAccountId(),
-            state: $this->normalizeText($state),
+            states: $this->normalizeListParameter($state),
         )));
     }
 }

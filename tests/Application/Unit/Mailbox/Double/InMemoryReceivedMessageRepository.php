@@ -37,12 +37,12 @@ final class InMemoryReceivedMessageRepository implements ReceivedMessageReposito
         $this->lockedMailboxes[] = array_map(static fn (MemberId $id): string => $id->toString(), $recipients);
     }
 
-    public function countIn(MemberId $recipient, ?ReceivedMessageState $state = null): int
+    public function countIn(MemberId $recipient, array $states = []): int
     {
         return count(array_filter(
             $this->copies,
             static fn (ReceivedMessage $copy): bool => $copy->getRecipientId()->equals($recipient)
-                && (!$state instanceof ReceivedMessageState || $state === $copy->getState()),
+                && ([] === $states || in_array($copy->getState(), $states, true)),
         ));
     }
 

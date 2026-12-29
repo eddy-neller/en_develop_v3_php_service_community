@@ -51,7 +51,7 @@ final readonly class DoctrineReceivedMessageRepository implements ReceivedMessag
         }
     }
 
-    public function countIn(MemberId $recipient, ?ReceivedMessageState $state = null): int
+    public function countIn(MemberId $recipient, array $states = []): int
     {
         $qb = $this->em->createQueryBuilder()
             ->select('COUNT(r.id)')
@@ -59,8 +59,9 @@ final readonly class DoctrineReceivedMessageRepository implements ReceivedMessag
             ->where('r.recipientId = :recipient')
             ->setParameter('recipient', $recipient->toString());
 
-        if ($state instanceof ReceivedMessageState) {
-            $qb->andWhere('r.state = :state')->setParameter('state', $state->value);
+        if ([] !== $states) {
+            $qb->andWhere('r.state IN (:states)')
+                ->setParameter('states', array_map(static fn (ReceivedMessageState $state): string => $state->value, $states));
         }
 
         return (int) $qb->getQuery()->getSingleScalarResult();

@@ -31,25 +31,29 @@ final class ReceivedMessageCountProviderTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{mixed, string|null}>
+     * @return iterable<string, array{mixed, list<string>}>
      */
     public static function provideFilters(): iterable
     {
-        yield 'one state' => [['state' => 'unread'], 'unread'];
-        yield 'no state' => [[], null];
-        yield 'not a string' => [['state' => ['unread']], null];
-        yield 'filters not an array' => ['invalid', null];
+        yield 'one state' => [['state' => 'unread'], ['unread']];
+        yield 'no state' => [[], []];
+        yield 'several states' => [['state' => ['unread', 'read']], ['unread', 'read']];
+        yield 'not a string' => [['state' => [['unread']]], []];
+        yield 'filters not an array' => ['invalid', []];
     }
 
+    /**
+     * @param list<string> $expectedStates
+     */
     #[DataProvider('provideFilters')]
-    public function testProvideCountsTheMailboxOfTheAuthenticatedMember(mixed $filters, ?string $expectedState): void
+    public function testProvideCountsTheMailboxOfTheAuthenticatedMember(mixed $filters, array $expectedStates): void
     {
         $this->queryBus->expects($this->once())
             ->method('dispatch')
-            ->willReturnCallback(function ($query) use ($expectedState): MessageCount {
+            ->willReturnCallback(function ($query) use ($expectedStates): MessageCount {
                 $this->assertInstanceOf(DisplayReceivedMessageCountQuery::class, $query);
                 $this->assertSame(self::RECIPIENT_ID, $query->memberId);
-                $this->assertSame($expectedState, $query->state);
+                $this->assertSame($expectedStates, $query->states);
 
                 return new MessageCount(3);
             });

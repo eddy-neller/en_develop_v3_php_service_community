@@ -23,19 +23,20 @@ final class DisplayReceivedMessageCountTest extends TestCase
         $this->fillMailbox(MailboxIds::BOB, 2, ReceivedMessageState::Archived);
     }
 
-    public function testItCountsTheWholeMailboxOrOneState(): void
+    public function testItCountsTheWholeMailboxOrSomeStates(): void
     {
         $handler = new DisplayReceivedMessageCountQueryHandler($this->copies);
 
         $this->assertSame(5, $handler->handle(new DisplayReceivedMessageCountQuery(MailboxIds::BOB))->count);
-        $this->assertSame(3, $handler->handle(new DisplayReceivedMessageCountQuery(MailboxIds::BOB, 'unread'))->count);
-        $this->assertSame(0, $handler->handle(new DisplayReceivedMessageCountQuery(MailboxIds::ALICE, 'unread'))->count);
+        $this->assertSame(3, $handler->handle(new DisplayReceivedMessageCountQuery(MailboxIds::BOB, ['unread']))->count);
+        $this->assertSame(5, $handler->handle(new DisplayReceivedMessageCountQuery(MailboxIds::BOB, ['unread', 'archived']))->count);
+        $this->assertSame(0, $handler->handle(new DisplayReceivedMessageCountQuery(MailboxIds::ALICE, ['unread']))->count);
     }
 
     public function testAnUnknownStateIsRefused(): void
     {
         $this->expectException(InvalidReceivedMessageStateException::class);
 
-        new DisplayReceivedMessageCountQueryHandler($this->copies)->handle(new DisplayReceivedMessageCountQuery(MailboxIds::BOB, 'spam'));
+        new DisplayReceivedMessageCountQueryHandler($this->copies)->handle(new DisplayReceivedMessageCountQuery(MailboxIds::BOB, ['unread', 'spam']));
     }
 }

@@ -27,9 +27,11 @@ interface ReceivedMessageRepositoryInterface
     public function lockMailboxes(array $recipients): void;
 
     /**
-     * Les copies d'une boîte, dans un état ou dans tous.
+     * Les copies d'une boîte, dans l'un de ces états ; aucun pour tous.
+     *
+     * @param list<ReceivedMessageState> $states
      */
-    public function countIn(MemberId $recipient, ?ReceivedMessageState $state = null): int;
+    public function countIn(MemberId $recipient, array $states = []): int;
 
     public function findById(ReceivedMessageId $id): ?ReceivedMessage;
 
