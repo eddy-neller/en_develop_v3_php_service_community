@@ -624,8 +624,8 @@ final class ForumTest extends BaseTest
     {
         $before = $this->ok(Request::METHOD_GET, self::WELCOME);
 
-        $result = $this->moderate($action, ForumTestDataSeeder::WELCOME_ID, ForumTestDataSeeder::WELCOME_ID);
-        self::assertSame(1, $result['count'], 'Asked twice, counted once.');
+        $result = $this->moderate($action, ForumTestDataSeeder::WELCOME_ID, ForumTestDataSeeder::WELCOME_ID, strtoupper(ForumTestDataSeeder::WELCOME_ID));
+        self::assertSame(1, $result['count'], 'Asked several times, counted once.');
         self::assertSame($expected, [$result['topics'][0]['pinned'], $result['topics'][0]['closed']]);
 
         $after = $this->ok(Request::METHOD_GET, self::WELCOME);

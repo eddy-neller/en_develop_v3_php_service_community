@@ -44,7 +44,8 @@ final readonly class ModerateTopicsCommandHandler implements CommandHandlerInter
     public function handle(ModerateTopicsCommand $command): ModeratedTopics
     {
         $moderation = TopicModeration::from($command->action);
-        $topicIds = array_map(TopicId::fromString(...), array_values(array_unique($command->topicIds)));
+        // Les doublons se cherchent parmi les identifiants, pas parmi les textes reçus : la casse n'y compte pas.
+        $topicIds = array_values(array_unique(array_map(TopicId::fromString(...), $command->topicIds)));
 
         $topics = $this->transactional->transactional(function () use ($moderation, $topicIds): array {
             $locked = $this->topics->findByIdsForUpdate($topicIds);

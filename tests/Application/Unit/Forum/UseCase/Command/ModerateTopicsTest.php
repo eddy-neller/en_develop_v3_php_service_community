@@ -23,14 +23,15 @@ final class ModerateTopicsTest extends TestCase
     }
 
     /**
-     * Un sujet déjà fermé compte, sans fait publié ; un identifiant répété ne compte qu'une fois.
+     * Un sujet déjà fermé compte, sans fait publié ; un identifiant répété ne compte qu'une fois,
+     * même écrit en majuscules.
      */
     public function testClosingSeveralTopicsAtOnce(): void
     {
         $this->storeTopic();
         $this->storeTopic(ForumIds::OTHER_TOPIC, closed: true, initialPostId: ForumIds::OTHER_INITIAL_POST);
 
-        $result = $this->handler()->handle(new ModerateTopicsCommand('close', [ForumIds::OTHER_TOPIC, ForumIds::TOPIC, ForumIds::TOPIC]));
+        $result = $this->handler()->handle(new ModerateTopicsCommand('close', [ForumIds::OTHER_TOPIC, ForumIds::TOPIC, ForumIds::TOPIC, strtoupper(ForumIds::TOPIC)]));
 
         $this->assertSame(2, $result->count);
         $this->assertSame([ForumIds::OTHER_TOPIC, ForumIds::TOPIC], array_map(static fn (TopicItem $topic): string => $topic->id, $result->topics));
