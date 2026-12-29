@@ -264,7 +264,9 @@ final class GalleryTest extends BaseTest
     public function testAnUnknownImageIsNotFound(): void
     {
         $this->fails(Request::METHOD_GET, $this->image(self::UNKNOWN), Response::HTTP_NOT_FOUND);
-        $this->fails(Request::METHOD_GET, self::IMAGES . '?category=not-a-uuid', Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->fails(Request::METHOD_GET, self::IMAGES . '?category=not-a-uuid', Response::HTTP_UNPROCESSABLE_ENTITY, [], null, 'category: This value is not a valid UUID.');
+        $this->fails(Request::METHOD_GET, self::CATEGORIES . '?parent=not-a-uuid', Response::HTTP_UNPROCESSABLE_ENTITY, [], null, 'parent: This value is not a valid UUID.');
+        self::assertCount(4, $this->ok(Request::METHOD_GET, self::CATEGORIES . '?parent='));
     }
 
     // ---- Images : écriture ----

@@ -188,6 +188,8 @@ final class ForumTest extends BaseTest
         self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'MEMBER']]), 'title'));
         self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'welcome', 'closed' => 'true']]));
         $this->fails(Request::METHOD_GET, self::TOPICS, Response::HTTP_NOT_FOUND, ['query' => ['category' => self::UNKNOWN_ID]]);
+        $this->fails(Request::METHOD_GET, self::TOPICS . '?category=nope', Response::HTTP_UNPROCESSABLE_ENTITY, [], null, 'category: This value is not a valid UUID.');
+        self::assertCount(2, $this->ok(Request::METHOD_GET, self::TOPICS . '?category='));
     }
 
     public function testGetTopicShowsItsInitialPostWithTheAuthorsProfile(): void
@@ -331,7 +333,8 @@ final class ForumTest extends BaseTest
         self::assertSame($this->userIdOf('user_member_1'), $posts[1]['member']['userAccountId'] ?? null);
         self::assertNull($posts[1]['member']['username'] ?? null, 'a member not yet provisioned stays an author');
 
-        $this->fails(Request::METHOD_GET, self::POSTS, Response::HTTP_UNPROCESSABLE_ENTITY);
+        $this->fails(Request::METHOD_GET, self::POSTS, Response::HTTP_UNPROCESSABLE_ENTITY, [], null, 'topic: This value should not be blank.');
+        $this->fails(Request::METHOD_GET, self::POSTS . '?topic=nope', Response::HTTP_UNPROCESSABLE_ENTITY, [], null, 'topic: This value is not a valid UUID.');
         $this->fails(Request::METHOD_GET, self::POSTS, Response::HTTP_NOT_FOUND, ['query' => ['topic' => self::UNKNOWN_ID]]);
     }
 

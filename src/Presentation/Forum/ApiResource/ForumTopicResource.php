@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Forum\Dto\Topic\TopicMoveInput;
 use App\Presentation\Forum\Dto\Topic\TopicPatchInput;
@@ -25,6 +26,7 @@ use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Sujet du forum. Contrat repris de `/api/forum/sujets` de l'API en_develop_v2, à ces écarts près :
@@ -62,13 +64,6 @@ use Symfony\Component\Serializer\Attribute\Groups;
                 summary: 'Lists topics: pinned first, then by most recent post',
                 parameters: [
                     new Model\Parameter(
-                        name: 'category',
-                        in: 'query',
-                        description: 'Only the topics of this category. Without it, the latest topics of the whole forum.',
-                        required: false,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                    new Model\Parameter(
                         name: 'includeSubcategories',
                         in: 'query',
                         description: 'With `category`: the topics of its subcategories too.',
@@ -89,6 +84,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: TopicCollectionProvider::class,
+            parameters: [
+                'category' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'Only the topics of this category. Without it, the latest topics of the whole forum.',
+                    required: false,
+                    constraints: new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS),
+                ),
+            ],
         ),
         new Post(
             uriTemplate: '/forum/topics',

@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Forum\Dto\Post\PostPatchInput;
 use App\Presentation\Forum\Dto\Post\PostPostInput;
@@ -21,6 +22,7 @@ use App\Presentation\Forum\State\Post\PostPostProcessor;
 use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Message du forum. Contrat repris de `/api/forum/messages` de l'API en_develop_v2, à ces écarts
@@ -54,19 +56,18 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/forum/posts',
             openapi: new Model\Operation(
                 summary: 'Lists the posts of a topic, the initial post first, then oldest first',
-                parameters: [
-                    new Model\Parameter(
-                        name: 'topic',
-                        in: 'query',
-                        description: 'The topic whose posts are listed.',
-                        required: true,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                ]
             ),
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: PostCollectionProvider::class,
+            parameters: [
+                'topic' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'The topic whose posts are listed.',
+                    required: true,
+                    constraints: [new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)],
+                ),
+            ],
         ),
         new Post(
             uriTemplate: '/forum/posts',

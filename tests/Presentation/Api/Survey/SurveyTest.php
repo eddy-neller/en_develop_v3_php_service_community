@@ -1058,6 +1058,35 @@ final class SurveyTest extends BaseTest
     }
 
     /**
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('provideAnswersWithoutAQuestion')]
+    public function testColAnswerNamesTheMissingQuestion(string $query, string $message, array $options = []): void
+    {
+        $response = $this->request(Request::METHOD_GET, self::ANSWERS . $query, $options);
+
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode(), $response->getContent(false));
+        $error = $response->toArray(false);
+        self::assertSame('question: ' . $message, $error['detail']);
+        self::assertSame(['question'], array_column($error['violations'], 'propertyPath'));
+    }
+
+    public static function provideAnswersWithoutAQuestion(): Generator
+    {
+        $invalid = 'This value is not a valid UUID.';
+
+        yield 'Absent' => ['', 'This value should not be blank.'];
+        yield 'Empty' => ['?question=', 'This value should not be blank.'];
+        yield 'Not an identifier' => ['?question=nope', $invalid];
+        yield 'Identifier with a space' => ['?question=%20' . SurveyTestDataSeeder::ANCHOR_ID, $invalid];
+        yield 'Identifier of a version the service does not use' => ['?question=018f4e2a-7b1c-7def-8a12-3456789abcde', $invalid];
+        yield 'Unreadable text' => ['?question=%FF', $invalid];
+        yield 'A list' => ['?question[]=' . SurveyTestDataSeeder::ANCHOR_ID, 'This value should be of type string.'];
+        yield 'In French' => ['?question=nope', "Cette valeur n'est pas un UUID valide.", ['headers' => ['Accept-Language' => 'fr']]];
+    }
+
+    /**
      * @param array<string, mixed> $payload
      *
      * @return array<int|string, mixed>

@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Gallery\Dto\Category\CategoryPatchInput;
 use App\Presentation\Gallery\Dto\Category\CategoryPostInput;
@@ -21,6 +22,7 @@ use App\Presentation\Gallery\State\Category\CategoryPostProcessor;
 use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Catégorie de la galerie. Contrat repris de `/api/gallery/categories` de l'API en_develop_v2, à ces
@@ -76,13 +78,6 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         schema: ['type' => 'integer', 'minimum' => 0],
                     ),
                     new Model\Parameter(
-                        name: 'parent',
-                        in: 'query',
-                        description: 'Only the direct subcategories of this category.',
-                        required: false,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                    new Model\Parameter(
                         name: 'q',
                         in: 'query',
                         description: 'Searches the title and the description, whatever the case and with or without accents.',
@@ -94,6 +89,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: CategoryCollectionProvider::class,
+            parameters: [
+                'parent' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'Only the direct subcategories of this category.',
+                    required: false,
+                    constraints: new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS),
+                ),
+            ],
         ),
         new Post(
             uriTemplate: '/gallery/categories',

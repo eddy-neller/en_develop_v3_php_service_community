@@ -7,12 +7,14 @@ namespace App\Presentation\Survey\ApiResource;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Shared\RouteRequirements;
 use App\Presentation\Survey\State\Answer\AnswerCollectionProvider;
 use App\Presentation\Survey\State\Answer\AnswerVoteProcessor;
 use ArrayObject;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Réponse d'une question de sondage. Contrat repris de `/api/survey/answers` de l'API
@@ -38,13 +40,6 @@ use Symfony\Component\Serializer\Attribute\Groups;
             openapi: new Model\Operation(
                 parameters: [
                     new Model\Parameter(
-                        name: 'question',
-                        in: 'query',
-                        description: 'The question whose answers are listed, in display order.',
-                        required: true,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                    new Model\Parameter(
                         name: 'order',
                         in: 'query',
                         required: false,
@@ -62,6 +57,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationEnabled: false,
             name: self::PREFIX_NAME . 'col',
             provider: AnswerCollectionProvider::class,
+            parameters: [
+                'question' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'The question whose answers are listed, in display order.',
+                    required: true,
+                    constraints: [new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)],
+                ),
+            ],
         ),
         new Patch(
             uriTemplate: '/survey/answers/{id}/increment',

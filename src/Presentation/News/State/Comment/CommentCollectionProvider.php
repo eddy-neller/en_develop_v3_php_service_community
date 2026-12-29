@@ -15,8 +15,8 @@ use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Les commentaires d'un article, du plus ancien au plus récent. Le filtre `article` est
- * obligatoire : absent, l'identifiant vide est refusé par le cas d'usage (422).
+ * Les commentaires d'un article, du plus ancien au plus récent. Le filtre `article`, obligatoire,
+ * est validé avant d'arriver ici (422).
  */
 final readonly class CommentCollectionProvider implements ProviderInterface
 {

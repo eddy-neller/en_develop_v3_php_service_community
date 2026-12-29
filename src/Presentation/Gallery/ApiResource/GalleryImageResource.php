@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Gallery\Dto\Image\ImageFileInput;
 use App\Presentation\Gallery\Dto\Image\ImagePatchInput;
@@ -25,6 +26,7 @@ use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Image de la galerie. Contrat repris de `/api/gallery/images` de l'API en_develop_v2, à ces écarts
@@ -71,13 +73,6 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         explode: true,
                     ),
                     new Model\Parameter(
-                        name: 'category',
-                        in: 'query',
-                        description: 'Only the images of this category.',
-                        required: false,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                    new Model\Parameter(
                         name: 'includeSubcategories',
                         in: 'query',
                         description: 'With `category`: the images of its whole branch.',
@@ -89,6 +84,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: ImageCollectionProvider::class,
+            parameters: [
+                'category' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'Only the images of this category.',
+                    required: false,
+                    constraints: new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS),
+                ),
+            ],
         ),
         new Post(
             uriTemplate: '/gallery/images',

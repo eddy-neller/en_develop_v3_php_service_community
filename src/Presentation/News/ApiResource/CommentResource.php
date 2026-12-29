@@ -10,6 +10,7 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\News\Dto\Comment\CommentPatchInput;
 use App\Presentation\News\Dto\Comment\CommentPostInput;
@@ -21,6 +22,7 @@ use App\Presentation\News\State\Comment\CommentPostProcessor;
 use App\Presentation\Shared\RouteRequirements;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Commentaire d'un article. Contrat repris de `/api/news/comments` de l'API en_develop_v2, à ces
@@ -83,19 +85,18 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/news/comments',
             openapi: new Model\Operation(
                 summary: 'Lists the comments of an article, oldest first',
-                parameters: [
-                    new Model\Parameter(
-                        name: 'article',
-                        in: 'query',
-                        description: 'The article whose comments are listed. Under an article the caller may not see, there is nothing (404).',
-                        required: true,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                ]
             ),
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: CommentCollectionProvider::class,
+            parameters: [
+                'article' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'The article whose comments are listed. Under an article the caller may not see, there is nothing (404).',
+                    required: true,
+                    constraints: [new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)],
+                ),
+            ],
         ),
         new Post(
             uriTemplate: '/news/comments',

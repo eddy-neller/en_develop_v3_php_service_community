@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use ApiPlatform\OpenApi\Model;
 use App\Presentation\Jukebox\Dto\Song\SongFileInput;
 use App\Presentation\Jukebox\Dto\Song\SongPatchInput;
@@ -27,6 +28,7 @@ use App\Presentation\Shared\RouteRequirements;
 use ArrayObject;
 use DateTimeImmutable;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Morceau du jukebox. Contrat repris de `/api/jukebox/songs` de l'API en_develop_v2, à ces écarts
@@ -80,13 +82,6 @@ use Symfony\Component\Serializer\Attribute\Groups;
                         explode: true,
                     ),
                     new Model\Parameter(
-                        name: 'category',
-                        in: 'query',
-                        description: 'Only the songs of this category.',
-                        required: false,
-                        schema: ['type' => 'string', 'format' => 'uuid'],
-                    ),
-                    new Model\Parameter(
                         name: 'includeSubcategories',
                         in: 'query',
                         description: 'With `category`: the songs of its whole branch.',
@@ -105,6 +100,14 @@ use Symfony\Component\Serializer\Attribute\Groups;
             paginationClientItemsPerPage: true,
             name: self::PREFIX_NAME . 'col',
             provider: SongCollectionProvider::class,
+            parameters: [
+                'category' => new QueryParameter(
+                    schema: ['type' => 'string', 'format' => 'uuid'],
+                    description: 'Only the songs of this category.',
+                    required: false,
+                    constraints: new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS),
+                ),
+            ],
         ),
         new GetCollection(
             uriTemplate: '/jukebox/categories/{id}/songs',

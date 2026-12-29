@@ -15,8 +15,7 @@ use App\Presentation\Survey\Security\SurveyReader;
 
 /**
  * Les réponses d'une question, lues avec elle : une question invisible au lecteur n'a pas de
- * réponses à lui montrer (404). Sans `question`, ou avec un identifiant mal formé, la question
- * demandée n'en est pas une (422).
+ * réponses à lui montrer (404). `question`, obligatoire, est validé avant d'arriver ici (422).
  */
 final readonly class AnswerCollectionProvider implements ProviderInterface
 {

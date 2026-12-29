@@ -361,8 +361,9 @@ final class NewsTest extends BaseTest
 
     public static function provideColCommentFailures(): Generator
     {
-        yield 'Without article' => [[], null, Response::HTTP_UNPROCESSABLE_ENTITY];
-        yield 'Invalid article' => [['article' => 'invalid-uuid'], null, Response::HTTP_UNPROCESSABLE_ENTITY];
+        yield 'Without article' => [[], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value should not be blank.'];
+        yield 'Empty article' => [['article' => ''], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value should not be blank.'];
+        yield 'Invalid article' => [['article' => 'invalid-uuid'], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value is not a valid UUID.'];
         yield 'Unknown article' => [['article' => self::UNKNOWN_ID], null, Response::HTTP_NOT_FOUND];
         yield 'Pending article, as a visitor' => [['article' => NewsTestDataSeeder::PENDING_ID], null, Response::HTTP_NOT_FOUND];
         yield 'Pending article, as another moderator' => [['article' => NewsTestDataSeeder::PENDING_ID], 'user_moder_1', Response::HTTP_NOT_FOUND];
@@ -372,9 +373,9 @@ final class NewsTest extends BaseTest
      * @param array<string, string> $query
      */
     #[DataProvider('provideColCommentFailures')]
-    public function testColCommentFailures(array $query, ?string $username, int $code): void
+    public function testColCommentFailures(array $query, ?string $username, int $code, ?string $message = null): void
     {
-        $this->fails(Request::METHOD_GET, self::COMMENTS, $code, ['query' => $query], $username);
+        $this->fails(Request::METHOD_GET, self::COMMENTS, $code, ['query' => $query], $username, $message);
     }
 
     public function testColCommentUnderAPendingArticleIsReadByItsAuthor(): void

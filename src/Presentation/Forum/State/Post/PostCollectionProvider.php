@@ -14,8 +14,7 @@ use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Les messages d'un sujet. Le filtre `topic` est obligatoire : absent, l'identifiant vide est
- * refusé par le cas d'usage (422).
+ * Les messages d'un sujet. Le filtre `topic`, obligatoire, est validé avant d'arriver ici (422).
  */
 final readonly class PostCollectionProvider implements ProviderInterface
 {
