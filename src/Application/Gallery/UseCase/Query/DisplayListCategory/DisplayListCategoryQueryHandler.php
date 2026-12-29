@@ -11,6 +11,7 @@ use App\Application\Gallery\ReadModel\CategoryList;
 use App\Application\Shared\CQRS\Query\QueryHandlerInterface;
 use App\Application\Shared\ReadModel\Pagination;
 use App\Application\Shared\ReadModel\TextSearch;
+use App\Domain\Gallery\ValueObject\CategoryId;
 
 /**
  * Filtres, tri et pagination se font en mémoire, sur l'arbre entier chargé en une requête : le
@@ -27,10 +28,12 @@ final readonly class DisplayListCategoryQueryHandler implements QueryHandlerInte
     public function handle(DisplayListCategoryQuery $query): CategoryList
     {
         $search = TextSearch::fromRaw($query->search);
+        // Par `CategoryId`, qui ramène l'identifiant à la forme de l'arbre : en minuscules.
+        $parentId = null !== $query->parentId ? CategoryId::fromString($query->parentId)->toString() : null;
         $items = array_values(array_filter(
             CategoryCatalog::of($this->repository->findAll())->items(),
             static fn (CategoryItem $item): bool => (null === $query->level || $item->level === $query->level)
-                && (null === $query->parentId || $item->parentId === $query->parentId)
+                && (null === $parentId || $item->parentId === $parentId)
                 && $search->matches($item->title, $item->description),
         ));
 

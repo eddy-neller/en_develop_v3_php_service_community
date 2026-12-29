@@ -99,6 +99,7 @@ final class GalleryTest extends BaseTest
         yield 'Second level' => [['level' => '1'], ['Painting']];
         yield 'Deeper than the tree' => [['level' => 9], []];
         yield 'Children of Art' => [['parent' => GalleryTestDataSeeder::ART], ['Painting']];
+        yield 'Children of Art, in upper case' => [['parent' => strtoupper(GalleryTestDataSeeder::ART)], ['Painting']];
         yield 'Children of a leaf' => [['parent' => GalleryTestDataSeeder::OIL], []];
         yield 'Children of an unknown category' => [['parent' => self::UNKNOWN], []];
         yield 'Level and parent' => [['level' => 1, 'parent' => GalleryTestDataSeeder::ART], ['Painting']];

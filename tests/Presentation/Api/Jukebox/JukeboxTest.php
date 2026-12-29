@@ -94,6 +94,7 @@ final class JukeboxTest extends BaseTest
         yield 'Every category, by title' => [[], ['Heavy', 'Jazz', 'Metal', 'Rock']];
         yield 'Roots' => [['level' => 0], ['Jazz', 'Rock']];
         yield 'Children of Rock' => [['parent' => JukeboxTestDataSeeder::ROCK], ['Metal']];
+        yield 'Children of Rock, in upper case' => [['parent' => strtoupper(JukeboxTestDataSeeder::ROCK)], ['Metal']];
         // Ex aequo (Metal et Heavy, deux morceaux chacune) : l'identifiant départage.
         yield 'By branch total' => [['order' => ['nbSongTotal' => 'desc']], ['Rock', 'Metal', 'Heavy', 'Jazz']];
         yield 'Deepest first' => [['order' => ['level' => 'desc']], ['Heavy', 'Metal', 'Rock', 'Jazz']];
