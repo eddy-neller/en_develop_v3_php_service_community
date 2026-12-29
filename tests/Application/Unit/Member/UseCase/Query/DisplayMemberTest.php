@@ -63,6 +63,18 @@ final class DisplayMemberTest extends TestCase
         $this->assertStringContainsString(self::ACCOUNT, $query->cacheKey());
     }
 
+    /**
+     * Le cache d'une fiche se purge par son identifiant : écrit autrement, il lui échapperait.
+     */
+    public function testTheCacheIgnoresTheCaseOfTheIdentifier(): void
+    {
+        $account = '1a2b3c4d-0001-4a00-8000-00000000000f';
+        $query = new DisplayMemberQuery(strtoupper($account));
+
+        $this->assertContains(DisplayMemberQuery::cacheTagFor($account), $query->cacheTags());
+        $this->assertSame(new DisplayMemberQuery($account)->cacheKey(), $query->cacheKey());
+    }
+
     private function handlerReturning(?Member $member, ?InMemoryMemberForumPostCountReader $forumPostCounts = null): DisplayMemberQueryHandler
     {
         $repository = $this->createStub(MemberRepositoryInterface::class);

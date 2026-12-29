@@ -20,9 +20,16 @@ final readonly class DisplayMemberQuery implements CacheableQueryInterface
 
     private const int CACHE_TTL_SECONDS = 3600;
 
-    public function __construct(
-        public string $userAccountId,
-    ) {
+    public string $userAccountId;
+
+    /**
+     * L'URL accepte l'identifiant en majuscules, mais un fait purge le tag en minuscules, la forme de
+     * `UserAccountId` : la fiche lue en majuscules resterait en cache une heure après une
+     * modification, ou une suppression.
+     */
+    public function __construct(string $userAccountId)
+    {
+        $this->userAccountId = strtolower($userAccountId);
     }
 
     /**
