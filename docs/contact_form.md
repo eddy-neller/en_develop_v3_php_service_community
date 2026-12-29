@@ -19,9 +19,9 @@ seule l'URL change.
 | `subject` | 5 à 100 caractères, sur une ligne |
 | `message` | 10 à 1 000 caractères |
 
-Le DTO (`ContactFormInput`) répond tôt, avec tous les champs en défaut ; le Domain revérifie chaque
-valeur après `trim` (`SenderName`, `SenderEmail`, `Subject`, `MessageBody`), si bien qu'un nom fait
-d'espaces est refusé lui aussi. Le nom et l'objet refusent un retour à la ligne : ils iront dans les
+Les espaces autour de chaque champ ne comptent pas, et sont retirés : un nom fait d'espaces est
+refusé. Le DTO (`ContactFormInput`) répond tôt, avec tous les champs en défaut ; le Domain revérifie
+chaque valeur (`SenderName`, `SenderEmail`, `Subject`, `MessageBody`). Le nom et l'objet refusent un retour à la ligne : ils iront dans les
 en-têtes de l'e-mail, où il permettrait d'en ajouter un autre (`Bcc: …`). La route Kong porte un
 quota par IP, comme tout ce qui s'écrit sans compte.
 

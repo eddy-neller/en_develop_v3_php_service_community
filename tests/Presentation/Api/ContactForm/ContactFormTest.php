@@ -69,7 +69,7 @@ final class ContactFormTest extends BaseTest
     public static function provideMessages(): Generator
     {
         yield 'Spaces around the texts' => [
-            ['name' => ' Ada ', 'subject' => ' Une question ', 'message' => "\n Bonjour à tous \n"],
+            ['name' => ' Ada ', 'email' => ' ada@example.com ', 'subject' => ' Une question ', 'message' => "\n Bonjour à tous \n"],
             ['name' => 'Ada', 'subject' => 'Une question', 'message' => 'Bonjour à tous'],
         ];
         $shortest = ['name' => 'Al', 'subject' => 'Aide!', 'message' => 'abcdefghij'];
@@ -82,6 +82,7 @@ final class ContactFormTest extends BaseTest
             'message' => str_repeat('é', 1000),
         ];
         yield 'Longest texts, with accents' => [$longest, $longest];
+        yield 'Longest texts, with spaces around' => [array_map(static fn (string $text): string => ' ' . $text . "\n", $longest), $longest];
         $rich = ['name' => '<b>Ada</b> 👋', 'message' => "Line one\r\n\tLine <i>two</i> 👋"];
         yield 'Several lines, markup and emoji' => [$rich, $rich];
         yield 'Alias and subdomain' => [['email' => 'Ada.L+web@sub.example.co.uk'], ['email' => 'Ada.L+web@sub.example.co.uk']];
@@ -121,14 +122,13 @@ final class ContactFormTest extends BaseTest
         // Acceptés par le DTO, refusés par le Domain, plus strict.
         yield 'Email with two dots in a row' => [['email' => 'ada..l@example.com'], 'The email is not valid.'];
         yield 'Email whose name is too long' => [['email' => str_repeat('a', 65) . '@example.com'], 'The email is not valid.'];
-        // La longueur est vérifiée avant le trim par le DTO : c'est le Domain qui refuse un texte
-        // fait d'espaces, ou trop court sans eux.
-        yield 'Blank name' => [['name' => '     '], 'The name cannot be empty.'];
-        yield 'Blank subject' => [['subject' => '      '], 'The subject cannot be empty.'];
-        yield 'Blank message' => [['message' => str_repeat(' ', 12)], 'The message cannot be empty.'];
-        yield 'Name too short without its spaces' => [['name' => ' A '], 'The name must be at least 2 characters long.'];
-        yield 'Subject too short without its spaces' => [['subject' => ' abcd '], 'The subject must be at least 5 characters long.'];
-        yield 'Message too short without its spaces' => [['message' => ' abcdefghi '], 'The message must be at least 10 characters long.'];
+        yield 'Blank name' => [['name' => '     '], "name: This value should not be blank.\nname: The name must be at least 2 characters long."];
+        yield 'Blank subject' => [['subject' => '      '], "subject: This value should not be blank.\nsubject: The subject must be at least 5 characters long."];
+        yield 'Blank message' => [['message' => str_repeat(' ', 12)], "message: This value should not be blank.\nmessage: The message must be at least 10 characters long."];
+        yield 'Blank email' => [['email' => '  '], "email: This value should not be blank.\nemail: This value is not a valid email address."];
+        yield 'Name too short without its spaces' => [['name' => ' A '], 'name: The name must be at least 2 characters long.'];
+        yield 'Subject too short without its spaces' => [['subject' => ' abcd '], 'subject: The subject must be at least 5 characters long.'];
+        yield 'Message too short without its spaces' => [['message' => ' abcdefghi '], 'message: The message must be at least 10 characters long.'];
         // Le nom et l'objet iront dans les en-têtes de l'e-mail.
         yield 'Name on two lines' => [['name' => "Ada\r\nBcc: bob@example.com"], 'The name must fit on one line.'];
         yield 'Subject on two lines' => [['subject' => "Une question\nBcc: bob@example.com"], 'The subject must fit on one line.'];
@@ -150,8 +150,8 @@ final class ContactFormTest extends BaseTest
             ['name' => 'A', 'email' => 'x', 'subject' => 'x', 'message' => 'x'],
             "name: Le nom doit contenir au moins 2 caractères.\nemail: Cette valeur n'est pas une adresse email valide.\nsubject: Le sujet doit faire au moins 5 caractères.\nmessage: Le message doit contenir au moins 10 caractères.",
         ];
-        yield 'By the domain, name' => [['name' => '   '], 'Le nom ne peut pas être vide.'];
-        yield 'By the domain, two lines' => [['subject' => "Une\nquestion"], 'Le sujet doit tenir sur une seule ligne.'];
+        yield 'By the domain, name' => [['name' => "Ada\nBob"], 'Le nom doit tenir sur une seule ligne.'];
+        yield 'By the domain, subject' => [['subject' => "Une\nquestion"], 'Le sujet doit tenir sur une seule ligne.'];
         yield 'By the domain, email' => [['email' => 'ada..l@example.com'], "L'adresse e-mail n'est pas valide."];
     }
 
