@@ -16,6 +16,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -989,6 +990,25 @@ final class PartnerTest extends BaseTest
     public function testNotFound(string $method, string $uri, array $options): void
     {
         $this->assertNotFound($method, $uri, $options);
+    }
+
+    /**
+     * Deux envois simultanés remplaceraient sinon la même image : l'un des deux nouveaux fichiers resterait
+     * stocké pour toujours, comme celui envoyé pendant la suppression.
+     */
+    #[TestWith([Request::METHOD_POST])]
+    #[TestWith([Request::METHOD_DELETE])]
+    public function testAPartnerIsLockedWhileItsFileChanges(string $method): void
+    {
+        self::assertFalse($this->hasLockedARowOf('partner'));
+
+        if (Request::METHOD_POST === $method) {
+            $this->ok($method, self::ITEM . '/image', $this->imageUpload(self::png()), 'user_admin');
+        } else {
+            $this->ok($method, self::ITEM, [], 'user_admin', Response::HTTP_NO_CONTENT);
+        }
+
+        self::assertTrue($this->hasLockedARowOf('partner'));
     }
 
     private function assertNotFound(string $method, string $uri, array $options): void

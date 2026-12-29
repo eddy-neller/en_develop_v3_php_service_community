@@ -48,6 +48,13 @@ interface ArticleRepositoryInterface
     public function findById(ArticleId $id): ?Article;
 
     /**
+     * Relit en verrouillant la ligne jusqu'à la fin de la transaction. À employer dès que le fichier
+     * change ou disparaît : deux envois simultanés remplaceraient sinon le même, et l'un des deux
+     * nouveaux resterait stocké sans que rien ne l'efface.
+     */
+    public function findByIdForUpdate(ArticleId $id): ?Article;
+
+    /**
      * Tous les articles de cet auteur, publiés ou non.
      *
      * @return list<Article>

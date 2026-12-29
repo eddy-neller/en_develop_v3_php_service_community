@@ -65,7 +65,7 @@ final class ReplacePartnerImageTest extends TestCase
         $imageStorage->expects($this->once())->method('remove')->with('old.png');
         $this->repository = $this->createMock(PartnerRepositoryInterface::class);
         $repository = $this->repository;
-        $repository->method('findById')->willReturn($partner);
+        $repository->method('findByIdForUpdate')->willReturn($partner);
         $repository->expects($this->once())->method('save')->with($partner);
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
         $eventBus = $this->eventBus;
@@ -81,7 +81,7 @@ final class ReplacePartnerImageTest extends TestCase
 
     public function testHandleRemovesNothingForAFirstImage(): void
     {
-        $this->repository->method('findById')->willReturn($this->createPartner());
+        $this->repository->method('findByIdForUpdate')->willReturn($this->createPartner());
         $this->imageStorage = $this->createMock(PartnerImageStorageInterface::class);
         $imageStorage = $this->imageStorage;
         $imageStorage->method('store')->willReturn('new.png');
@@ -109,7 +109,7 @@ final class ReplacePartnerImageTest extends TestCase
     {
         $this->repository = $this->createMock(PartnerRepositoryInterface::class);
         $repository = $this->repository;
-        $repository->method('findById')->willReturn(null);
+        $repository->method('findByIdForUpdate')->willReturn(null);
         $repository->expects($this->never())->method('save');
         $this->imageStorage = $this->createMock(PartnerImageStorageInterface::class);
         $imageStorage = $this->imageStorage;
@@ -124,7 +124,7 @@ final class ReplacePartnerImageTest extends TestCase
     public function testHandleLetsTheOwnerIllustrateAPendingPartner(): void
     {
         $partner = $this->createPartner(published: false);
-        $this->repository->method('findById')->willReturn($partner);
+        $this->repository->method('findByIdForUpdate')->willReturn($partner);
         $this->imageStorage->method('store')->willReturn('new.png');
 
         $this->handler()->handle($this->command(isAdministrator: false));
@@ -137,7 +137,7 @@ final class ReplacePartnerImageTest extends TestCase
         $partner = $this->createPartner(imageName: 'old.png');
         $this->repository = $this->createMock(PartnerRepositoryInterface::class);
         $repository = $this->repository;
-        $repository->method('findById')->willReturn($partner);
+        $repository->method('findByIdForUpdate')->willReturn($partner);
         $repository->expects($this->never())->method('save');
         $this->imageStorage = $this->createMock(PartnerImageStorageInterface::class);
         $imageStorage = $this->imageStorage;

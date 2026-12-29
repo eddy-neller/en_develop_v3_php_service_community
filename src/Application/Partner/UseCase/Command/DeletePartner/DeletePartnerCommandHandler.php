@@ -30,7 +30,7 @@ final readonly class DeletePartnerCommandHandler implements CommandHandlerInterf
         $partnerId = PartnerId::fromString($command->partnerId);
 
         $imageName = $this->transactional->transactional(function () use ($partnerId): ?string {
-            $partner = $this->repository->findById($partnerId);
+            $partner = $this->repository->findByIdForUpdate($partnerId);
 
             if (!$partner instanceof Partner) {
                 throw new PartnerNotFoundException();

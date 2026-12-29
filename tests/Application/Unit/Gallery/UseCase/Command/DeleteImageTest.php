@@ -32,6 +32,7 @@ final class DeleteImageTest extends TestCase
 
         $this->assertSame([], $this->images->images);
         $this->assertSame([ImageDeletedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([GalleryIds::IMAGE], $this->images->readForUpdate, "L'image est relue verrouillée : un envoi simultané laisserait un fichier orphelin.");
     }
 
     public function testAnUnknownImageIsRefused(): void

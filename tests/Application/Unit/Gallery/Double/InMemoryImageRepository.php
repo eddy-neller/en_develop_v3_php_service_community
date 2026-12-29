@@ -15,6 +15,9 @@ use App\Domain\Gallery\ValueObject\ImageId;
  */
 final class InMemoryImageRepository implements ImageRepositoryInterface
 {
+    /** @var list<string> les lignes relues verrouillées */
+    public array $readForUpdate = [];
+
     /** @var array<string, Image> */
     public array $images = [];
 
@@ -59,6 +62,13 @@ final class InMemoryImageRepository implements ImageRepositoryInterface
     public function findById(ImageId $id): ?Image
     {
         return $this->images[$id->toString()] ?? null;
+    }
+
+    public function findByIdForUpdate(ImageId $id): ?Image
+    {
+        $this->readForUpdate[] = $id->toString();
+
+        return $this->findById($id);
     }
 
     public function incrementViewCount(ImageId $id): bool

@@ -57,7 +57,7 @@ final class DeleteMemberTest extends TestCase
             new DateTimeImmutable('2026-12-14 09:00:00'),
             new DateTimeImmutable('2026-12-14 09:00:00'),
         );
-        $this->repository->method('findByUserAccountId')->willReturn($member);
+        $this->repository->method('findByUserAccountIdForUpdate')->willReturn($member);
         $this->repository->expects($this->once())->method('save')->with($member);
         $this->repository->expects($this->never())->method('add');
         $this->eventBus->expects($this->once())->method('publishAll')
@@ -80,7 +80,7 @@ final class DeleteMemberTest extends TestCase
             $at,
             userbarName: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.gif',
         );
-        $this->repository->method('findByUserAccountId')->willReturn($member);
+        $this->repository->method('findByUserAccountIdForUpdate')->willReturn($member);
         $this->repository->expects($this->once())->method('save');
         $this->eventBus->expects($this->once())->method('publishAll');
         $this->userbarStorage->expects($this->once())->method('remove')->with('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.gif');
@@ -93,7 +93,7 @@ final class DeleteMemberTest extends TestCase
     public function testHandleLaysATombstoneWhenTheDeletionArrivesFirst(): void
     {
         $this->userbarStorage->expects($this->never())->method('remove');
-        $this->repository->method('findByUserAccountId')->willReturn(null);
+        $this->repository->method('findByUserAccountIdForUpdate')->willReturn(null);
         $this->repository->expects($this->once())->method('add')
             ->with($this->callback(static fn (Member $member): bool => $member->isDeleted() && self::ACCOUNT === $member->getUserAccountId()->toString()));
         $this->eventBus->expects($this->once())->method('publishAll')
@@ -105,7 +105,7 @@ final class DeleteMemberTest extends TestCase
     public function testHandleIsIdempotentOnATombstone(): void
     {
         $this->userbarStorage->expects($this->never())->method('remove');
-        $this->repository->expects($this->once())->method('findByUserAccountId')->willReturn(Member::reconstitute(
+        $this->repository->expects($this->once())->method('findByUserAccountIdForUpdate')->willReturn(Member::reconstitute(
             UserAccountId::fromString(self::ACCOUNT),
             null,
             null,

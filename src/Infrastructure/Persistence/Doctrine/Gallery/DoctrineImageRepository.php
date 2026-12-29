@@ -12,6 +12,7 @@ use App\Domain\Gallery\ValueObject\CategoryId;
 use App\Domain\Gallery\ValueObject\ImageId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -142,6 +143,13 @@ final readonly class DoctrineImageRepository implements ImageRepositoryInterface
     public function findById(ImageId $id): ?Image
     {
         $entity = $this->em->find(ImageEntity::class, $id->toString());
+
+        return $entity instanceof ImageEntity ? $this->mapper->toDomain($entity) : null;
+    }
+
+    public function findByIdForUpdate(ImageId $id): ?Image
+    {
+        $entity = $this->em->find(ImageEntity::class, $id->toString(), LockMode::PESSIMISTIC_WRITE);
 
         return $entity instanceof ImageEntity ? $this->mapper->toDomain($entity) : null;
     }

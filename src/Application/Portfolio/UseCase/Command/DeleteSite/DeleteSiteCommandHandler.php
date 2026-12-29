@@ -30,7 +30,7 @@ final readonly class DeleteSiteCommandHandler implements CommandHandlerInterface
         $siteId = SiteId::fromString($command->siteId);
 
         $imageName = $this->transactional->transactional(function () use ($siteId): ?string {
-            $site = $this->repository->findById($siteId);
+            $site = $this->repository->findByIdForUpdate($siteId);
 
             if (!$site instanceof Site) {
                 throw new SiteNotFoundException();

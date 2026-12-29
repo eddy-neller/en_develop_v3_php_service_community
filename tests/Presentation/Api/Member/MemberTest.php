@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Presentation\Api\Member;
 
 use App\Application\Member\Port\MemberRepositoryInterface;
+use App\Application\Member\UseCase\Command\DeleteMember\DeleteMemberCommand;
+use App\Application\Shared\CQRS\Command\CommandBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Member\Model\Member;
 use App\Domain\Member\ValueObject\MemberProfile;
@@ -16,6 +18,7 @@ use App\Tests\Presentation\Api\BaseTest;
 use DateTimeImmutable;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -473,6 +476,27 @@ final class MemberTest extends BaseTest
         $this->fails(Request::METHOD_POST, self::ME . '/userbar', Response::HTTP_UNPROCESSABLE_ENTITY, $upload, 'user_member', 'La userbar doit mesurer exactement 350x19 pixels.');
         $this->fails(Request::METHOD_PATCH, self::ME, Response::HTTP_UNPROCESSABLE_ENTITY, ['headers' => ['Content-Type' => self::MERGE_PATCH] + $french, 'json' => ['website' => 'x']], 'user_member', "website: Cette valeur n'est pas une URL valide.");
         $this->fails(Request::METHOD_GET, $this->itemOf('user_moder'), Response::HTTP_NOT_FOUND, ['headers' => $french], null, 'Membre introuvable.');
+    }
+
+    /**
+     * Deux envois simultanés remplaceraient sinon la même userbar : l'un des deux nouveaux fichiers
+     * resterait stocké pour toujours, comme celui envoyé pendant la suppression du compte.
+     */
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testAMemberIsLockedWhileItsUserbarChanges(bool $deleted): void
+    {
+        self::assertFalse($this->hasLockedARowOf('member'));
+
+        if ($deleted) {
+            $commands = self::getContainer()->get(CommandBusInterface::class);
+            self::assertInstanceOf(CommandBusInterface::class, $commands);
+            $commands->dispatch(new DeleteMemberCommand($this->userIdOf('user_member')));
+        } else {
+            $this->ok(Request::METHOD_POST, self::ME . '/userbar', $this->userbarUpload(self::png(350, 19)), 'user_member');
+        }
+
+        self::assertTrue($this->hasLockedARowOf('member'));
     }
 
     // ---- Outils ----

@@ -32,6 +32,7 @@ final class DeleteSongTest extends TestCase
 
         $this->assertSame([], $this->songs->songs);
         $this->assertSame([SongDeletedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([JukeboxIds::SONG], $this->songs->readForUpdate, 'Le morceau est relu verrouillé : un envoi simultané laisserait un fichier orphelin.');
     }
 
     public function testAnUnknownSongIsRefused(): void

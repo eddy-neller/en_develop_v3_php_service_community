@@ -15,6 +15,7 @@ use App\Domain\SharedKernel\ValueObject\Slug;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 
@@ -139,6 +140,13 @@ final readonly class DoctrinePartnerRepository implements PartnerRepositoryInter
     public function findById(PartnerId $id): ?Partner
     {
         $entity = $this->em->find(PartnerEntity::class, $id->toString());
+
+        return null === $entity ? null : $this->mapper->toDomain($entity);
+    }
+
+    public function findByIdForUpdate(PartnerId $id): ?Partner
+    {
+        $entity = $this->em->find(PartnerEntity::class, $id->toString(), LockMode::PESSIMISTIC_WRITE);
 
         return null === $entity ? null : $this->mapper->toDomain($entity);
     }

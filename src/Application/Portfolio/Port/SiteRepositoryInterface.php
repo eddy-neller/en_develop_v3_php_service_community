@@ -31,6 +31,13 @@ interface SiteRepositoryInterface
     public function findById(SiteId $id): ?Site;
 
     /**
+     * Relit en verrouillant la ligne jusqu'à la fin de la transaction. À employer dès que le fichier
+     * change ou disparaît : deux envois simultanés remplaceraient sinon le même, et l'un des deux
+     * nouveaux resterait stocké sans que rien ne l'efface.
+     */
+    public function findByIdForUpdate(SiteId $id): ?Site;
+
+    /**
      * Un autre site (que `$except`) porte-t-il déjà ce titre ou ce slug ?
      */
     public function isTitleOrSlugTaken(SiteTitle $title, Slug $slug, ?SiteId $except = null): bool;

@@ -48,7 +48,7 @@ final readonly class ReplaceArticleImageCommandHandler implements CommandHandler
 
         try {
             $replacement = $this->transactional->transactional(function () use ($articleId, $editorId, $command, $imageName): array {
-                $article = $this->repository->findById($articleId);
+                $article = $this->repository->findByIdForUpdate($articleId);
 
                 if (!$article instanceof Article) {
                     throw new ArticleNotFoundException();

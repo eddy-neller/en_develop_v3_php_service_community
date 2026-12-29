@@ -33,6 +33,7 @@ final class DeleteArticleTest extends TestCase
 
         $this->assertSame([], $this->articles->articles);
         $this->assertSame([ArticleDeletedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([NewsIds::ARTICLE], $this->articles->readForUpdate, "L'article est relu verrouillé : un envoi simultané laisserait un fichier orphelin.");
     }
 
     public function testAnArticleWithoutImageRemovesNothing(): void

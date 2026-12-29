@@ -35,7 +35,7 @@ final class DeletePartnerTest extends TestCase
     {
         $partner = $this->createPartner(imageName: 'abc.png');
         $repository = $this->createMock(PartnerRepositoryInterface::class);
-        $repository->method('findById')->willReturn($partner);
+        $repository->method('findByIdForUpdate')->willReturn($partner);
         $repository->expects($this->once())->method('delete')->with($partner);
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
         $eventBus = $this->eventBus;
@@ -51,7 +51,7 @@ final class DeletePartnerTest extends TestCase
     public function testHandleDeletesAPartnerWithoutImage(): void
     {
         $repository = $this->createMock(PartnerRepositoryInterface::class);
-        $repository->method('findById')->willReturn($this->createPartner());
+        $repository->method('findByIdForUpdate')->willReturn($this->createPartner());
         $repository->expects($this->once())->method('delete');
         $imageStorage = $this->createMock(PartnerImageStorageInterface::class);
         $imageStorage->expects($this->never())->method('remove');
@@ -62,7 +62,7 @@ final class DeletePartnerTest extends TestCase
     public function testHandleThrowsWhenPartnerNotFound(): void
     {
         $repository = $this->createMock(PartnerRepositoryInterface::class);
-        $repository->method('findById')->willReturn(null);
+        $repository->method('findByIdForUpdate')->willReturn(null);
         $repository->expects($this->never())->method('delete');
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
         $eventBus = $this->eventBus;

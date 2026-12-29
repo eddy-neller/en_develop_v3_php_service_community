@@ -58,6 +58,13 @@ interface SongRepositoryInterface
     public function findById(SongId $id): ?Song;
 
     /**
+     * Relit en verrouillant la ligne jusqu'à la fin de la transaction. À employer dès que le fichier
+     * change ou disparaît : deux envois simultanés remplaceraient sinon le même, et l'un des deux
+     * nouveaux resterait stocké sans que rien ne l'efface.
+     */
+    public function findByIdForUpdate(SongId $id): ?Song;
+
+    /**
      * Ajoute une écoute, en une seule requête atomique.
      *
      * @return bool `false` si aucun morceau ne porte cet identifiant

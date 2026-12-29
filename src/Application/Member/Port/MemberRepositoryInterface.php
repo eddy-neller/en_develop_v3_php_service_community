@@ -12,6 +12,13 @@ interface MemberRepositoryInterface
     public function findByUserAccountId(UserAccountId $userAccountId): ?Member;
 
     /**
+     * Relit en verrouillant la ligne jusqu'à la fin de la transaction. À employer dès que le fichier
+     * change ou disparaît : deux envois simultanés remplaceraient sinon le même, et l'un des deux
+     * nouveaux resterait stocké sans que rien ne l'efface.
+     */
+    public function findByUserAccountIdForUpdate(UserAccountId $userAccountId): ?Member;
+
+    /**
      * Les membres actifs : une pierre tombale n'a pas de fiche, elle n'est pas listée. `$search`
      * cherche dans le pseudo seul, sans casse ni accents obligatoires ; un membre sans pseudo (pas
      * encore arrivé par le bus) n'y répond donc pas. `$excluding` retire un membre de la liste,

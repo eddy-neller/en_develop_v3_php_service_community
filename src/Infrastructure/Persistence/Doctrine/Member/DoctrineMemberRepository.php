@@ -9,6 +9,7 @@ use App\Domain\Member\Model\Member;
 use App\Domain\Member\ValueObject\MemberStatus;
 use App\Domain\Member\ValueObject\UserAccountId;
 use App\Infrastructure\Persistence\Doctrine\SearchFilter;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use LogicException;
@@ -33,6 +34,13 @@ final readonly class DoctrineMemberRepository implements MemberRepositoryInterfa
     public function findByUserAccountId(UserAccountId $userAccountId): ?Member
     {
         $entity = $this->em->find(MemberEntity::class, $userAccountId->toString());
+
+        return null === $entity ? null : $this->mapper->toDomain($entity);
+    }
+
+    public function findByUserAccountIdForUpdate(UserAccountId $userAccountId): ?Member
+    {
+        $entity = $this->em->find(MemberEntity::class, $userAccountId->toString(), LockMode::PESSIMISTIC_WRITE);
 
         return null === $entity ? null : $this->mapper->toDomain($entity);
     }

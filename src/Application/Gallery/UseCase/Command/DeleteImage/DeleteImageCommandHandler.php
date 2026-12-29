@@ -30,7 +30,7 @@ final readonly class DeleteImageCommandHandler implements CommandHandlerInterfac
         $imageId = ImageId::fromString($command->imageId);
 
         $imageName = $this->transactional->transactional(function () use ($imageId): string {
-            $image = $this->images->findById($imageId);
+            $image = $this->images->findByIdForUpdate($imageId);
 
             if (!$image instanceof Image) {
                 throw new ImageNotFoundException();

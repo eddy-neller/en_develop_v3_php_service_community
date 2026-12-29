@@ -44,7 +44,7 @@ final readonly class ReplaceImageFileCommandHandler implements CommandHandlerInt
         try {
             $replacement = $this->transactional->transactional(
                 function () use ($imageId, $dimensions, $weight, $imageName): array {
-                    $image = $this->images->findById($imageId);
+                    $image = $this->images->findByIdForUpdate($imageId);
 
                     if (!$image instanceof Image) {
                         throw new ImageNotFoundException();

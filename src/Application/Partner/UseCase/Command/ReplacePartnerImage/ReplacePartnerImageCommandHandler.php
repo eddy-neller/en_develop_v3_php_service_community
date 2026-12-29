@@ -46,7 +46,7 @@ final readonly class ReplacePartnerImageCommandHandler implements CommandHandler
 
         try {
             $replacement = $this->transactional->transactional(function () use ($command, $partnerId, $editorId, $imageName): array {
-                $partner = $this->repository->findById($partnerId);
+                $partner = $this->repository->findByIdForUpdate($partnerId);
 
                 if (!$partner instanceof Partner) {
                     throw new PartnerNotFoundException();

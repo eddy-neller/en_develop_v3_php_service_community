@@ -45,7 +45,7 @@ final readonly class ReplaceSongFileCommandHandler implements CommandHandlerInte
         try {
             $replacement = $this->transactional->transactional(
                 function () use ($songId, $audio, $weight, $fileName): array {
-                    $song = $this->songs->findById($songId);
+                    $song = $this->songs->findByIdForUpdate($songId);
 
                     if (!$song instanceof Song) {
                         throw new SongNotFoundException();

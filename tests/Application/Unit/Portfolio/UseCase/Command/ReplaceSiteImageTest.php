@@ -62,7 +62,7 @@ final class ReplaceSiteImageTest extends TestCase
         $imageStorage->expects($this->once())->method('remove')->with('old.png');
         $this->repository = $this->createMock(SiteRepositoryInterface::class);
         $repository = $this->repository;
-        $repository->method('findById')->willReturn($site);
+        $repository->method('findByIdForUpdate')->willReturn($site);
         $repository->expects($this->once())->method('save')->with($site);
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
         $eventBus = $this->eventBus;
@@ -78,7 +78,7 @@ final class ReplaceSiteImageTest extends TestCase
 
     public function testHandleRemovesNothingForAFirstImage(): void
     {
-        $this->repository->method('findById')->willReturn($this->createSite());
+        $this->repository->method('findByIdForUpdate')->willReturn($this->createSite());
         $this->imageStorage = $this->createMock(SiteImageStorageInterface::class);
         $imageStorage = $this->imageStorage;
         $imageStorage->method('store')->willReturn('new.png');
@@ -106,7 +106,7 @@ final class ReplaceSiteImageTest extends TestCase
     {
         $this->repository = $this->createMock(SiteRepositoryInterface::class);
         $repository = $this->repository;
-        $repository->method('findById')->willReturn(null);
+        $repository->method('findByIdForUpdate')->willReturn(null);
         $repository->expects($this->never())->method('save');
         $this->imageStorage = $this->createMock(SiteImageStorageInterface::class);
         $imageStorage = $this->imageStorage;

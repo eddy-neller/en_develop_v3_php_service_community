@@ -43,6 +43,7 @@ final class ReplaceSongFileTest extends TestCase
         $this->assertSame('Get Wild', $item->title);
         $this->assertSame(7, $item->listenCount);
         $this->assertSame([SongFileReplacedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([JukeboxIds::SONG], $this->songs->readForUpdate, 'Le morceau est relu verrouillé : un envoi simultané laisserait un fichier orphelin.');
     }
 
     public function testAnUnknownSongRemovesTheNewFile(): void

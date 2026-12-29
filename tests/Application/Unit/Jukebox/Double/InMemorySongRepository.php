@@ -15,6 +15,9 @@ use App\Domain\Jukebox\ValueObject\SongId;
  */
 final class InMemorySongRepository implements SongRepositoryInterface
 {
+    /** @var list<string> les lignes relues verrouillées */
+    public array $readForUpdate = [];
+
     /** @var array<string, Song> */
     public array $songs = [];
 
@@ -65,6 +68,13 @@ final class InMemorySongRepository implements SongRepositoryInterface
     public function findById(SongId $id): ?Song
     {
         return $this->songs[$id->toString()] ?? null;
+    }
+
+    public function findByIdForUpdate(SongId $id): ?Song
+    {
+        $this->readForUpdate[] = $id->toString();
+
+        return $this->findById($id);
     }
 
     public function incrementListenCount(SongId $id): bool

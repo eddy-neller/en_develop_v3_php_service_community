@@ -44,7 +44,7 @@ final readonly class ReplaceSiteImageCommandHandler implements CommandHandlerInt
 
         try {
             $replacement = $this->transactional->transactional(function () use ($siteId, $imageName): array {
-                $site = $this->repository->findById($siteId);
+                $site = $this->repository->findByIdForUpdate($siteId);
 
                 if (!$site instanceof Site) {
                     throw new SiteNotFoundException();

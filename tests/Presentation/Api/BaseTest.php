@@ -131,6 +131,20 @@ abstract class BaseTest extends ApiTestCase
         return $this->em ?? static::getContainer()->get(EntityManagerInterface::class);
     }
 
+    /**
+     * Une seconde requête ne peut pas tourner pendant un test : on demande donc à PostgreSQL si celle-ci
+     * a verrouillé une ligne de la table, ce qui ferait attendre l'autre.
+     */
+    protected function hasLockedARowOf(string $table): bool
+    {
+        $locks = $this->getManager()->getConnection()->fetchOne(
+            "SELECT COUNT(*) FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'RowShareLock' AND relation = CAST(? AS regclass)",
+            [$table],
+        );
+
+        return 0 < $locks;
+    }
+
     protected function request(string $method, string $url, array $options = []): ?ResponseInterface
     {
         try {

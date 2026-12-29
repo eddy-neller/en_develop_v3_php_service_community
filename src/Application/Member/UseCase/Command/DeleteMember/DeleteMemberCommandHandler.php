@@ -36,7 +36,7 @@ final readonly class DeleteMemberCommandHandler implements CommandHandlerInterfa
 
         $forgottenUserbar = $this->transactional->transactional(function () use ($userAccountId): ?string {
             $now = $this->clock->now();
-            $member = $this->repository->findByUserAccountId($userAccountId);
+            $member = $this->repository->findByUserAccountIdForUpdate($userAccountId);
             $userbarName = $member?->getUserbarName();
 
             if (!$member instanceof Member) {

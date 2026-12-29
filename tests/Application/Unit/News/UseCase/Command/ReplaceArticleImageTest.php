@@ -41,6 +41,7 @@ final class ReplaceArticleImageTest extends TestCase
         $this->assertSame('new.png', $item->imageName);
         $this->assertSame('mod', $item->author?->username);
         $this->assertSame([ArticleImageReplacedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([NewsIds::ARTICLE], $this->articles->readForUpdate, "L'article est relu verrouillé : un envoi simultané laisserait un fichier orphelin.");
     }
 
     public function testAFirstImageRemovesNothing(): void

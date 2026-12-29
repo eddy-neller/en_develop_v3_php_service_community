@@ -28,6 +28,10 @@ POST /api/community/sites/{id}/image          (multipart, champ imageFile, ROLE_
        └─ après le commit : remove() de l'ancienne image → DeleteObject
 ```
 
+Le site est relu **verrouillé** (`findByIdForUpdate()`) dans la transaction, comme tout ce qui porte un
+fichier dans ce service, au remplacement et à la suppression : deux envois simultanés remplaceraient
+sinon la même image, et l'un des deux nouveaux objets resterait orphelin.
+
 La userbar d'un membre suit le même trajet (`POST /api/community/members/me/userbar`, champ
 `userbarFile`, ou `/members/{userAccountId}/userbar` pour un administrateur), sous `userbar/` :
 PNG, GIF ou JPEG, 200 Kio, **exactement** 350x19. La suppression du compte chez identity retire

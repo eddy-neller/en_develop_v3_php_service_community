@@ -48,6 +48,13 @@ interface ImageRepositoryInterface
     public function findById(ImageId $id): ?Image;
 
     /**
+     * Relit en verrouillant la ligne jusqu'à la fin de la transaction. À employer dès que le fichier
+     * change ou disparaît : deux envois simultanés remplaceraient sinon le même, et l'un des deux
+     * nouveaux resterait stocké sans que rien ne l'efface.
+     */
+    public function findByIdForUpdate(ImageId $id): ?Image;
+
+    /**
      * Ajoute une vue, en une seule requête atomique.
      *
      * @return bool `false` si aucune image ne porte cet identifiant

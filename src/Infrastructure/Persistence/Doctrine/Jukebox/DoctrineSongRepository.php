@@ -13,6 +13,7 @@ use App\Domain\Jukebox\ValueObject\SongId;
 use App\Infrastructure\Adapter\Uuid\UuidGeneratorInterface;
 use App\Infrastructure\Persistence\Doctrine\SearchFilter;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -167,6 +168,13 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
     public function findById(SongId $id): ?Song
     {
         $entity = $this->em->find(SongEntity::class, $id->toString());
+
+        return $entity instanceof SongEntity ? $this->mapper->toDomain($entity) : null;
+    }
+
+    public function findByIdForUpdate(SongId $id): ?Song
+    {
+        $entity = $this->em->find(SongEntity::class, $id->toString(), LockMode::PESSIMISTIC_WRITE);
 
         return $entity instanceof SongEntity ? $this->mapper->toDomain($entity) : null;
     }

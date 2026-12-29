@@ -42,6 +42,7 @@ final class ReplaceImageFileTest extends TestCase
         $this->assertSame([640, 480, 1024], [$item->width, $item->height, $item->weight]);
         $this->assertSame(7, $item->viewCount);
         $this->assertSame([ImageFileReplacedEvent::class], $this->eventBus->publishedClasses());
+        $this->assertSame([GalleryIds::IMAGE], $this->images->readForUpdate, "L'image est relue verrouillée : un envoi simultané laisserait un fichier orphelin.");
     }
 
     public function testAnUnknownImageRemovesTheNewFile(): void

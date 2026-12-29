@@ -36,7 +36,7 @@ final readonly class DeleteArticleCommandHandler implements CommandHandlerInterf
         $editorId = null !== $command->editorId ? AuthorId::fromString($command->editorId) : null;
 
         $imageName = $this->transactional->transactional(function () use ($articleId, $editorId, $command): ?string {
-            $article = $this->repository->findById($articleId);
+            $article = $this->repository->findByIdForUpdate($articleId);
 
             if (!$article instanceof Article) {
                 throw new ArticleNotFoundException();

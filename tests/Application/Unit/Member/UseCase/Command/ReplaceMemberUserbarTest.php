@@ -73,7 +73,7 @@ final class ReplaceMemberUserbarTest extends TestCase
         $this->validator->expects($this->once())->method('validate');
         $this->storage->expects($this->once())->method('store')->willReturn(self::STORED);
         $this->storage->expects($this->once())->method('remove')->with(self::PREVIOUS);
-        $this->repository->method('findByUserAccountId')->willReturn($member);
+        $this->repository->method('findByUserAccountIdForUpdate')->willReturn($member);
         $this->repository->expects($this->once())->method('save')->with($member);
         $this->eventBus->expects($this->once())->method('publishAll')
             ->with($this->callback(static fn (array $events): bool => 1 === count($events) && $events[0] instanceof MemberUserbarReplacedEvent));
@@ -102,7 +102,7 @@ final class ReplaceMemberUserbarTest extends TestCase
         $this->validator->expects($this->once())->method('validate');
         $this->storage->method('store')->willReturn(self::STORED);
         $this->storage->expects($this->once())->method('remove')->with(self::STORED);
-        $this->repository->method('findByUserAccountId')->willReturn($this->member(MemberStatus::Deleted));
+        $this->repository->method('findByUserAccountIdForUpdate')->willReturn($this->member(MemberStatus::Deleted));
         $this->repository->expects($this->never())->method('save');
         $this->eventBus->expects($this->never())->method('publishAll');
 
@@ -116,7 +116,7 @@ final class ReplaceMemberUserbarTest extends TestCase
         $this->validator->expects($this->once())->method('validate');
         $this->storage->method('store')->willReturn(self::STORED);
         $this->storage->expects($this->once())->method('remove')->with(self::STORED);
-        $this->repository->method('findByUserAccountId')->willReturn($this->member(MemberStatus::Active));
+        $this->repository->method('findByUserAccountIdForUpdate')->willReturn($this->member(MemberStatus::Active));
         $this->repository->expects($this->once())->method('save')->willThrowException(new RuntimeException('database down'));
         $this->eventBus->expects($this->never())->method('publishAll');
 

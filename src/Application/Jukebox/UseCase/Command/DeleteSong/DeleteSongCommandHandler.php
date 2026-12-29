@@ -30,7 +30,7 @@ final readonly class DeleteSongCommandHandler implements CommandHandlerInterface
         $songId = SongId::fromString($command->songId);
 
         $fileName = $this->transactional->transactional(function () use ($songId): string {
-            $song = $this->songs->findById($songId);
+            $song = $this->songs->findByIdForUpdate($songId);
 
             if (!$song instanceof Song) {
                 throw new SongNotFoundException();

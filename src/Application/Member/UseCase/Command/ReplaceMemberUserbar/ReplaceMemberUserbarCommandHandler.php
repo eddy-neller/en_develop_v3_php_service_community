@@ -46,7 +46,7 @@ final readonly class ReplaceMemberUserbarCommandHandler implements CommandHandle
 
         try {
             $replacement = $this->transactional->transactional(function () use ($userAccountId, $userbarName): array {
-                $member = $this->repository->findByUserAccountId($userAccountId);
+                $member = $this->repository->findByUserAccountIdForUpdate($userAccountId);
 
                 if (!$member instanceof Member || $member->isDeleted()) {
                     throw new MemberNotFoundException();

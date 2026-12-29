@@ -35,7 +35,7 @@ final class DeleteSiteTest extends TestCase
     {
         $site = $this->createSite(imageName: 'abc.png');
         $repository = $this->createMock(SiteRepositoryInterface::class);
-        $repository->method('findById')->willReturn($site);
+        $repository->method('findByIdForUpdate')->willReturn($site);
         $repository->expects($this->once())->method('delete')->with($site);
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
         $eventBus = $this->eventBus;
@@ -51,7 +51,7 @@ final class DeleteSiteTest extends TestCase
     public function testHandleDeletesASiteWithoutImage(): void
     {
         $repository = $this->createMock(SiteRepositoryInterface::class);
-        $repository->method('findById')->willReturn($this->createSite());
+        $repository->method('findByIdForUpdate')->willReturn($this->createSite());
         $repository->expects($this->once())->method('delete');
         $imageStorage = $this->createMock(SiteImageStorageInterface::class);
         $imageStorage->expects($this->never())->method('remove');
@@ -62,7 +62,7 @@ final class DeleteSiteTest extends TestCase
     public function testHandleThrowsWhenSiteNotFound(): void
     {
         $repository = $this->createMock(SiteRepositoryInterface::class);
-        $repository->method('findById')->willReturn(null);
+        $repository->method('findByIdForUpdate')->willReturn(null);
         $repository->expects($this->never())->method('delete');
         $this->eventBus = $this->createMock(DomainEventBusInterface::class);
         $eventBus = $this->eventBus;

@@ -17,6 +17,9 @@ use App\Domain\SharedKernel\ValueObject\Slug;
  */
 final class InMemoryArticleRepository implements ArticleRepositoryInterface
 {
+    /** @var list<string> les articles relus verrouillés */
+    public array $readForUpdate = [];
+
     /** @var array<string, Article> */
     public array $articles = [];
 
@@ -63,6 +66,13 @@ final class InMemoryArticleRepository implements ArticleRepositoryInterface
     public function findById(ArticleId $id): ?Article
     {
         return $this->articles[$id->toString()] ?? null;
+    }
+
+    public function findByIdForUpdate(ArticleId $id): ?Article
+    {
+        $this->readForUpdate[] = $id->toString();
+
+        return $this->findById($id);
     }
 
     public function findByAuthor(AuthorId $authorId): array
