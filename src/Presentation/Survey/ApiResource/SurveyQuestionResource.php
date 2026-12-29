@@ -34,7 +34,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   aux visiteurs (`itemsPerPage` monte jusqu'à 100) ;
  * - le PATCH ne remplace que les champs envoyés : l'ancien remettait `published` à `false` quand le
  *   champ manquait ;
- * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires ;
+ * - la liste se cherche (`q`) par titre ou par réponse, sans casse ni accents obligatoires ;
  * - les réponses sont figées dès le premier vote : les changer répond 409.
  *
  * Les lectures ne sont pas en cache : elles portent les votes (`DisplayQuestionQuery`).
