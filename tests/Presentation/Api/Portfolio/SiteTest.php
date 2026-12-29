@@ -424,6 +424,7 @@ final class SiteTest extends BaseTest
     public static function provideFrenchRefusals(): Generator
     {
         yield 'Validation' => [['title' => 'R'], Response::HTTP_UNPROCESSABLE_ENTITY, 'title: Le titre doit contenir au moins 2 caractères.'];
+        yield 'Title without a letter or a digit' => [['title' => '!!!'], Response::HTTP_UNPROCESSABLE_ENTITY, 'Le titre ou le nom doit contenir au moins une lettre ou un chiffre.'];
         yield 'Domain' => [['title' => SiteTestDataSeeder::ANCHOR_TITLE], Response::HTTP_CONFLICT, 'Un site porte déjà ce titre.'];
     }
 
@@ -484,6 +485,7 @@ final class SiteTest extends BaseTest
         $refused = [
             'Title too long' => [['title' => str_repeat('a', 101)], 'title: The title must be at most 100 characters long.'],
             'Blank title' => [['title' => '     '], 'The title cannot be empty.'],
+            'Title without a letter or a digit' => [['title' => '🎉🎉🎉'], 'The title or name must contain at least one letter or digit.'],
             'Blank technology' => [['technologie' => '     '], 'The technology cannot be empty.'],
             'Technology too short' => [['technologie' => 'C'], 'technologie: The technology must be at least 2 characters long.'],
             'Technology too long' => [['technologie' => str_repeat('a', 201)], 'technologie: The technology must be at most 200 characters long.'],

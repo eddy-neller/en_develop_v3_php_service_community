@@ -131,6 +131,7 @@
 'The title cannot be empty.': 'Le titre ne peut pas être vide.'
 'The title must be at least %min% characters long.': 'Le titre doit contenir au moins %min% caractères.'
 'The title must be at most %max% characters long.': 'Le titre doit contenir au plus %max% caractères.'
+'The title or name must contain at least one letter or digit.': 'Le titre ou le nom doit contenir au moins une lettre ou un chiffre.'
 'The url cannot be empty.': 'L''URL ne peut pas être vide.'
 'The url must be an absolute http or https URL with a domain name.': 'L''URL doit être une adresse http ou https absolue, avec un nom de domaine.'
 'The url must be at least %min% characters long.': 'L''URL doit contenir au moins %min% caractères.'

@@ -122,6 +122,7 @@ final class ForumTest extends BaseTest
         yield 'Visitor' => [null, ['name' => 'Retro'], Response::HTTP_UNAUTHORIZED, null];
         yield 'Moderator' => ['user_moder', ['name' => 'Retro'], Response::HTTP_FORBIDDEN, null];
         yield 'Too short name' => ['user_admin', ['name' => 'R'], Response::HTTP_UNPROCESSABLE_ENTITY, 'The name must be at least 2 characters long.'];
+        yield 'Name without a letter or a digit' => ['user_admin', ['name' => '!!!'], Response::HTTP_UNPROCESSABLE_ENTITY, 'The title or name must contain at least one letter or digit.'];
         yield 'Zero rank' => ['user_admin', ['name' => 'Retro', 'position' => 0], Response::HTTP_UNPROCESSABLE_ENTITY, null];
         yield 'Sibling name' => ['user_admin', ['name' => 'Misc'], Response::HTTP_CONFLICT, null];
         yield 'Third level' => ['user_admin', ['name' => 'Retro', 'parentId' => ForumTestDataSeeder::PC_ID], Response::HTTP_UNPROCESSABLE_ENTITY, null];
