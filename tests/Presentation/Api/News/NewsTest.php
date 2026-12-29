@@ -113,6 +113,15 @@ final class NewsTest extends BaseTest
         yield 'Administrator asking for published ones' => ['user_admin', ['published' => 'true'], self::PUBLISHED];
         yield 'Administrator sending an empty publication' => ['user_admin', ['published' => ''], ['Winter sale', ...self::PUBLISHED, 'Orphan news']];
         yield 'Visitor sending an empty publication' => [null, ['published' => ''], self::PUBLISHED];
+        yield 'Unreadable publication' => [null, ['published' => 'abc'], self::PUBLISHED];
+        yield 'Searching without accents nor spaces around' => [null, ['q' => ' läunch '], ['Site launch']];
+        yield 'Blank search' => [null, ['q' => '  '], self::PUBLISHED];
+        yield 'Unreadable search' => [null, ['q' => "\xFF"], self::PUBLISHED];
+        yield 'Percent searched as it is' => [null, ['q' => '%'], []];
+        yield 'Underscore searched as it is' => [null, ['q' => '_'], []];
+        yield 'Unknown page' => [null, ['page' => '2'], [], 2];
+        yield 'Unreadable page' => [null, ['page' => 'abc'], self::PUBLISHED];
+        yield 'Second page' => [null, ['itemsPerPage' => '1', 'page' => '2'], ['Summer sale'], 2];
     }
 
     /**
@@ -123,13 +132,13 @@ final class NewsTest extends BaseTest
      * @param list<string>          $expectedTitles
      */
     #[DataProvider('provideReaders')]
-    public function testColArticleShowsEachReaderWhatHeMaySee(?string $username, array $query, array $expectedTitles): void
+    public function testColArticleShowsEachReaderWhatHeMaySee(?string $username, array $query, array $expectedTitles, ?int $total = null): void
     {
         $response = $this->request(Request::METHOD_GET, self::ARTICLES, ['query' => $query] + $this->as($username));
 
         self::assertNotNull($response);
         self::assertSame($expectedTitles, array_column($response->toArray(), 'title'));
-        self::assertSame((string) count($expectedTitles), $response->getHeaders()['x-total-count'][0]);
+        self::assertSame((string) ($total ?? count($expectedTitles)), $response->getHeaders()['x-total-count'][0]);
     }
 
     public function testColArticleShowsTheAuthorTheCountAndTheImageButNotTheContent(): void
@@ -147,11 +156,30 @@ final class NewsTest extends BaseTest
         }
     }
 
-    public function testColArticleCanBeSortedByTitle(): void
+    public static function provideOrders(): Generator
     {
-        $items = $this->ok(Request::METHOD_GET, self::ARTICLES, ['query' => ['order' => ['title' => 'asc']]]);
+        $newestFirst = ['Winter sale', 'Site launch', 'Summer sale', 'Orphan news'];
 
-        self::assertSame(['Site launch', 'Summer sale'], array_column($items, 'title'));
+        yield 'Title' => [['title' => 'asc'], ['Orphan news', 'Site launch', 'Summer sale', 'Winter sale']];
+        yield 'Title, last first' => [['title' => 'DESC'], ['Winter sale', 'Summer sale', 'Site launch', 'Orphan news']];
+        yield 'Creation' => [['createdAt' => 'asc'], array_reverse($newestFirst)];
+        yield 'Comments, then title' => [['nbComment' => 'desc', 'title' => 'asc'], ['Site launch', 'Orphan news', 'Summer sale', 'Winter sale']];
+        yield 'Pending ones, then title' => [['published' => 'asc', 'title' => 'desc'], ['Winter sale', 'Orphan news', 'Summer sale', 'Site launch']];
+        yield 'Unknown field' => [['content' => 'asc'], $newestFirst];
+        yield 'Unknown direction' => [['title' => 'up'], $newestFirst];
+        yield 'Not a list' => ['title', $newestFirst];
+    }
+
+    /**
+     * @param array<string, string>|string $order
+     * @param list<string>                 $expectedTitles
+     */
+    #[DataProvider('provideOrders')]
+    public function testColArticleCanBeSorted(array|string $order, array $expectedTitles): void
+    {
+        $items = $this->ok(Request::METHOD_GET, self::ARTICLES, ['query' => ['order' => $order]], 'user_admin');
+
+        self::assertSame($expectedTitles, array_column($items, 'title'));
     }
 
     public static function provideLocales(): Generator
@@ -174,6 +202,39 @@ final class NewsTest extends BaseTest
         self::assertArrayHasKey('updatedAt', $article);
         self::assertArrayNotHasKey('published', $article);
         self::assertArrayNotHasKey('translations', $article);
+    }
+
+    /**
+     * Ni ses articles en attente ni les champs réservés : un autre modérateur lit comme un visiteur.
+     */
+    public function testGetArticleShowsTheReservedFieldsToItsEditorsOnly(): void
+    {
+        foreach (['user_member', 'user_moder_1'] as $reader) {
+            self::assertArrayNotHasKey('translations', $this->ok(Request::METHOD_GET, self::ANCHOR, [], $reader));
+        }
+
+        foreach (['user_moder', 'user_admin'] as $editor) {
+            $article = $this->ok(Request::METHOD_GET, self::ANCHOR, [], $editor);
+            self::assertTrue($article['published']);
+            self::assertSame(['en' => 'Site launch', 'fr' => 'Lancement du site'], $article['translations']['title'] ?? null);
+        }
+    }
+
+    /**
+     * Non traduit, un article se lit en anglais ; un identifiant se lit en majuscules aussi.
+     */
+    public function testGetArticleNotTranslatedFallsBackToEnglish(): void
+    {
+        $article = $this->ok(Request::METHOD_GET, self::ARTICLES . '/' . strtoupper(NewsTestDataSeeder::ADMIN_ARTICLE_ID), ['headers' => ['Accept-Language' => 'fr']]);
+
+        self::assertSame(['Summer sale', NewsTestDataSeeder::ADMIN_ARTICLE_ID], [$article['title'], $article['id']]);
+    }
+
+    public function testGetArticleFailures(): void
+    {
+        $this->fails(Request::METHOD_GET, self::ARTICLES . '/' . self::UNKNOWN_ID, Response::HTTP_NOT_FOUND, ['headers' => ['Accept-Language' => 'fr']], message: 'Article introuvable.');
+        $this->fails(Request::METHOD_GET, self::ARTICLES . '/invalid-uuid', Response::HTTP_NOT_FOUND);
+        $this->fails(Request::METHOD_GET, self::ANCHOR, Response::HTTP_UNAUTHORIZED, ['auth_bearer' => $this->getToken('user_member', time() - 60)]);
     }
 
     public static function provideEditorsOfThePendingArticle(): Generator
@@ -222,19 +283,76 @@ final class NewsTest extends BaseTest
         $this->fails(Request::METHOD_GET, self::ARTICLES . '/' . $article['id'], Response::HTTP_NOT_FOUND);
     }
 
+    public static function provideAcceptedArticles(): Generator
+    {
+        $content = ['en' => 'Everything must go.'];
+
+        yield 'Shortest texts' => [['title' => ['en' => 'Ab', 'fr' => 'Cd'], 'content' => ['en' => 'ab', 'fr' => 'cd']], 'ab'];
+        // Deux octets par caractère : les bornes comptent des caractères.
+        yield 'Longest texts' => [['title' => ['en' => str_repeat('é', 100), 'fr' => str_repeat('é', 100)], 'content' => ['en' => str_repeat('é', 5000), 'fr' => str_repeat('é', 5000)]], str_repeat('e', 100)];
+        yield 'Slug cut at its longest' => [['title' => ['en' => str_repeat('ß', 100)], 'content' => $content], str_repeat('s', 128)];
+        yield 'Another alphabet' => [['title' => ['en' => '日本語'], 'content' => $content], 'ri-ben-yu'];
+        yield 'Markup, lines and emoji' => [['title' => ['en' => 'A <b>big</b> sale 👋'], 'content' => ['en' => "<script>x</script>\r\n\tTab 👋"]], 'a-b-big-b-sale'];
+        // Seule la traduction anglaise rend un titre unique.
+        yield 'English title used in French elsewhere' => [['title' => ['en' => 'Lancement du site'], 'content' => $content], 'lancement-du-site'];
+    }
+
+    /**
+     * @param array<string, array<string, string>> $payload
+     */
+    #[DataProvider('provideAcceptedArticles')]
+    public function testPostArticleKeepsTheTextsAsWritten(array $payload, string $slug): void
+    {
+        $article = $this->ok(Request::METHOD_POST, self::ARTICLES, ['json' => $payload], 'user_moder', Response::HTTP_CREATED);
+
+        self::assertSame($slug, $article['slug']);
+        self::assertSame($payload, $article['translations']);
+        self::assertSame($payload, $this->ok(Request::METHOD_GET, self::ARTICLES . '/' . $article['id'], [], 'user_moder')['translations']);
+    }
+
+    /**
+     * L'auteur, le slug et la publication ne se demandent pas.
+     */
+    public function testPostArticleIgnoresWhatItsWriterMayNotChoose(): void
+    {
+        $article = $this->ok(Request::METHOD_POST, self::ARTICLES, ['json' => [
+            'title' => ['en' => 'Spring sale'],
+            'content' => ['en' => 'Everything must go.'],
+            'published' => true,
+            'slug' => 'mine',
+            'nbComment' => 50,
+            'member' => ['userAccountId' => $this->userIdOf('user_member')],
+        ]], 'user_admin', Response::HTTP_CREATED);
+
+        self::assertSame([false, 'spring-sale', 0], [$article['published'], $article['slug'], $article['nbComment']]);
+        self::assertSame($this->userIdOf('user_admin'), $article['member']['userAccountId'] ?? null);
+        self::assertArrayNotHasKey('imageUrl', $article);
+    }
+
     public static function providePostArticleFailures(): Generator
     {
         $valid = ['title' => ['en' => 'Spring sale'], 'content' => ['en' => 'Everything must go.']];
+        $tooShort = 'This value is too short. It should have 2 characters or more.';
 
         yield 'Anonymous' => [null, $valid, Response::HTTP_UNAUTHORIZED, null];
         yield 'Member' => ['user_member', $valid, Response::HTTP_FORBIDDEN, null];
-        yield 'Content too short' => ['user_moder', ['content' => ['en' => 'A']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]'];
-        yield 'Content too long' => ['user_moder', ['content' => ['en' => str_repeat('a', 5001)]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]'];
+        yield 'Content too short' => ['user_moder', ['content' => ['en' => 'A']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: ' . $tooShort];
+        yield 'Content too long' => ['user_moder', ['content' => ['en' => str_repeat('a', 5001)]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: This value is too long. It should have 5000 characters or less.'];
         yield 'Title is a number' => ['user_moder', ['title' => ['en' => 12]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value should be of type string.'];
         yield 'Content is a number' => ['user_moder', ['content' => ['en' => 12]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: This value should be of type string.'];
-        yield 'English missing' => ['user_moder', ['title' => ['fr' => 'Soldes']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]'];
-        yield 'Unknown language' => ['user_moder', ['title' => ['en' => 'Spring sale', 'de' => 'Frühling']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[de]'];
+        yield 'English missing' => ['user_moder', ['title' => ['fr' => 'Soldes']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This field is missing.'];
+        yield 'Unknown language' => ['user_moder', ['title' => ['en' => 'Spring sale', 'de' => 'Frühling']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[de]: This field was not expected.'];
+        yield 'Title too long' => ['user_moder', ['title' => ['en' => str_repeat('é', 101)]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value is too long. It should have 100 characters or less.'];
+        yield 'French too short, twice' => ['user_moder', ['title' => ['en' => 'Good', 'fr' => 'x'], 'content' => ['en' => 'Good', 'fr' => 'x']], Response::HTTP_UNPROCESSABLE_ENTITY, "title[fr]: {$tooShort}\ncontent[fr]: {$tooShort}"];
+        yield 'French empty' => ['user_moder', ['title' => ['en' => 'Good', 'fr' => null]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[fr]: This value should not be blank.'];
+        yield 'Nothing' => ['user_moder', [], Response::HTTP_UNPROCESSABLE_ENTITY, "title: This value should not be blank.\ncontent: This value should not be blank."];
+        yield 'Title in one language only' => ['user_moder', ['title' => 'Spring sale'] + $valid, Response::HTTP_BAD_REQUEST, null];
+        yield 'Title is null' => ['user_moder', ['title' => null] + $valid, Response::HTTP_BAD_REQUEST, null];
+        yield 'Control character' => ['user_moder', ['title' => ['en' => "Spring\0sale"]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'A text cannot contain control characters.'];
+        yield 'Title without letter nor digit' => ['user_moder', ['title' => ['en' => '!!!']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'The title or name must contain at least one letter or digit.'];
         yield 'Title already used' => ['user_moder', ['title' => ['en' => 'Summer sale']] + $valid, Response::HTTP_CONFLICT, 'An article already has this title.'];
+        yield 'Title already used, written otherwise' => ['user_moder', ['title' => ['en' => 'SUMMER  sale!']] + $valid, Response::HTTP_CONFLICT, 'An article already has this title.'];
+        yield 'Title of a pending article' => ['user_moder_1', ['title' => ['en' => 'Winter sale']] + $valid, Response::HTTP_CONFLICT, 'An article already has this title.'];
     }
 
     /**
@@ -263,15 +381,67 @@ final class NewsTest extends BaseTest
         self::assertSame(['Winter sale', ...self::PUBLISHED], array_column($this->ok(Request::METHOD_GET, self::ARTICLES), 'title'));
     }
 
+    /**
+     * Une langue absente du champ envoyé est effacée ; un champ absent, ou `null`, ne change pas.
+     */
+    public function testPatchArticleReplacesAWholeTranslatedField(): void
+    {
+        $article = $this->patch(self::ANCHOR, ['title' => ['en' => 'Site Launch!'], 'content' => null], 'user_moder');
+
+        self::assertSame(['en' => 'Site Launch!'], $article['translations']['title'] ?? null);
+        self::assertSame(['en' => 'The site is online.', 'fr' => 'Le site est en ligne.'], $article['translations']['content'] ?? null);
+        self::assertSame(['site-launch', true], [$article['slug'], $article['published']]);
+        self::assertGreaterThan($article['createdAt'], $article['updatedAt']);
+    }
+
+    /**
+     * Même `published` à `null`, qu'un modérateur a donc le droit d'envoyer.
+     */
+    public function testPatchArticleWithNothingToChangeLeavesItAsItWas(): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ANCHOR, [], 'user_moder');
+
+        self::assertSame($before, $this->patch(self::ANCHOR, ['title' => null, 'content' => null, 'published' => null], 'user_moder'));
+        self::assertSame($before, $this->patch(self::ANCHOR, ['title' => ['fr' => 'Lancement du site', 'en' => 'Site launch']], 'user_moder'));
+    }
+
+    /**
+     * Retiré, l'article disparaît pour les autres avec ses commentaires, qu'il retrouve republié.
+     */
+    public function testPatchArticleUnpublishesItWithItsComments(): void
+    {
+        $comments = self::COMMENTS . '?article=' . NewsTestDataSeeder::ANCHOR_ID;
+
+        self::assertFalse($this->patch(self::ANCHOR, ['published' => false], 'user_admin')['published']);
+        $this->fails(Request::METHOD_GET, self::ANCHOR, Response::HTTP_NOT_FOUND, [], 'user_member');
+        $this->fails(Request::METHOD_GET, $comments, Response::HTTP_NOT_FOUND, [], 'user_member');
+        self::assertSame(['Summer sale'], array_column($this->ok(Request::METHOD_GET, self::ARTICLES), 'title'));
+
+        self::assertTrue($this->patch(self::ANCHOR, ['published' => true], 'user_admin')['published']);
+        self::assertCount(2, $this->ok(Request::METHOD_GET, $comments));
+    }
+
+    public function testPatchArticleWithoutAuthorIsLeftToTheAdministrator(): void
+    {
+        $orphan = self::ARTICLES . '/' . NewsTestDataSeeder::ORPHAN_ID;
+
+        self::assertSame('Fixed.', $this->patch($orphan, ['content' => ['en' => 'Fixed.']], 'user_admin')['content']);
+        $this->fails(Request::METHOD_PATCH, $orphan, Response::HTTP_FORBIDDEN, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => ['content' => ['en' => 'Taken.']]], 'user_moder');
+    }
+
     public static function providePatchArticleFailures(): Generator
     {
         yield 'Its author publishing' => [self::ANCHOR, ['published' => false], 'user_moder', Response::HTTP_FORBIDDEN, 'Only the administrator can publish or unpublish an article.'];
         yield 'Another moderator' => [self::ANCHOR, ['content' => ['en' => 'Hijacked.']], 'user_moder_1', Response::HTTP_FORBIDDEN, 'Only the administrator or the moderator who wrote this article can change it.'];
         yield 'Member' => [self::ANCHOR, ['content' => ['en' => 'Hijacked.']], 'user_member', Response::HTTP_FORBIDDEN, null];
         yield 'Title of another article' => [self::ANCHOR, ['title' => ['en' => 'Summer sale']], 'user_admin', Response::HTTP_CONFLICT, 'An article already has this title.'];
-        yield 'Title too short' => [self::ANCHOR, ['title' => ['en' => 'A']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]'];
+        yield 'Title too short' => [self::ANCHOR, ['title' => ['en' => 'A']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value is too short. It should have 2 characters or more.'];
         yield 'Title is a number' => [self::ANCHOR, ['title' => ['en' => 12]], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value should be of type string.'];
         yield 'Content is a number' => [self::ANCHOR, ['content' => ['en' => 12]], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: This value should be of type string.'];
+        yield 'Its author publishing what is already published' => [self::ANCHOR, ['published' => true], 'user_moder', Response::HTTP_FORBIDDEN, 'Only the administrator can publish or unpublish an article.'];
+        yield 'No language' => [self::ANCHOR, ['title' => []], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This field is missing.'];
+        yield 'French alone' => [self::ANCHOR, ['title' => ['fr' => 'Titre']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This field is missing.'];
+        yield 'Publication is a text' => [self::ANCHOR, ['published' => 'false'], 'user_admin', Response::HTTP_BAD_REQUEST, null];
         yield 'Without image' => [self::PENDING, ['published' => true], 'user_admin', Response::HTTP_CONFLICT, 'An article cannot be published without an image.'];
         yield 'Unknown article' => [self::ARTICLES . '/' . self::UNKNOWN_ID, ['published' => true], 'user_admin', Response::HTTP_NOT_FOUND, null];
     }
@@ -283,6 +453,30 @@ final class NewsTest extends BaseTest
     public function testPatchArticleFailures(string $url, array $payload, string $username, int $code, ?string $message): void
     {
         $this->fails(Request::METHOD_PATCH, $url, $code, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => $payload], $username, $message);
+    }
+
+    /**
+     * Tout ou rien : la correction qui accompagne une publication refusée n'est pas gardée.
+     */
+    public function testPatchArticleRefusedChangesNothing(): void
+    {
+        $headers = ['headers' => ['Content-Type' => self::MERGE_PATCH, 'Accept-Language' => 'fr']];
+
+        $this->fails(Request::METHOD_PATCH, self::PENDING, Response::HTTP_FORBIDDEN, $headers + ['json' => ['content' => ['en' => 'Changed.'], 'published' => true]], 'user_moder', "Seul l'administrateur peut publier ou dépublier un article.");
+        $this->fails(Request::METHOD_PATCH, self::PENDING, Response::HTTP_CONFLICT, $headers + ['json' => ['content' => ['en' => 'Changed.'], 'published' => true]], 'user_admin');
+
+        $article = $this->ok(Request::METHOD_GET, self::PENDING, [], 'user_moder');
+        self::assertSame(['Content of Winter sale', false], [$article['content'], $article['published']]);
+    }
+
+    public function testDeleteArticleByTheAdministratorEvenWithoutAuthor(): void
+    {
+        $orphan = self::ARTICLES . '/' . NewsTestDataSeeder::ORPHAN_ID;
+
+        $this->fails(Request::METHOD_DELETE, $orphan, Response::HTTP_FORBIDDEN, [], 'user_moder');
+        $this->ok(Request::METHOD_DELETE, $orphan, [], 'user_admin', Response::HTTP_NO_CONTENT);
+        $this->fails(Request::METHOD_DELETE, $orphan, Response::HTTP_NOT_FOUND, [], 'user_admin', 'Article not found.');
+        self::assertCount(3, $this->ok(Request::METHOD_GET, self::ARTICLES, [], 'user_admin'));
     }
 
     public function testDeleteArticleByItsAuthorTakesItsCommentsAndItsImage(): void
@@ -335,9 +529,47 @@ final class NewsTest extends BaseTest
         self::assertSame('/uploads/images/community/news/' . NewsTestDataSeeder::ANCHOR_IMAGE, $this->ok(Request::METHOD_GET, self::ANCHOR)['imageUrl']);
     }
 
-    public function testPostImageRejectsAFileThatIsNotAnImage(): void
+    public static function provideImageFailures(): Generator
     {
-        $this->fails(Request::METHOD_POST, self::ANCHOR . '/image', Response::HTTP_UNPROCESSABLE_ENTITY, $this->imageUpload('not an image'), 'user_moder');
+        $png = base64_decode(self::PNG, true);
+
+        yield 'Anonymous' => [null, $png, Response::HTTP_UNAUTHORIZED, null];
+        yield 'Member' => ['user_member', $png, Response::HTTP_FORBIDDEN, null];
+        yield 'Unknown article' => ['user_moder', $png, Response::HTTP_NOT_FOUND, 'Article introuvable.', self::ARTICLES . '/' . self::UNKNOWN_ID];
+        yield 'Not an image' => ['user_moder', 'not an image', Response::HTTP_UNPROCESSABLE_ENTITY, 'Veuillez envoyer une image valide (PNG ou JPEG) : « text/plain » reçu.'];
+        yield 'A GIF' => ['user_moder', "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xFF\xFF\xFF!\xF9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;", Response::HTTP_UNPROCESSABLE_ENTITY, 'Veuillez envoyer une image valide (PNG ou JPEG) : « image/gif » reçu.'];
+        yield 'Too wide' => ['user_moder', self::pngOf(1281, 960), Response::HTTP_UNPROCESSABLE_ENTITY, "L'image doit mesurer au plus 1280x960 pixels."];
+        yield 'Too high' => ['user_moder', self::pngOf(1280, 961), Response::HTTP_UNPROCESSABLE_ENTITY, "L'image doit mesurer au plus 1280x960 pixels."];
+        yield 'Too heavy' => ['user_moder', $png . str_repeat('x', 2 * 1024 * 1024), Response::HTTP_UNPROCESSABLE_ENTITY, "L'image doit peser au plus 2097152 octets."];
+        yield 'Empty' => ['user_moder', '', Response::HTTP_UNPROCESSABLE_ENTITY, 'Veuillez envoyer une image.'];
+    }
+
+    /**
+     * Un dépôt refusé ne laisse rien, et l'article garde son image.
+     */
+    #[DataProvider('provideImageFailures')]
+    public function testPostImageFailures(?string $username, string $contents, int $code, ?string $message, string $article = self::ANCHOR): void
+    {
+        $upload = $this->imageUpload($contents);
+        $upload['headers'] = ['Content-Type' => 'multipart/form-data', 'Accept-Language' => 'fr'];
+
+        $this->fails(Request::METHOD_POST, $article . '/image', $code, $upload, $username, $message);
+
+        self::assertSame([], InMemoryArticleImageStorage::stored());
+        self::assertSame('/uploads/images/community/news/' . NewsTestDataSeeder::ANCHOR_IMAGE, $this->ok(Request::METHOD_GET, self::ANCHOR)['imageUrl']);
+    }
+
+    public function testPostImageWithoutFileIsRefused(): void
+    {
+        $this->fails(Request::METHOD_POST, self::ANCHOR . '/image', Response::HTTP_UNPROCESSABLE_ENTITY, ['headers' => ['Content-Type' => 'multipart/form-data']], 'user_moder', 'imageFile: Please upload an image.');
+    }
+
+    public function testPostImageAtItsLargest(): void
+    {
+        $article = $this->ok(Request::METHOD_POST, self::ANCHOR . '/image', $this->imageUpload(self::pngOf(1280, 960)), 'user_moder');
+
+        self::assertTrue(InMemoryArticleImageStorage::has(basename((string) $article['imageUrl'])));
+        self::assertTrue($article['published']);
     }
 
     // ------------------------------------------------------------------ commentaires
@@ -359,18 +591,44 @@ final class NewsTest extends BaseTest
         self::assertNull($comments[1]['member']['username'] ?? null);
     }
 
+    public static function provideCommentPages(): Generator
+    {
+        yield 'First page' => [['itemsPerPage' => '1'], ['Great article!']];
+        yield 'Second page' => [['itemsPerPage' => '1', 'page' => '2'], ['Nice reading.']];
+        yield 'After the last page' => [['page' => '5'], []];
+        yield 'Unreadable page' => [['page' => 'abc'], ['Great article!', 'Nice reading.']];
+        yield 'The order cannot be changed' => [['order' => ['createdAt' => 'desc']], ['Great article!', 'Nice reading.']];
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @param list<string>         $expected
+     */
+    #[DataProvider('provideCommentPages')]
+    public function testColCommentIsPaginated(array $query, array $expected): void
+    {
+        $response = $this->request(Request::METHOD_GET, self::COMMENTS, ['query' => ['article' => strtoupper(NewsTestDataSeeder::ANCHOR_ID)] + $query]);
+
+        self::assertNotNull($response);
+        self::assertSame($expected, array_column($response->toArray(), 'content'));
+        self::assertSame('2', $response->getHeaders()['x-total-count'][0]);
+        self::assertSame(isset($query['itemsPerPage']) ? '2' : '1', $response->getHeaders()['x-total-pages'][0]);
+    }
+
     public static function provideColCommentFailures(): Generator
     {
         yield 'Without article' => [[], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value should not be blank.'];
         yield 'Empty article' => [['article' => ''], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value should not be blank.'];
         yield 'Invalid article' => [['article' => 'invalid-uuid'], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value is not a valid UUID.'];
-        yield 'Unknown article' => [['article' => self::UNKNOWN_ID], null, Response::HTTP_NOT_FOUND];
+        yield 'Several articles' => [['article' => [NewsTestDataSeeder::ANCHOR_ID]], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value should be of type string.'];
+        yield 'Unreadable article' => [['article' => "\xFF"], null, Response::HTTP_UNPROCESSABLE_ENTITY, 'article: This value is not a valid UUID.'];
+        yield 'Unknown article' => [['article' => self::UNKNOWN_ID], null, Response::HTTP_NOT_FOUND, 'Article not found.'];
         yield 'Pending article, as a visitor' => [['article' => NewsTestDataSeeder::PENDING_ID], null, Response::HTTP_NOT_FOUND];
         yield 'Pending article, as another moderator' => [['article' => NewsTestDataSeeder::PENDING_ID], 'user_moder_1', Response::HTTP_NOT_FOUND];
     }
 
     /**
-     * @param array<string, string> $query
+     * @param array<string, mixed> $query
      */
     #[DataProvider('provideColCommentFailures')]
     public function testColCommentFailures(array $query, ?string $username, int $code, ?string $message = null): void
@@ -401,20 +659,79 @@ final class NewsTest extends BaseTest
         self::assertCount(3, $this->ok(Request::METHOD_GET, self::COMMENTS, ['query' => ['article' => NewsTestDataSeeder::ANCHOR_ID]]));
     }
 
-    public static function providePostCommentFailures(): Generator
+    public static function provideAcceptedComments(): Generator
     {
-        yield 'Anonymous' => [null, NewsTestDataSeeder::ANCHOR_ID, 'Great article!', Response::HTTP_UNAUTHORIZED];
-        yield 'Pending article, even by its author' => ['user_moder', NewsTestDataSeeder::PENDING_ID, 'Great article!', Response::HTTP_NOT_FOUND];
-        yield 'Unknown article' => ['user_member', self::UNKNOWN_ID, 'Great article!', Response::HTTP_NOT_FOUND];
-        yield 'Invalid article' => ['user_member', 'invalid-uuid', 'Great article!', Response::HTTP_UNPROCESSABLE_ENTITY];
-        yield 'Too short' => ['user_member', NewsTestDataSeeder::ANCHOR_ID, 'Ok', Response::HTTP_UNPROCESSABLE_ENTITY];
-        yield 'Too long' => ['user_member', NewsTestDataSeeder::ANCHOR_ID, str_repeat('a', 1001), Response::HTTP_UNPROCESSABLE_ENTITY];
+        yield 'Shortest' => ['abcde'];
+        yield 'Longest, with accents' => [str_repeat('é', 1000)];
+        yield 'Several lines, markup and emoji' => ["One\r\n\t<b>two</b> 👋"];
     }
 
-    #[DataProvider('providePostCommentFailures')]
-    public function testPostCommentFailures(?string $username, string $articleId, string $content, int $code): void
+    /**
+     * L'auteur est celui qui écrit, quoi que dise le corps.
+     */
+    #[DataProvider('provideAcceptedComments')]
+    public function testPostCommentKeepsTheTextAsWritten(string $content): void
     {
-        $this->fails(Request::METHOD_POST, self::COMMENTS, $code, ['json' => ['articleId' => $articleId, 'content' => $content]], $username);
+        $comment = $this->ok(Request::METHOD_POST, self::COMMENTS, ['json' => [
+            'articleId' => NewsTestDataSeeder::ANCHOR_ID,
+            'content' => $content,
+            'authorId' => $this->userIdOf('user_admin'),
+            'member' => ['userAccountId' => $this->userIdOf('user_admin')],
+        ]], 'user_member', Response::HTTP_CREATED);
+
+        self::assertSame($content, $comment['content']);
+        self::assertSame($this->userIdOf('user_member'), $comment['member']['userAccountId'] ?? null);
+        self::assertSame($comment['createdAt'], $comment['updatedAt']);
+        self::assertSame($content, $this->ok(Request::METHOD_GET, self::COMMENTS . '/' . $comment['id'], [], 'user_member')['content']);
+    }
+
+    public static function providePostCommentFailures(): Generator
+    {
+        $anchor = ['articleId' => NewsTestDataSeeder::ANCHOR_ID];
+        $comment = ['content' => 'Great article!'];
+
+        yield 'Anonymous' => [null, $anchor + $comment, Response::HTTP_UNAUTHORIZED, null];
+        yield 'Pending article, even by its author' => ['user_moder', ['articleId' => NewsTestDataSeeder::PENDING_ID] + $comment, Response::HTTP_NOT_FOUND, 'Article introuvable.'];
+        yield 'Unknown article' => ['user_member', ['articleId' => self::UNKNOWN_ID] + $comment, Response::HTTP_NOT_FOUND, 'Article introuvable.'];
+        yield 'Invalid article' => ['user_member', ['articleId' => 'invalid-uuid'] + $comment, Response::HTTP_UNPROCESSABLE_ENTITY, "articleId: Cette valeur n'est pas un UUID valide."];
+        yield 'Too short' => ['user_member', $anchor + ['content' => 'Oups'], Response::HTTP_UNPROCESSABLE_ENTITY, 'content: Le commentaire doit contenir au moins 5 caractères.'];
+        yield 'Too long' => ['user_member', $anchor + ['content' => str_repeat('é', 1001)], Response::HTTP_UNPROCESSABLE_ENTITY, 'content: Le commentaire doit contenir au plus 1000 caractères.'];
+        yield 'Nothing' => ['user_member', [], Response::HTTP_UNPROCESSABLE_ENTITY, "articleId: Cette valeur ne doit pas être vide.\ncontent: Cette valeur ne doit pas être vide."];
+        yield 'Content is null' => ['user_member', $anchor + ['content' => null], Response::HTTP_BAD_REQUEST, null];
+        yield 'Content is a number' => ['user_member', $anchor + ['content' => 12345], Response::HTTP_BAD_REQUEST, null];
+        yield 'Control character' => ['user_member', $anchor + ['content' => "Great\x01 article"], Response::HTTP_UNPROCESSABLE_ENTITY, null];
+    }
+
+    /**
+     * Un refus n'est pas compté.
+     *
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('providePostCommentFailures')]
+    public function testPostCommentFailures(?string $username, array $payload, int $code, ?string $message): void
+    {
+        $this->fails(Request::METHOD_POST, self::COMMENTS, $code, ['headers' => ['Accept-Language' => 'fr'], 'json' => $payload], $username, $message);
+
+        self::assertSame(2, $this->ok(Request::METHOD_GET, self::ANCHOR)['nbComment']);
+    }
+
+    /**
+     * Le commentaire ne change ni d'article, ni d'auteur, ni de date de création, même corrigé par un modérateur.
+     */
+    public function testPatchCommentChangesItsContentOnly(): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::MEMBER_COMMENT, [], 'user_member');
+        $after = $this->patch(self::MEMBER_COMMENT, ['content' => '  Moderated.  ', 'articleId' => NewsTestDataSeeder::ADMIN_ARTICLE_ID], 'user_moder');
+
+        self::assertGreaterThan($before['updatedAt'], $after['updatedAt']);
+        self::assertSame(['content' => 'Moderated.', 'updatedAt' => $after['updatedAt']] + $before, ['content' => $after['content'], 'updatedAt' => $after['updatedAt']] + $after);
+    }
+
+    public function testPatchCommentWithTheSameContentLeavesItAsItWas(): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::MEMBER_COMMENT, [], 'user_member');
+
+        self::assertSame($before, $this->patch(self::MEMBER_COMMENT, ['content' => 'Great article!'], 'user_member'));
     }
 
     public static function provideCommentEditors(): Generator
@@ -454,7 +771,10 @@ final class NewsTest extends BaseTest
         yield 'Get, anonymous' => [Request::METHOD_GET, self::MEMBER_COMMENT, [], null, Response::HTTP_UNAUTHORIZED, null];
         yield 'Get, another member' => [Request::METHOD_GET, self::MEMBER_COMMENT, [], 'user_member_1', Response::HTTP_FORBIDDEN, $denied];
         yield 'Patch, another member' => [Request::METHOD_PATCH, self::MEMBER_COMMENT, $patch, 'user_member_1', Response::HTTP_FORBIDDEN, $denied];
-        yield 'Patch, too short' => [Request::METHOD_PATCH, self::MEMBER_COMMENT, ['json' => ['content' => 'Ok']] + $patch, 'user_member', Response::HTTP_UNPROCESSABLE_ENTITY, null];
+        yield 'Patch, too short' => [Request::METHOD_PATCH, self::MEMBER_COMMENT, ['json' => ['content' => 'Ok']] + $patch, 'user_member', Response::HTTP_UNPROCESSABLE_ENTITY, 'content: The comment must be at least 5 characters long.'];
+        yield 'Patch, nothing' => [Request::METHOD_PATCH, self::MEMBER_COMMENT, ['json' => []] + $patch, 'user_member', Response::HTTP_UNPROCESSABLE_ENTITY, 'content: This value should not be blank.'];
+        yield 'Patch, unknown' => [Request::METHOD_PATCH, self::COMMENTS . '/' . self::UNKNOWN_ID, $patch, 'user_admin', Response::HTTP_NOT_FOUND, 'Comment not found.'];
+        yield 'Patch, anonymous' => [Request::METHOD_PATCH, self::MEMBER_COMMENT, $patch, null, Response::HTTP_UNAUTHORIZED, null];
         yield 'Delete, anonymous' => [Request::METHOD_DELETE, self::MEMBER_COMMENT, [], null, Response::HTTP_UNAUTHORIZED, null];
         yield 'Delete, another member' => [Request::METHOD_DELETE, self::MEMBER_COMMENT, [], 'user_member_1', Response::HTTP_FORBIDDEN, $denied];
         yield 'Get, unknown' => [Request::METHOD_GET, self::COMMENTS . '/' . self::UNKNOWN_ID, [], 'user_admin', Response::HTTP_NOT_FOUND, null];
@@ -522,7 +842,7 @@ final class NewsTest extends BaseTest
         self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
 
         if (null !== $message) {
-            self::assertStringContainsString($message, $response->getContent(false));
+            self::assertSame($message, $response->toArray(false)['detail'] ?? null);
         }
     }
 
@@ -561,6 +881,16 @@ final class NewsTest extends BaseTest
             'headers' => ['Content-Type' => 'multipart/form-data'],
             'extra' => ['files' => ['imageFile' => new UploadedFile($this->tempFile($contents), 'article.png', 'image/png', null, true)]],
         ];
+    }
+
+    /**
+     * L'en-tête d'un PNG de cette taille : `getimagesize()` n'en lit pas plus.
+     */
+    private static function pngOf(int $width, int $height): string
+    {
+        $header = 'IHDR' . pack('NNC5', $width, $height, 8, 2, 0, 0, 0);
+
+        return "\x89PNG\r\n\x1A\n" . pack('N', 13) . $header . pack('N', crc32($header));
     }
 
     private function tempFile(string $contents): string
