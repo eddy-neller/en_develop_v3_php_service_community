@@ -415,7 +415,7 @@ Le tri client reste prioritaire ; l'identifiant n'intervient qu'en départage.
 La base (image `postgres:*-alpine`) compare les textes octet par octet, malgré sa collation
 `en_US.utf8` : « Éclair » et « zebra » y passent après « Zoo ». Un titre se trie donc par son slug, sans
 casse ni accents, en SQL (`'title' => 's.slug'`) comme en mémoire. Un texte sans slug, comme le titre
-d'un morceau, se trie par `SEARCHABLE(s.title)`. Le pseudo d'un membre garde encore l'ordre d'octets.
+d'un morceau ou le pseudo d'un membre, se trie par `SEARCHABLE(s.title)`.
 
 ---
 

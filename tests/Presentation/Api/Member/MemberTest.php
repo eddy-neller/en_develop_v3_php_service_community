@@ -247,6 +247,18 @@ final class MemberTest extends BaseTest
         }
     }
 
+    public function testAUsernameIsSortedWithoutItsCaseNorItsAccents(): void
+    {
+        foreach (['Zack', 'zoe', 'Éric', 'anna'] as $username) {
+            $this->addActiveMember('user_' . $username, $username);
+        }
+
+        $sorted = ['anna', 'Éric', 'venom', 'Zack', 'zoe'];
+
+        self::assertSame($sorted, array_column($this->ok(Request::METHOD_GET, self::OTHERS, [], 'user_moder'), 'username'));
+        self::assertSame(array_reverse($sorted), array_column($this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => ['username' => 'desc']]], 'user_admin'), 'username'));
+    }
+
     public function testTheDirectoryNeverShowsItsReader(): void
     {
         $this->addActiveMember('user_admin', 'anna');

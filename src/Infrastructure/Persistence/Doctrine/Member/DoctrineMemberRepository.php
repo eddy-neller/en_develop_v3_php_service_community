@@ -15,8 +15,12 @@ use LogicException;
 
 final readonly class DoctrineMemberRepository implements MemberRepositoryInterface
 {
+    /**
+     * Champ exposé par l'API → expression de tri. Le pseudo se trie sans casse ni accents, comme il se
+     * cherche : la base rangerait « zoe » et « Éric » après « Zack ».
+     */
     private const array SORTABLE_FIELDS = [
-        'username' => 'm.username',
+        'username' => 'SEARCHABLE(m.username)',
         'createdAt' => 'm.createdAt',
     ];
 
