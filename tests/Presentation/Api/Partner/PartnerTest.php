@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Presentation\Api\Partner;
 
+use App\Application\Member\Port\MemberRepositoryInterface;
 use App\Application\Partner\Port\PartnerRepositoryInterface;
 use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Member\Model\Member;
+use App\Domain\Member\ValueObject\MemberUsername;
+use App\Domain\Member\ValueObject\UserAccountId;
 use App\Tests\Infrastructure\Double\Storage\InMemoryPartnerImageStorage;
 use App\Tests\Presentation\Api\BaseTest;
+use DateTimeImmutable;
+use DateTimeInterface;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -103,27 +109,111 @@ final class PartnerTest extends BaseTest
         parent::tearDown();
     }
 
-    public static function provideColPartner(): Generator
+    public function testColPartner(): void
     {
-        $assertions = [BaseTest::ASSERTION_TYPE['SERIALIZATION'] => self::COLLECTION_SERIALIZATION];
-
-        yield 'Normal' => [[], $assertions];
-
-        yield 'Pagin' => [
-            ['query' => self::generateQuery(['page' => 2, 'ipp' => self::PAGIN_IPP])],
-            $assertions,
-        ];
-
-        yield 'Order' => [
-            ['query' => self::generateQuery(['filters' => [['filter' => 'order', 'field' => 'title', 'sort' => 'DESC']]])],
-            $assertions,
-        ];
+        $this->testSuccess(Request::METHOD_GET, self::URL_API_OPE, [], Response::HTTP_OK, [
+            BaseTest::ASSERTION_TYPE['SERIALIZATION'] => self::COLLECTION_SERIALIZATION,
+        ]);
     }
 
-    #[DataProvider('provideColPartner')]
-    public function testColPartner(array $options, array $asserts): void
+    /**
+     * @param array<string, mixed> $query
+     * @param list<int>            $expected numéros des partenaires attendus, dans l'ordre
+     */
+    #[DataProvider('provideLists')]
+    public function testColPartnerReturnsExactlyTheRequestedPage(?string $user, array $query, array $expected, int $total, int $pages): void
     {
-        $this->testSuccess(Request::METHOD_GET, self::URL_API_OPE, $options, Response::HTTP_OK, $asserts);
+        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, ['query' => $query] + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        self::assertSame(
+            array_map(static fn (int $index): string => 'Partner ' . $index, $expected),
+            array_column($response->toArray(), 'title'),
+        );
+        self::assertSame((string) $total, $response->getHeaders()['x-total-count'][0]);
+        self::assertSame((string) $pages, $response->getHeaders()['x-total-pages'][0]);
+    }
+
+    public static function provideLists(): Generator
+    {
+        $visible = [3, 2, 1];
+        $all = [5, 4, 3, 2, 1];
+
+        // Le nombre de pages ne trahit pas non plus les partenaires en attente.
+        yield 'Last page of a visitor' => [null, ['page' => 2, 'itemsPerPage' => 2], [1], 3, 2];
+        yield 'Last page of the owner' => [self::OWNER, ['page' => 2, 'itemsPerPage' => 2], [2, 1], 4, 2];
+        yield 'Middle page of an administrator' => ['user_admin', ['page' => 2, 'itemsPerPage' => 2], [3, 2], 5, 3];
+        yield 'Page after the last one' => [null, ['page' => 99], [], 3, 1];
+
+        yield 'Moderator asking for pending ones' => ['user_moder', ['published' => 'false'], [], 0, 0];
+        yield 'Another member asking for pending ones' => ['user_member_1', ['published' => 'false'], [], 0, 0];
+        yield 'Owner asking for published ones' => [self::OWNER, ['published' => 'true'], $visible, 3, 1];
+        yield 'Unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 5, 1];
+
+        // Un tri illisible est ignoré, jamais refusé : l'ordre par défaut répond.
+        yield 'Field that cannot be sorted' => [null, ['order' => ['url' => 'asc']], $visible, 3, 1];
+        yield 'Unknown sort direction' => [null, ['order' => ['title' => 'sideways']], $visible, 3, 1];
+
+        yield 'Search in the url' => [null, ['q' => 'partner-2.example'], [2], 1, 1];
+        yield 'Search in the English description' => [null, ['q' => 'DESCRIPTION 1'], [1], 1, 1];
+        yield 'Search without any result' => [null, ['q' => 'absent'], [], 0, 0];
+        yield 'Search for a percent sign' => [null, ['q' => '%'], [], 0, 0];
+    }
+
+    public function testColPartnerSortsPendingOnesFirstForTheAdministrator(): void
+    {
+        $partners = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => ['published' => 'asc']]], 'user_admin');
+
+        self::assertSame([false, false, true, true, true], array_column($partners, 'published'));
+    }
+
+    /**
+     * Le pseudo du propriétaire ne se montre qu'à l'administrateur : le chercher le trahirait aux
+     * autres, propriétaire compris.
+     */
+    public function testColPartnerIsSearchedByOwnerForTheAdministratorOnly(): void
+    {
+        $members = self::getContainer()->get(MemberRepositoryInterface::class);
+        $transactional = self::getContainer()->get(TransactionalInterface::class);
+        self::assertInstanceOf(MemberRepositoryInterface::class, $members);
+        self::assertInstanceOf(TransactionalInterface::class, $transactional);
+        $transactional->transactional(function () use ($members): void {
+            $at = new DateTimeImmutable('2026-01-01 10:00:00');
+            $members->add(Member::provision(UserAccountId::fromString($this->userIdOf(self::OWNER)), MemberUsername::fromString('zebulon'), $at, $at));
+        });
+
+        $titles = fn (?string $user): array => array_column($this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => 'ZEBU']], $user), 'title');
+
+        self::assertSame(['Partner 4', 'Partner 3', 'Partner 2', 'Partner 1'], $titles('user_admin'));
+        self::assertSame([], $titles(null));
+        self::assertSame([], $titles('user_moder'));
+        self::assertSame([], $titles(self::OWNER));
+    }
+
+    /**
+     * Les partenaires de test se rangent de la même façon par clics, titre ou création : l'ancre est
+     * renommée et visitée pour que chaque tri donne un ordre qui lui est propre.
+     *
+     * @param array<string, string> $order
+     * @param list<string>          $expected
+     */
+    #[DataProvider('provideSorts')]
+    public function testColPartnerSortsOnTheRequestedField(array $order, array $expected): void
+    {
+        $this->patch(['title' => 'A renamed partner']);
+
+        $partners = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => $order]]);
+
+        self::assertSame($expected, array_column($partners, 'title'));
+    }
+
+    public static function provideSorts(): Generator
+    {
+        yield 'Title' => [['title' => 'asc'], ['A renamed partner', 'Partner 1', 'Partner 2']];
+        yield 'Creation' => [['createdAt' => 'asc'], ['Partner 1', 'Partner 2', 'A renamed partner']];
+        yield 'Clicks' => [['nbClic' => 'asc'], ['Partner 1', 'Partner 2', 'A renamed partner']];
+        yield 'Clicks by default, most clicked first' => [[], ['A renamed partner', 'Partner 2', 'Partner 1']];
     }
 
     public static function provideReaders(): Generator
@@ -175,16 +265,6 @@ final class PartnerTest extends BaseTest
         self::assertSame('/uploads/images/community/partner/' . PartnerTestDataSeeder::ANCHOR_IMAGE, $items[1]['imageUrl']);
     }
 
-    public function testColPartnerCanBeSortedByTitle(): void
-    {
-        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, [
-            'query' => ['order' => ['title' => 'asc']],
-        ]);
-
-        self::assertNotNull($response);
-        self::assertSame(['Partner 1', 'Partner 2', 'Partner 3'], array_column($response->toArray(), 'title'));
-    }
-
     public static function provideGetPartnerLocale(): Generator
     {
         yield 'English by default' => [[], 'Description 3'];
@@ -230,6 +310,29 @@ final class PartnerTest extends BaseTest
         ]);
 
         self::assertSame(['en' => 'Description 4'], $result['translations']['description'] ?? null);
+    }
+
+    /**
+     * `published` ne se montre qu'à qui la réponse apprend quelque chose, `userAccountId` et
+     * `translations` à l'administrateur seul.
+     *
+     * @param list<string> $expected champs réservés que ce lecteur reçoit
+     */
+    #[DataProvider('provideReservedFields')]
+    public function testGetPublishedPartnerShowsEachReaderItsFields(?string $username, array $expected): void
+    {
+        $partner = $this->ok(Request::METHOD_GET, self::ITEM, [], $username);
+
+        self::assertSame($expected, array_values(array_intersect(['published', 'userAccountId', 'translations'], array_keys($partner))));
+    }
+
+    public static function provideReservedFields(): Generator
+    {
+        yield 'Visitor' => [null, []];
+        yield 'Another member' => ['user_member_1', []];
+        yield 'Moderator' => ['user_moder', []];
+        yield 'Owner' => [self::OWNER, ['published']];
+        yield 'Administrator' => ['user_admin', ['published', 'userAccountId', 'translations']];
     }
 
     public static function provideStrangersToThePendingPartner(): Generator
@@ -286,6 +389,98 @@ final class PartnerTest extends BaseTest
         ]);
     }
 
+    public function testPostPartnerAsAModeratorIsPendingAndOwnedByHim(): void
+    {
+        $partner = $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => self::PAYLOAD], 'user_moder', Response::HTTP_CREATED);
+
+        self::assertFalse($partner['published']);
+        self::assertSame($this->userIdOf('user_moder'), $this->ok(Request::METHOD_GET, self::URL_API_OPE . '/' . $partner['id'], [], 'user_admin')['userAccountId']);
+    }
+
+    /**
+     * La casse d'un identifiant n'a pas de sens : écrit en majuscules, il désigne le même membre.
+     */
+    public function testPostPartnerRecognisesItsOwnerWhateverTheCase(): void
+    {
+        $partner = $this->ok(Request::METHOD_POST, self::URL_API_OPE, [
+            'json' => ['userAccountId' => strtoupper($this->userIdOf('user_member_1'))] + self::PAYLOAD,
+        ], 'user_admin', Response::HTTP_CREATED);
+
+        self::assertSame('Café Crème', $this->ok(Request::METHOD_GET, self::URL_API_OPE . '/' . $partner['id'], [], 'user_member_1')['title']);
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('provideAcceptedPosts')]
+    public function testPostPartnerAccepts(array $changes, array $expected): void
+    {
+        $posted = $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => $changes + self::PAYLOAD], self::OWNER, Response::HTTP_CREATED);
+        self::assertSame($posted['createdAt'], $posted['updatedAt']);
+
+        $read = $this->ok(Request::METHOD_GET, self::URL_API_OPE . '/' . $posted['id'], [], 'user_admin');
+        self::assertSame($expected, array_intersect_key($read, $expected));
+    }
+
+    public static function provideAcceptedPosts(): Generator
+    {
+        yield 'Spaces around the texts' => [
+            ['title' => '  Partner 9  ', 'description' => ['en' => ' A shop. ']],
+            ['title' => 'Partner 9', 'slug' => 'partner-9', 'description' => 'A shop.'],
+        ];
+        yield 'English only' => [
+            ['description' => ['en' => 'A shop.']],
+            ['translations' => ['description' => ['en' => 'A shop.']]],
+        ];
+        yield 'Shortest texts' => [['title' => 'Al', 'description' => ['en' => 'Ok']], ['title' => 'Al', 'description' => 'Ok']];
+        // Deux octets par caractère : les bornes comptent des caractères, en base aussi.
+        yield 'Longest texts, with accents' => [
+            ['title' => str_repeat('é', 100), 'description' => ['en' => str_repeat('é', 1000)]],
+            ['title' => str_repeat('é', 100), 'description' => str_repeat('é', 1000)],
+        ];
+        $url = 'https://www.example.com/' . str_repeat('a', 76);
+        yield 'Longest url' => [['url' => $url], ['url' => $url]];
+        // Tenus par le serveur : le client ne les choisit pas.
+        yield 'Clicks and slug of the client' => [['nbClic' => 999, 'slug' => 'mine'], ['slug' => 'cafe-creme', 'nbClic' => 0]];
+    }
+
+    /**
+     * Le titre d'un partenaire en attente est pris lui aussi, et un refus n'écrit rien.
+     */
+    public function testRefusedPostWritesNothing(): void
+    {
+        $this->fails(Request::METHOD_POST, self::URL_API_OPE, Response::HTTP_CONFLICT, [
+            'json' => ['title' => PartnerTestDataSeeder::PENDING_TITLE] + self::PAYLOAD,
+        ], 'user_member_1');
+
+        self::assertCount(PartnerTestDataSeeder::COUNT, $this->ok(Request::METHOD_GET, self::URL_API_OPE, [], 'user_admin'));
+    }
+
+    /**
+     * La première refusée par la validation HTTP, la seconde par le Domain : deux chemins de traduction.
+     *
+     * @param array<string, mixed> $changes
+     */
+    #[DataProvider('provideFrenchRefusals')]
+    public function testPostPartnerIsRefusedInTheLanguageOfTheRequest(array $changes, int $code, string $detail): void
+    {
+        $response = $this->request(Request::METHOD_POST, self::URL_API_OPE, [
+            'headers' => ['Accept-Language' => 'fr-FR,fr;q=0.9'],
+            'json' => $changes + self::PAYLOAD,
+        ] + $this->as(self::OWNER));
+        self::assertNotNull($response);
+
+        self::assertSame($code, $response->getStatusCode());
+        self::assertSame($detail, $response->toArray(false)['detail']);
+    }
+
+    public static function provideFrenchRefusals(): Generator
+    {
+        yield 'Validation' => [['title' => 'R'], Response::HTTP_UNPROCESSABLE_ENTITY, 'title: Le titre doit contenir au moins 2 caractères.'];
+        yield 'Domain' => [['title' => PartnerTestDataSeeder::ANCHOR_TITLE], Response::HTTP_CONFLICT, 'Un partenaire porte déjà ce titre.'];
+    }
+
     public static function providePostPartnerException(): Generator
     {
         $member = ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER']];
@@ -331,6 +526,33 @@ final class PartnerTest extends BaseTest
             $invalid,
             'description[en]: This value should be of type string.',
         ];
+        foreach (['title', 'url', 'description'] as $field) {
+            yield 'No ' . $field => [$member + ['json' => array_diff_key(self::PAYLOAD, [$field => true])], $invalid, $field . ': This value should not be blank.'];
+        }
+
+        $refused = [
+            'Title too long' => [['title' => str_repeat('a', 101)], 'title: The title must be at most 100 characters long.'],
+            'Blank title' => [['title' => '     '], 'The title cannot be empty.'],
+            'Title without a letter or a digit' => [['title' => '!!!'], 'The title or name must contain at least one letter or digit.'],
+            // Un membre propose le lien, qui s'affiche sur le site : un `javascript:` s'y exécuterait au clic.
+            'Script as url' => [['url' => 'javascript:alert(1)'], 'url: This value is not a valid URL.'],
+            'Url that is not http' => [['url' => 'ftp://www.example.com'], 'url: This value is not a valid URL.'],
+            'Url of the local host' => [['url' => 'http://localhost/abc'], 'url: This URL is missing a top-level domain.'],
+            'Url of an IP address' => [['url' => 'http://192.168.0.1/a'], 'url: This URL is missing a top-level domain.'],
+            'Description too short' => [['description' => ['en' => 'A']], 'description[en]: This value is too short.'],
+            'Description too long' => [['description' => ['en' => str_repeat('a', 1001)]], 'description[en]: This value is too long.'],
+            'Blank description' => [['description' => ['en' => '     ']], 'The "en" translation cannot be empty.'],
+            'Null French description' => [['description' => ['en' => 'A shop.', 'fr' => null]], 'description[fr]: This value should not be blank.'],
+            'Description is a list' => [['description' => ['A shop.']], 'description[en]: This field is missing.'],
+        ];
+        foreach ($refused as $name => [$changes, $message]) {
+            yield $name => [$member + ['json' => $changes + self::PAYLOAD], $invalid, $message];
+        }
+
+        // Deux titres que seules la casse ou la ponctuation distinguent donneraient le même slug.
+        yield 'Title with the slug of another partner' => [$member + ['json' => ['title' => 'PARTNER 3 !'] + self::PAYLOAD], Response::HTTP_CONFLICT, 'A partner already has this title.'];
+        yield 'Owner is a number' => [$admin + ['json' => ['userAccountId' => 12] + self::PAYLOAD], Response::HTTP_BAD_REQUEST, null];
+        yield 'Malformed JSON' => [$member + ['headers' => ['Content-Type' => 'application/json'], 'body' => '{"title":'], Response::HTTP_BAD_REQUEST, null];
         yield 'Description is not an object' => [
             $member + ['json' => ['description' => 'A coffee shop.'] + self::PAYLOAD],
             Response::HTTP_BAD_REQUEST,
@@ -399,8 +621,117 @@ final class PartnerTest extends BaseTest
         ]);
     }
 
+    /**
+     * Un partenaire resté sans propriétaire n'est à personne tant qu'un administrateur ne l'a pas confié.
+     */
+    public function testPatchPartnerGivesAnOwnerToAnOrphan(): void
+    {
+        $orphan = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => PartnerTestDataSeeder::ORPHAN_TITLE]], 'user_admin')[0];
+        self::assertArrayNotHasKey('userAccountId', $orphan);
+        $item = self::URL_API_OPE . '/' . $orphan['id'];
+
+        $this->patch(['userAccountId' => $this->userIdOf('user_member_1')], $item);
+
+        self::assertSame(PartnerTestDataSeeder::ORPHAN_TITLE, $this->ok(Request::METHOD_GET, $item, [], 'user_member_1')['title']);
+    }
+
+    /**
+     * L'ancien propriétaire perd aussi le droit d'illustrer, le nouveau le gagne.
+     */
+    public function testHandedOverPartnerIsIllustratedByItsNewOwnerOnly(): void
+    {
+        $this->patch(['userAccountId' => $this->userIdOf('user_member_1')], self::PENDING_ITEM);
+
+        $this->fails(Request::METHOD_POST, self::PENDING_ITEM . '/image', Response::HTTP_NOT_FOUND, $this->imageUpload(self::png()), self::OWNER);
+        $this->ok(Request::METHOD_POST, self::PENDING_ITEM . '/image', $this->imageUpload(self::png()), 'user_member_1');
+    }
+
+    /**
+     * Retiré de la publication, il redevient une proposition : ses visiteurs le perdent, son
+     * propriétaire le voit et peut de nouveau l'illustrer.
+     */
+    public function testUnpublishedPartnerGoesBackToItsOwner(): void
+    {
+        $this->patch(['published' => false]);
+
+        $this->fails(Request::METHOD_GET, self::ITEM, Response::HTTP_NOT_FOUND);
+        $this->fails(Request::METHOD_GET, self::ITEM, Response::HTTP_NOT_FOUND, [], 'user_member_1');
+        self::assertFalse($this->ok(Request::METHOD_GET, self::ITEM, [], self::OWNER)['published']);
+        $this->ok(Request::METHOD_POST, self::ITEM . '/image', $this->imageUpload(self::png()), self::OWNER);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $expected ce que la correction change dans la réponse
+     */
+    #[DataProvider('provideRevisions')]
+    public function testPatchPartnerChangesOnlyWhatItSends(array $payload, array $expected): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ITEM, [], 'user_admin');
+        $patched = $this->patch($payload);
+
+        self::assertGreaterThan(new DateTimeImmutable($this->anchorDate()), new DateTimeImmutable($patched['updatedAt']));
+        self::assertEquals(['updatedAt' => $patched['updatedAt']] + $expected + $before, $patched);
+        self::assertSame($patched, $this->ok(Request::METHOD_GET, self::ITEM, [], 'user_admin'));
+    }
+
+    public static function provideRevisions(): Generator
+    {
+        yield 'Url' => [['url' => 'https://www.example.com'], ['url' => 'https://www.example.com']];
+        yield 'Owner' => [['userAccountId' => self::NAMED_OWNER], ['userAccountId' => self::NAMED_OWNER]];
+        yield 'Case of the title, same slug' => [['title' => 'PARTNER 3'], ['title' => 'PARTNER 3']];
+        // Un champ traduit est remplacé en entier : la langue omise disparaît.
+        yield 'French description left out' => [
+            ['description' => ['en' => 'A shop.']],
+            ['description' => 'A shop.', 'translations' => ['description' => ['en' => 'A shop.']]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('provideRevisionsWithoutChange')]
+    public function testPatchPartnerWithoutChangeKeepsTheUpdateDate(array $payload): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ITEM, [], 'user_admin');
+
+        self::assertSame($this->anchorDate(), $before['updatedAt']);
+        self::assertSame($before, $this->patch($payload));
+    }
+
+    public static function provideRevisionsWithoutChange(): Generator
+    {
+        yield 'Same title' => [['title' => PartnerTestDataSeeder::ANCHOR_TITLE]];
+        yield 'Already published' => [['published' => true]];
+        yield 'Same description, languages in another order' => [['description' => ['fr' => 'Présentation 3', 'en' => 'Description 3']]];
+        // `null` vaut un champ absent : il ne vide rien, et ne retire pas le propriétaire.
+        yield 'Null fields' => [['title' => null, 'url' => null, 'description' => null, 'published' => null, 'userAccountId' => null]];
+        yield 'Clicks and slug of the client' => [['nbClic' => 1, 'slug' => 'mine']];
+    }
+
+    public function testRefusedPatchChangesNothing(): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::PENDING_ITEM, [], 'user_admin');
+
+        $this->fails(Request::METHOD_PATCH, self::PENDING_ITEM, Response::HTTP_CONFLICT, [
+            'headers' => ['Content-Type' => self::MERGE_PATCH],
+            'json' => ['title' => 'New title', 'userAccountId' => self::NAMED_OWNER, 'published' => true],
+        ], 'user_admin', 'A partner cannot be published without an image.');
+
+        self::assertSame($before, $this->ok(Request::METHOD_GET, self::PENDING_ITEM, [], 'user_admin'));
+    }
+
     public static function providePatchPartnerException(): Generator
     {
+        $invalid = Response::HTTP_UNPROCESSABLE_ENTITY;
+
+        yield 'Empty title' => [['title' => ''], $invalid, 'title: The title must be at least 2 characters long.'];
+        yield 'Blank title' => [['title' => '     '], $invalid, 'The title cannot be empty.'];
+        yield 'Script as url' => [['url' => 'javascript:alert(1)'], $invalid, 'url: This value is not a valid URL.'];
+        yield 'Empty url' => [['url' => ''], $invalid, 'url: The url must be at least 10 characters long.'];
+        yield 'French description only' => [['description' => ['fr' => 'Un café.']], $invalid, 'description[en]: This field is missing.'];
+        yield 'Unsupported language' => [['description' => ['en' => 'A shop.', 'de' => 'Ein Café.']], $invalid, 'description[de]: This field was not expected.'];
+        yield 'Publication is not a boolean' => [['published' => 'yes'], Response::HTTP_BAD_REQUEST, 'The input data is misformatted.'];
         yield 'Title of another partner' => [['title' => 'Partner 1'], Response::HTTP_CONFLICT, 'A partner already has this title.'];
         yield 'Without image' => [['published' => true], Response::HTTP_CONFLICT, 'A partner cannot be published without an image.', self::PENDING_ITEM];
         yield 'Title too long' => [
@@ -481,6 +812,14 @@ final class PartnerTest extends BaseTest
         $this->assertNotFound(Request::METHOD_GET, self::ITEM, []);
     }
 
+    public function testDeletedPartnerIsGoneEverywhere(): void
+    {
+        $this->ok(Request::METHOD_DELETE, self::ITEM, [], 'user_admin', Response::HTTP_NO_CONTENT);
+
+        $this->fails(Request::METHOD_DELETE, self::ITEM, Response::HTTP_NOT_FOUND, [], 'user_admin');
+        self::assertSame(['Partner 2', 'Partner 1'], array_column($this->ok(Request::METHOD_GET, self::URL_API_OPE), 'title'));
+    }
+
     public function testPostImageReplacesThePreviousOne(): void
     {
         $first = $this->uploadImage()['imageUrl'] ?? null;
@@ -506,6 +845,8 @@ final class PartnerTest extends BaseTest
     {
         yield 'Without token' => [self::PENDING_ITEM, [], Response::HTTP_UNAUTHORIZED, null];
         yield 'Pending, as another member' => [self::PENDING_ITEM, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MODER']], Response::HTTP_NOT_FOUND, 'Partner not found.'];
+        yield 'Unknown' => [self::UNKNOWN_ITEM, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN']], Response::HTTP_NOT_FOUND, 'Partner not found.'];
+        yield 'Published, as another member' => [self::ITEM, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER_1']], Response::HTTP_FORBIDDEN, 'Only the administrator can change the image of a published partner.'];
         yield 'Published, as its owner' => [self::ITEM, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER']], Response::HTTP_FORBIDDEN, 'Only the administrator can change the image of a published partner.'];
     }
 
@@ -519,15 +860,46 @@ final class PartnerTest extends BaseTest
         ]);
     }
 
-    public function testPostImageRejectsAFileThatIsNotAnImage(): void
+    /**
+     * Le nom et le type annoncés par le client ne comptent pas : le contenu décide de l'extension.
+     */
+    public function testPostImageTrustsTheContentAndNotTheClient(): void
     {
-        $this->testException(Request::METHOD_POST, self::ITEM . '/image', [
-            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
-        ] + $this->imageUpload('not an image'), [
-            'class' => ClientExceptionInterface::class,
-            'code' => Response::HTTP_UNPROCESSABLE_ENTITY,
-            'message' => null,
-        ]);
+        $partner = $this->ok(Request::METHOD_POST, self::PENDING_ITEM . '/image', $this->imageUpload(self::png(), 'shell.php', 'image/jpeg'), self::OWNER);
+
+        self::assertMatchesRegularExpression('#/[a-z0-9]{32}\.png$#', $partner['imageUrl']);
+    }
+
+    public function testPostImageAcceptsTheLargestDimensions(): void
+    {
+        $this->ok(Request::METHOD_POST, self::PENDING_ITEM . '/image', $this->imageUpload(self::png(1280, 960)), self::OWNER);
+    }
+
+    #[DataProvider('provideRefusedImages')]
+    public function testRefusedImageKeepsThePreviousOne(string $contents, string $message): void
+    {
+        $this->fails(Request::METHOD_POST, self::ITEM . '/image', Response::HTTP_UNPROCESSABLE_ENTITY, $this->imageUpload($contents), 'user_admin', $message);
+
+        self::assertStringEndsWith(PartnerTestDataSeeder::ANCHOR_IMAGE, $this->ok(Request::METHOD_GET, self::ITEM)['imageUrl']);
+    }
+
+    public static function provideRefusedImages(): Generator
+    {
+        yield 'Not an image' => ['not an image', 'Please upload a valid image (PNG or JPEG)'];
+        yield 'Gif' => [base64_decode('R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', true), 'image/gif'];
+        // Un SVG peut porter un script, exécuté dans le navigateur de qui l'ouvre.
+        yield 'Svg' => ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/svg+xml'];
+        yield 'Empty file' => ['', 'Please upload an image.'];
+        yield 'Too heavy' => [self::png() . str_repeat("\0", 2 * 1024 * 1024), 'The image must be at most 2097152 bytes.'];
+        yield 'Too wide' => [self::png(1281, 960), 'The image must be at most 1280x960 pixels.'];
+        yield 'Too high' => [self::png(1280, 961), 'The image must be at most 1280x960 pixels.'];
+    }
+
+    public function testPostImageWithoutAFile(): void
+    {
+        $this->fails(Request::METHOD_POST, self::PENDING_ITEM . '/image', Response::HTTP_UNPROCESSABLE_ENTITY, [
+            'headers' => ['Content-Type' => 'multipart/form-data'],
+        ], self::OWNER, 'imageFile: Please upload an image.');
     }
 
     public function testIncrementCountsAClickAnonymously(): void
@@ -544,6 +916,24 @@ final class PartnerTest extends BaseTest
         self::assertSame(PartnerTestDataSeeder::ANCHOR_CLICKS + 1, $partner->toArray()['nbClic']);
     }
 
+    /**
+     * Chaque appel compte un clic et un seul, quoi que dise le corps, et ne passe pas pour une
+     * correction du partenaire.
+     */
+    public function testIncrementIgnoresItsBodyAndKeepsTheUpdateDate(): void
+    {
+        foreach (['{"nbClic":500}', '{'] as $body) {
+            $this->ok(Request::METHOD_PATCH, self::ITEM . '/increment', [
+                'headers' => ['Content-Type' => self::MERGE_PATCH],
+                'body' => $body,
+            ], null, Response::HTTP_NO_CONTENT);
+        }
+
+        $partner = $this->ok(Request::METHOD_GET, self::ITEM);
+        self::assertSame(PartnerTestDataSeeder::ANCHOR_CLICKS + 2, $partner['nbClic']);
+        self::assertSame($this->anchorDate(), $partner['updatedAt']);
+    }
+
     public static function provideNotFound(): Generator
     {
         $admin = ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN']];
@@ -554,6 +944,7 @@ final class PartnerTest extends BaseTest
         yield 'Patch unknown' => [Request::METHOD_PATCH, self::UNKNOWN_ITEM, $patch];
         yield 'Delete unknown' => [Request::METHOD_DELETE, self::UNKNOWN_ITEM, $admin];
         yield 'Increment unknown' => [Request::METHOD_PATCH, self::UNKNOWN_ITEM . '/increment', $increment];
+        yield 'Increment pending as its owner' => [Request::METHOD_PATCH, self::PENDING_ITEM . '/increment', ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER'], ...$increment]];
         yield 'Increment pending' => [Request::METHOD_PATCH, self::PENDING_ITEM . '/increment', $increment];
         yield 'Get invalid id' => [Request::METHOD_GET, self::INVALID_ITEM, []];
         yield 'Delete invalid id' => [Request::METHOD_DELETE, self::INVALID_ITEM, $admin];
@@ -595,12 +986,66 @@ final class PartnerTest extends BaseTest
     /**
      * @return array<string, mixed>
      */
-    private function imageUpload(string $contents): array
+    private function imageUpload(string $contents, string $name = 'partner.png', string $mimeType = 'image/png'): array
     {
         return [
             'headers' => ['Content-Type' => 'multipart/form-data'],
-            'extra' => ['files' => ['imageFile' => new UploadedFile($this->tempFile($contents), 'partner.png', 'image/png', null, true)]],
+            'extra' => ['files' => ['imageFile' => new UploadedFile($this->tempFile($contents), $name, $mimeType, null, true)]],
         ];
+    }
+
+    /**
+     * L'image de test, dont l'en-tête annonce ces dimensions : `getimagesize()` ne lit que lui.
+     */
+    private static function png(int $width = 1, int $height = 1): string
+    {
+        return substr_replace(base64_decode(self::PNG, true), pack('NN', $width, $height), 16, 8);
+    }
+
+    private function anchorDate(): string
+    {
+        return (new DateTimeImmutable(PartnerTestDataSeeder::ANCHOR_DATE))->format(DateTimeInterface::ATOM);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<int|string, mixed>
+     */
+    private function ok(string $method, string $url, array $options = [], ?string $user = null, int $code = Response::HTTP_OK): array
+    {
+        $response = $this->request($method, $url, $options + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
+
+        return Response::HTTP_NO_CONTENT === $code ? [] : $response->toArray(false);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function fails(string $method, string $url, int $code, array $options = [], ?string $user = null, ?string $message = null): void
+    {
+        $response = $this->request($method, $url, $options + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
+
+        if (null !== $message) {
+            self::assertStringContainsString($message, (string) $response->toArray(false)['detail']);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<int|string, mixed>
+     */
+    private function patch(array $payload, string $item = self::ITEM): array
+    {
+        return $this->ok(Request::METHOD_PATCH, $item, [
+            'headers' => ['Content-Type' => self::MERGE_PATCH],
+            'json' => $payload,
+        ], 'user_admin');
     }
 
     private function tempFile(string $contents): string
