@@ -36,8 +36,8 @@ final class PartnerPatchInput
     #[Groups(['partner:write'])]
     #[Assert\Collection(
         fields: [
-            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)],
-            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)]),
+            'en' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)],
+            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)]),
         ],
         allowExtraFields: false,
     )]

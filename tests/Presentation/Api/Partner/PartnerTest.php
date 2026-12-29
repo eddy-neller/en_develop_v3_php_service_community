@@ -326,6 +326,11 @@ final class PartnerTest extends BaseTest
             Response::HTTP_CONFLICT,
             'A partner already has this title.',
         ];
+        yield 'Description is a number' => [
+            $member + ['json' => ['description' => ['en' => 12]] + self::PAYLOAD],
+            $invalid,
+            'description[en]: This value should be of type string.',
+        ];
         yield 'Description is not an object' => [
             $member + ['json' => ['description' => 'A coffee shop.'] + self::PAYLOAD],
             Response::HTTP_BAD_REQUEST,
@@ -402,6 +407,11 @@ final class PartnerTest extends BaseTest
             ['title' => str_repeat('a', 101)],
             Response::HTTP_UNPROCESSABLE_ENTITY,
             'title: The title must be at most 100 characters long.',
+        ];
+        yield 'Description is a number' => [
+            ['description' => ['en' => 12]],
+            Response::HTTP_UNPROCESSABLE_ENTITY,
+            'description[en]: This value should be of type string.',
         ];
         yield 'Owner that is not an account id' => [
             ['userAccountId' => 'not-a-uuid'],

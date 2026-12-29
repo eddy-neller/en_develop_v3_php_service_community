@@ -17,8 +17,8 @@ final class ArticlePatchInput
     #[Groups(['news_article:write'])]
     #[Assert\Collection(
         fields: [
-            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 100)],
-            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 100)]),
+            'en' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100)],
+            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100)]),
         ],
         allowExtraFields: false,
     )]
@@ -28,8 +28,8 @@ final class ArticlePatchInput
     #[Groups(['news_article:write'])]
     #[Assert\Collection(
         fields: [
-            'en' => [new Assert\NotBlank(), new Assert\Length(min: 2, max: 5000)],
-            'fr' => new Assert\Optional([new Assert\NotBlank(), new Assert\Length(min: 2, max: 5000)]),
+            'en' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 5000)],
+            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 5000)]),
         ],
         allowExtraFields: false,
     )]

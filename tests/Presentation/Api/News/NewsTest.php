@@ -228,6 +228,8 @@ final class NewsTest extends BaseTest
         yield 'Member' => ['user_member', $valid, Response::HTTP_FORBIDDEN, null];
         yield 'Content too short' => ['user_moder', ['content' => ['en' => 'A']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]'];
         yield 'Content too long' => ['user_moder', ['content' => ['en' => str_repeat('a', 5001)]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]'];
+        yield 'Title is a number' => ['user_moder', ['title' => ['en' => 12]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value should be of type string.'];
+        yield 'Content is a number' => ['user_moder', ['content' => ['en' => 12]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: This value should be of type string.'];
         yield 'English missing' => ['user_moder', ['title' => ['fr' => 'Soldes']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]'];
         yield 'Unknown language' => ['user_moder', ['title' => ['en' => 'Spring sale', 'de' => 'Frühling']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[de]'];
         yield 'Title already used' => ['user_moder', ['title' => ['en' => 'Summer sale']] + $valid, Response::HTTP_CONFLICT, 'An article already has this title.'];
@@ -266,6 +268,8 @@ final class NewsTest extends BaseTest
         yield 'Member' => [self::ANCHOR, ['content' => ['en' => 'Hijacked.']], 'user_member', Response::HTTP_FORBIDDEN, null];
         yield 'Title of another article' => [self::ANCHOR, ['title' => ['en' => 'Summer sale']], 'user_admin', Response::HTTP_CONFLICT, 'An article already has this title.'];
         yield 'Title too short' => [self::ANCHOR, ['title' => ['en' => 'A']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]'];
+        yield 'Title is a number' => [self::ANCHOR, ['title' => ['en' => 12]], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value should be of type string.'];
+        yield 'Content is a number' => [self::ANCHOR, ['content' => ['en' => 12]], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: This value should be of type string.'];
         yield 'Without image' => [self::PENDING, ['published' => true], 'user_admin', Response::HTTP_CONFLICT, 'An article cannot be published without an image.'];
         yield 'Unknown article' => [self::ARTICLES . '/' . self::UNKNOWN_ID, ['published' => true], 'user_admin', Response::HTTP_NOT_FOUND, null];
     }

@@ -492,6 +492,9 @@ final class SiteTest extends BaseTest
             'Role too long' => [['role' => ['en' => str_repeat('a', 201)]], 'role[en]: This value is too long.'],
             'Role is a list' => [['role' => ['Developer']], 'role[en]: This field is missing.'],
             'Role of a language is a list' => [['role' => ['en' => ['Developer']]], 'role[en]: This value should be of type string.'],
+            'Role is a number' => [['role' => ['en' => 12]], 'role[en]: This value should be of type string.'],
+            'French role is a number' => [['role' => ['en' => 'Developer', 'fr' => 1.55]], 'role[fr]: This value should be of type string.'],
+            'Description is a number' => [['description' => ['en' => 12]], 'description[en]: This value should be of type string.'],
             'Null French role' => [['role' => ['en' => 'Developer', 'fr' => null]], 'role[fr]: This value should not be blank.'],
             'Blank French role' => [['role' => ['en' => 'Developer', 'fr' => '    ']], 'The "fr" translation cannot be empty.'],
             'Description too long' => [['description' => ['en' => str_repeat('a', 1001)]], 'description[en]: This value is too long.'],
@@ -649,6 +652,8 @@ final class SiteTest extends BaseTest
         yield 'Invalid date' => [$admin + ['json' => ['date' => '2021-02-29']], $unprocessable, 'date: This value is not a valid date.'];
         yield 'Empty date' => [$admin + ['json' => ['date' => '']], $unprocessable, 'is not a valid YYYY-MM-DD date.'];
         yield 'French role only' => [$admin + ['json' => ['role' => ['fr' => 'Développeur']]], $unprocessable, 'role[en]: This field is missing.'];
+        yield 'Role is a number' => [$admin + ['json' => ['role' => ['en' => 12]]], $unprocessable, 'role[en]: This value should be of type string.'];
+        yield 'Description is a number' => [$admin + ['json' => ['description' => ['en' => 12]]], $unprocessable, 'description[en]: This value should be of type string.'];
         yield 'Empty role' => [$admin + ['json' => ['role' => []]], $unprocessable, 'role[en]: This field is missing.'];
         yield 'Unsupported language' => [$admin + ['json' => ['description' => ['en' => 'A site.', 'de' => 'Eine Seite.']]], $unprocessable, 'description[de]: This field was not expected.'];
         yield 'Publication is not a boolean' => [$admin + ['json' => ['published' => 'false']], Response::HTTP_BAD_REQUEST, null];
