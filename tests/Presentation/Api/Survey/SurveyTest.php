@@ -7,6 +7,8 @@ namespace App\Tests\Presentation\Api\Survey;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Application\Survey\Port\QuestionRepositoryInterface;
 use App\Tests\Presentation\Api\BaseTest;
+use DateTimeImmutable;
+use DateTimeInterface;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -33,6 +35,8 @@ final class SurveyTest extends BaseTest
     private const string UNKNOWN_ITEM = self::URL_API_OPE . '/550e8400-e29b-41d4-a716-446655440099';
 
     private const string INVALID_ITEM = self::URL_API_OPE . '/invalid-uuid';
+
+    private const string UNKNOWN_ID = '550e8400-e29b-41d4-a716-446655440099';
 
     private const string MERGE_PATCH = 'application/merge-patch+json';
 
@@ -533,6 +537,567 @@ final class SurveyTest extends BaseTest
     public function testNotFound(string $method, string $uri, array $options): void
     {
         $this->assertNotFound($method, $uri, $options);
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @param list<int>            $expected numéros des questions attendues, dans l'ordre
+     */
+    #[DataProvider('provideLists')]
+    public function testColQuestionReturnsExactlyTheRequestedPage(?string $user, array $query, array $expected, int $total, int $pages): void
+    {
+        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, ['query' => $query] + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        self::assertSame(
+            array_map(static fn (int $index): string => 'Question ' . $index, $expected),
+            array_column($response->toArray(), 'title'),
+        );
+        self::assertSame((string) $total, $response->getHeaders()['x-total-count'][0]);
+        self::assertSame((string) $pages, $response->getHeaders()['x-total-pages'][0]);
+    }
+
+    public static function provideLists(): Generator
+    {
+        $all = [4, 3, 2, 1];
+        $published = [3, 2, 1];
+
+        yield 'Second page' => [null, ['page' => 2, 'itemsPerPage' => 2], [1], 3, 2];
+        yield 'One per page' => ['user_admin', ['itemsPerPage' => 1], [4], 4, 4];
+        yield 'Beyond the last page' => [null, ['page' => 99], [], 3, 1];
+        yield 'More than the maximum per page' => [null, ['itemsPerPage' => 1000], $published, 3, 1];
+
+        foreach (['0', '-1', 'abc', '99999999999999999999'] as $unreadable) {
+            yield sprintf('Unreadable page "%s"', $unreadable) => [null, ['page' => $unreadable], $published, 3, 1];
+            yield sprintf('Unreadable size "%s"', $unreadable) => [null, ['itemsPerPage' => $unreadable], $published, 3, 1];
+        }
+        yield 'Page given as a list' => [null, ['page' => ['1']], $published, 3, 1];
+
+        yield 'Oldest first' => ['user_admin', ['order' => ['createdAt' => 'asc']], [1, 2, 3, 4], 4, 1];
+        yield 'By title' => [null, ['order' => ['title' => 'asc']], [1, 2, 3], 3, 1];
+        yield 'Fewest answers last, then by title' => ['user_admin', ['order' => ['nbAnswer' => 'desc', 'title' => 'desc']], [1, 4, 3, 2], 4, 1];
+        yield 'Fewest votes first, then by title' => ['user_admin', ['order' => ['nbVote' => 'asc', 'title' => 'asc']], [2, 3, 4, 1], 4, 1];
+        yield 'Unpublished first, then by title' => ['user_admin', ['order' => ['published' => 'asc', 'title' => 'asc']], [4, 1, 2, 3], 4, 1];
+        yield 'Published first, then by title' => ['user_admin', ['order' => ['published' => 'desc', 'title' => 'desc']], [3, 2, 1, 4], 4, 1];
+
+        // Un tri illisible est ignoré, jamais refusé : la liste garde son ordre habituel.
+        yield 'Unknown direction' => [null, ['order' => ['title' => 'sideways']], $published, 3, 1];
+        yield 'Unknown field' => [null, ['order' => ['slug' => 'asc']], $published, 3, 1];
+        yield 'Order without a field' => [null, ['order' => 'title'], $published, 3, 1];
+        yield 'Direction given as a list' => [null, ['order' => ['title' => ['asc']]], $published, 3, 1];
+
+        yield 'Admin sees published ones only' => ['user_admin', ['published' => '1'], $published, 3, 1];
+        yield 'Admin sees unpublished ones only' => ['user_admin', ['published' => '0'], [4], 1, 1];
+        yield 'Unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 4, 1];
+        yield 'Publication given as a list' => ['user_admin', ['published' => ['1']], $all, 4, 1];
+        yield 'Moderator asks for unpublished ones' => ['user_moder', ['published' => '0'], [], 0, 0];
+
+        yield 'Search in a title' => [null, ['q' => 'question 2'], [2], 1, 1];
+        yield 'Search in an answer, with spaces around' => [null, ['q' => ' pyth '], [1], 1, 1];
+        yield 'Admin searches an answer of an unpublished one' => ['user_admin', ['q' => 'ROUGE'], [4], 1, 1];
+        yield 'Search and publication' => ['user_admin', ['q' => 'rouge', 'published' => '1'], [], 0, 0];
+        yield 'Search is paginated' => ['user_admin', ['q' => 'question', 'page' => 2, 'itemsPerPage' => 3], [1], 4, 2];
+        yield 'The slug is not searched' => [null, ['q' => 'question-1'], [], 0, 0];
+        yield 'Empty search' => [null, ['q' => ''], $published, 3, 1];
+        yield 'Search given as a list' => [null, ['q' => ['question 1']], $published, 3, 1];
+
+        // Les jokers de LIKE sont des caractères comme les autres.
+        foreach (['%', '_', '\\'] as $wildcard) {
+            yield sprintf('Wildcard "%s"', $wildcard) => [null, ['q' => $wildcard], [], 0, 0];
+        }
+    }
+
+    /**
+     * La question la plus votée n'est pas celle qui a le plus de réponses.
+     */
+    public function testColQuestionSortsByNumberOfAnswers(): void
+    {
+        $this->revise(['answers' => [['title' => 'Oui'], ['title' => 'Non'], ['title' => 'Peut-être'], ['title' => 'Sans avis']]], self::UNVOTED_ITEM);
+
+        $list = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => ['nbAnswer' => 'desc']]]);
+
+        self::assertSame(['Question 2', 'Question 1', 'Question 3'], array_column($list, 'title'));
+        self::assertSame([4, 3, 2], array_column($list, 'nbAnswer'));
+    }
+
+    public function testSearchIgnoresAccentsAndCase(): void
+    {
+        $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => [
+            'title' => 'Votre saison préférée ?',
+            'answers' => [['title' => 'Été'], ['title' => 'Hiver']],
+            'published' => true,
+        ]], 'user_admin', Response::HTTP_CREATED);
+
+        foreach (['PREFEREE', 'ete', 'ÉTÉ'] as $search) {
+            $list = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => $search]]);
+            self::assertSame(['Votre saison préférée ?'], array_column($list, 'title'), $search);
+        }
+    }
+
+    /**
+     * Le statut de publication ne dit rien à qui ne voit que des questions publiées.
+     */
+    public function testOnlyTheAdministratorReadsThePublication(): void
+    {
+        foreach ([null, 'user_member', 'user_moder'] as $user) {
+            self::assertArrayNotHasKey('published', $this->ok(Request::METHOD_GET, self::ITEM, [], $user));
+
+            foreach ($this->ok(Request::METHOD_GET, self::URL_API_OPE, [], $user) as $question) {
+                self::assertIsArray($question);
+                self::assertArrayNotHasKey('published', $question);
+            }
+        }
+
+        self::assertTrue($this->ok(Request::METHOD_GET, self::ITEM, [], 'user_admin')['published']);
+    }
+
+    public function testAQuestionIsReadByItsIdentifierInUpperCaseToo(): void
+    {
+        $question = $this->ok(Request::METHOD_GET, self::URL_API_OPE . '/' . strtoupper(SurveyTestDataSeeder::ANCHOR_ID));
+
+        self::assertSame(SurveyTestDataSeeder::ANCHOR_ID, $question['id']);
+        $seededAt = new DateTimeImmutable('2026-01-01 10:00:00')->format(DateTimeInterface::ATOM);
+        self::assertSame($seededAt, $question['createdAt']);
+        self::assertSame($seededAt, $question['updatedAt']);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param list<string>         $answers
+     */
+    #[DataProvider('provideAcceptedCreations')]
+    public function testPostQuestionStoresWhatItAnswers(array $payload, string $title, string $slug, array $answers): void
+    {
+        $created = $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => $payload + self::PAYLOAD], 'user_admin', Response::HTTP_CREATED);
+        self::assertIsString($created['id']);
+
+        foreach ([$created, $this->ok(Request::METHOD_GET, self::URL_API_OPE . '/' . $created['id'], [], 'user_admin')] as $question) {
+            self::assertSame($title, $question['title']);
+            self::assertSame($slug, $question['slug']);
+            self::assertIsArray($question['answers']);
+            self::assertSame($answers, array_column($question['answers'], 'title'));
+            self::assertSame(range(0, count($answers) - 1), array_column($question['answers'], 'ordre'));
+            self::assertSame(count($answers), $question['nbAnswer']);
+            self::assertSame(0, $question['nbVote']);
+            self::assertFalse($question['published']);
+        }
+    }
+
+    public static function provideAcceptedCreations(): Generator
+    {
+        $title = self::PAYLOAD['title'];
+        $slug = 'votre-langage-prefere';
+        $list = static fn (string ...$titles): array => ['answers' => array_map(static fn (string $answer): array => ['title' => $answer], $titles)];
+        $eight = array_map(static fn (int $i): string => 'Réponse ' . $i, range(1, 8));
+
+        yield 'Spaces around are removed' => [['title' => '  Un titre  '] + $list(' PHP ', "\tGo\n"), 'Un titre', 'un-titre', ['PHP', 'Go']];
+        yield 'Longest title, counted in characters' => [['title' => str_repeat('é', 100)], str_repeat('é', 100), str_repeat('e', 100), ['PHP', 'Python']];
+        yield 'Shortest title' => [['title' => 'Où'], 'Où', 'ou', ['PHP', 'Python']];
+        yield 'Longest and shortest answers' => [$list(str_repeat('é', 100), 'ab'), $title, $slug, [str_repeat('é', 100), 'ab']];
+        yield 'Eight answers' => [$list(...$eight), $title, $slug, $eight];
+        yield 'Answers made of emojis' => [$list('👍👍', '👎👎'), $title, $slug, ['👍👍', '👎👎']];
+        yield 'Answers that only differ by an accent' => [$list('été', 'ete'), $title, $slug, ['été', 'ete']];
+        yield 'HTML is a text like any other' => [['title' => '<b>Oui</b>'], '<b>Oui</b>', 'b-oui-b', ['PHP', 'Python']];
+        yield 'Computed fields are ignored' => [['nbVote' => 99, 'slug' => 'autre', 'createdAt' => '2000-01-01'], $title, $slug, ['PHP', 'Python']];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('provideRefusedCreations')]
+    public function testPostQuestionIsRefusedAndStoresNothing(array $payload, int $code, string $message, string $language = 'en'): void
+    {
+        $this->fails(Request::METHOD_POST, self::URL_API_OPE, $code, [
+            'headers' => ['Accept-Language' => $language],
+            'json' => $payload + self::PAYLOAD,
+        ], 'user_admin', $message);
+
+        self::assertCount(4, $this->ok(Request::METHOD_GET, self::URL_API_OPE, [], 'user_admin'));
+    }
+
+    public static function provideRefusedCreations(): Generator
+    {
+        $invalid = Response::HTTP_UNPROCESSABLE_ENTITY;
+        $unreadable = Response::HTTP_BAD_REQUEST;
+        $python = ['title' => 'Python'];
+        $answer = static fn (mixed $title): array => ['answers' => [['title' => $title], $python]];
+
+        yield 'Title made of spaces' => [['title' => '    '], $invalid, 'The title cannot be empty.'];
+        yield 'Title too short without its spaces' => [['title' => '  a  '], $invalid, 'The title must be at least 2 characters long.'];
+        yield 'Title too long' => [['title' => str_repeat('é', 101)], $invalid, 'title: The title must be at most 100 characters long.'];
+        yield 'Title without a letter or a digit' => [['title' => '???'], $invalid, 'The title or name must contain at least one letter or digit.'];
+        yield 'Title with a null character' => [['title' => "Ab\0cd"], $invalid, 'A text cannot contain control characters.'];
+        yield 'Title null' => [['title' => null], $unreadable, 'The input data is misformatted.'];
+        yield 'Title is a number' => [['title' => 12], $unreadable, 'The input data is misformatted.'];
+        yield 'Title is a list' => [['title' => ['Titre']], $unreadable, 'The input data is misformatted.'];
+        yield 'Publication is a text' => [['published' => 'yes'], $unreadable, 'The input data is misformatted.'];
+        yield 'Publication null' => [['published' => null], $unreadable, 'The input data is misformatted.'];
+        yield 'An identifier is not chosen' => [['id' => self::UNKNOWN_ID], $unreadable, 'Update is not allowed for this operation.'];
+
+        yield 'No answer' => [['answers' => []], $invalid, 'answers: A question must have at least 2 answers.'];
+        yield 'Answers null' => [['answers' => null], $unreadable, 'The input data is misformatted.'];
+        yield 'Answers are texts' => [['answers' => ['PHP', 'Python']], $invalid, 'answers[0]: '];
+        yield 'Answer without a title' => [['answers' => [[], $python]], $invalid, 'answers[0][title]: This field is missing.'];
+        yield 'Answer title null' => [$answer(null), $invalid, 'answers[0][title]: This value should not be blank.'];
+        yield 'Answer title empty' => [$answer(''), $invalid, 'answers[0][title]: This value should not be blank.'];
+        yield 'Answer title is a number' => [$answer(12), $invalid, 'answers[0][title]: This value should be of type string.'];
+        yield 'Answer title is a list' => [$answer(['PHP']), $invalid, 'answers[0][title]: This value should be of type string.'];
+        yield 'Answer made of spaces' => [$answer('   '), $invalid, 'The answer cannot be empty.'];
+        yield 'Answer too short without its spaces' => [$answer(' a '), $invalid, 'The answer must be at least 2 characters long.'];
+        yield 'Answer too long' => [$answer(str_repeat('é', 101)), $invalid, 'answers[0][title]: The answer must be at most 100 characters long.'];
+        yield 'Answer with a null character' => [$answer("P\0HP"), $invalid, 'A text cannot contain control characters.'];
+        yield 'Answer with an identifier' => [
+            ['answers' => [['id' => SurveyTestDataSeeder::ANCHOR_PHP, 'title' => 'Java'], $python]],
+            $invalid,
+            'answers[0][id]: This field was not expected.',
+        ];
+        yield 'Same answer, spaces and case aside' => [$answer(' PYTHON '), $invalid, 'Two answers of a question cannot have the same title.'];
+        yield 'Same answer, accented' => [['answers' => [['title' => 'ÉTÉ'], ['title' => 'été']]], $invalid, 'Two answers of a question cannot have the same title.'];
+        yield 'Same answer, in French' => [$answer('python'), $invalid, 'ne peuvent pas avoir le même titre.', 'fr'];
+
+        // Le titre donne le slug : deux titres de même slug se disputent la même adresse.
+        yield 'Title taken, another case' => [['title' => 'QUESTION 1'], Response::HTTP_CONFLICT, 'A survey question already has this title.'];
+        yield 'Title taken, punctuation aside' => [['title' => 'Question: 1 ?'], Response::HTTP_CONFLICT, 'A survey question already has this title.'];
+        yield 'Title of an unpublished question' => [['title' => SurveyTestDataSeeder::PENDING_TITLE], Response::HTTP_CONFLICT, 'A survey question already has this title.'];
+    }
+
+    public function testPostQuestionReportsEveryMistakeAtOnce(): void
+    {
+        $response = $this->request(Request::METHOD_POST, self::URL_API_OPE, ['json' => ['title' => 'Q', 'answers' => [['title' => 'P']]]] + $this->as('user_admin'));
+
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_UNPROCESSABLE_ENTITY, $response->getStatusCode());
+        self::assertSame(['title', 'answers', 'answers[0][title]'], array_column($response->toArray(false)['violations'], 'propertyPath'));
+    }
+
+    public static function provideUnreadableBodies(): Generator
+    {
+        yield 'Truncated' => ['{'];
+        yield 'Empty' => [''];
+        yield 'Null' => ['null'];
+        yield 'Broken encoding' => ["{\"title\":\"a\xff b\"}"];
+    }
+
+    #[DataProvider('provideUnreadableBodies')]
+    public function testAnUnreadableBodyIsRefused(string $body): void
+    {
+        $this->fails(Request::METHOD_POST, self::URL_API_OPE, Response::HTTP_BAD_REQUEST, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => $body,
+        ], 'user_admin');
+    }
+
+    public function testAModeratorCreatesNoQuestion(): void
+    {
+        $this->fails(Request::METHOD_POST, self::URL_API_OPE, Response::HTTP_FORBIDDEN, ['json' => self::PAYLOAD], 'user_moder');
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('provideCorrectionsWithoutEffect')]
+    public function testACorrectionThatChangesNothingLeavesTheQuestionAsItWas(array $payload): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ITEM, [], 'user_admin');
+
+        self::assertSame($before, $this->revise($payload));
+        self::assertSame($before, $this->ok(Request::METHOD_GET, self::ITEM, [], 'user_admin'));
+    }
+
+    public static function provideCorrectionsWithoutEffect(): Generator
+    {
+        yield 'Null means unchanged' => [['title' => null, 'answers' => null, 'published' => null]];
+        yield 'Same title' => [['title' => SurveyTestDataSeeder::ANCHOR_TITLE]];
+        yield 'Already published' => [['published' => true]];
+        yield 'Computed fields are ignored' => [['nbVote' => 0, 'nbAnswer' => 0, 'slug' => 'autre', 'createdAt' => '2000-01-01']];
+    }
+
+    /**
+     * @param list<array<string, string|null>> $answers
+     * @param list<string>                     $expected
+     * @param list<string|null>                $ids      identifiant attendu, `null` pour une nouvelle réponse
+     */
+    #[DataProvider('provideRevisedAnswers')]
+    public function testTheAnswersOfAnUnvotedQuestionAreReplaced(array $answers, array $expected, array $ids): void
+    {
+        $known = [SurveyTestDataSeeder::UNVOTED_YES, SurveyTestDataSeeder::UNVOTED_NO];
+        $revised = $this->revise(['answers' => $answers], self::UNVOTED_ITEM);
+
+        self::assertSame('Question 2', $revised['title']);
+        self::assertNotSame($revised['createdAt'], $revised['updatedAt']);
+
+        foreach ([$revised, $this->ok(Request::METHOD_GET, self::UNVOTED_ITEM)] as $question) {
+            self::assertIsArray($question['answers']);
+            self::assertSame($expected, array_column($question['answers'], 'title'));
+            self::assertSame(array_keys($expected), array_column($question['answers'], 'ordre'));
+            self::assertSame($ids, array_map(
+                static fn (mixed $id): ?string => is_string($id) && in_array($id, $known, true) ? $id : null,
+                array_column($question['answers'], 'id'),
+            ));
+        }
+    }
+
+    public static function provideRevisedAnswers(): Generator
+    {
+        $yes = SurveyTestDataSeeder::UNVOTED_YES;
+        $no = SurveyTestDataSeeder::UNVOTED_NO;
+
+        yield 'Reordered' => [[['id' => $no, 'title' => 'Non'], ['id' => $yes, 'title' => 'Oui']], ['Non', 'Oui'], [$no, $yes]];
+        yield 'Titles swapped' => [[['id' => $yes, 'title' => 'Non'], ['id' => $no, 'title' => 'Oui']], ['Non', 'Oui'], [$yes, $no]];
+        yield 'Case changed' => [[['id' => $yes, 'title' => 'OUI'], ['id' => $no, 'title' => 'Non']], ['OUI', 'Non'], [$yes, $no]];
+        yield 'One inserted in the middle' => [
+            [['id' => $yes, 'title' => 'Oui'], ['title' => 'Peut-être'], ['id' => $no, 'title' => 'Non']],
+            ['Oui', 'Peut-être', 'Non'],
+            [$yes, null, $no],
+        ];
+        yield 'All replaced, under the same titles' => [[['title' => 'Non'], ['title' => 'Oui']], ['Non', 'Oui'], [null, null]];
+        yield 'Identifier in upper case' => [[['id' => strtoupper($no), 'title' => 'Non'], ['title' => 'Sans avis']], ['Non', 'Sans avis'], [$no, null]];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('provideRefusedCorrections')]
+    public function testARefusedCorrectionChangesNothing(string $item, array $payload, int $code, string $message): void
+    {
+        $before = $this->ok(Request::METHOD_GET, $item, [], 'user_admin');
+
+        $this->fails(Request::METHOD_PATCH, $item, $code, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => $payload], 'user_admin', $message);
+
+        self::assertSame($before, $this->ok(Request::METHOD_GET, $item, [], 'user_admin'));
+    }
+
+    public static function provideRefusedCorrections(): Generator
+    {
+        $invalid = Response::HTTP_UNPROCESSABLE_ENTITY;
+        $yes = ['id' => SurveyTestDataSeeder::UNVOTED_YES, 'title' => 'Oui'];
+        $frozen = 'The answers of a question cannot change once someone has voted.';
+
+        yield 'Votes freeze the order too' => [
+            self::ITEM,
+            ['answers' => [
+                ['id' => SurveyTestDataSeeder::ANCHOR_PYTHON, 'title' => 'Python'],
+                ['id' => SurveyTestDataSeeder::ANCHOR_PHP, 'title' => 'PHP'],
+                ['id' => SurveyTestDataSeeder::ANCHOR_GO, 'title' => 'Go'],
+            ]],
+            Response::HTTP_CONFLICT,
+            $frozen,
+        ];
+        yield 'New answers under the voted titles are not the voted answers' => [
+            self::ITEM,
+            ['answers' => [['title' => 'PHP'], ['title' => 'Python'], ['title' => 'Go']]],
+            Response::HTTP_CONFLICT,
+            $frozen,
+        ];
+        yield 'The title does not change without the frozen answers' => [
+            self::ITEM,
+            ['title' => 'Autre titre', 'published' => false, 'answers' => [['title' => 'Java'], ['title' => 'Rust']]],
+            Response::HTTP_CONFLICT,
+            $frozen,
+        ];
+        yield 'The answers do not change without the title' => [
+            self::UNVOTED_ITEM,
+            ['title' => 'question 3', 'answers' => [['title' => 'Java'], ['title' => 'Rust']]],
+            Response::HTTP_CONFLICT,
+            'A survey question already has this title.',
+        ];
+        yield 'Title empty' => [self::ITEM, ['title' => ''], $invalid, 'title: The title must be at least 2 characters long.'];
+        yield 'Title made of spaces' => [self::ITEM, ['title' => '   '], $invalid, 'The title cannot be empty.'];
+        yield 'Title without a letter or a digit' => [self::ITEM, ['title' => '???'], $invalid, 'The title or name must contain at least one letter or digit.'];
+        yield 'Publication is a text' => [self::ITEM, ['published' => 'no'], Response::HTTP_BAD_REQUEST, 'The input data is misformatted.'];
+        yield 'No answer left' => [self::UNVOTED_ITEM, ['answers' => []], $invalid, 'answers: A question must have at least 2 answers.'];
+        yield 'One answer left' => [self::UNVOTED_ITEM, ['answers' => [$yes]], $invalid, 'answers: A question must have at least 2 answers.'];
+        yield 'Nine answers' => [
+            self::UNVOTED_ITEM,
+            ['answers' => array_map(static fn (int $i): array => ['title' => 'Réponse ' . $i], range(1, 9))],
+            $invalid,
+            'answers: A question cannot have more than 8 answers.',
+        ];
+        yield 'Same answer twice' => [self::UNVOTED_ITEM, ['answers' => [$yes, ['title' => 'OUI']]], $invalid, 'Two answers of a question cannot have the same title.'];
+        yield 'Same identifier twice' => [
+            self::UNVOTED_ITEM,
+            ['answers' => [$yes, ['id' => strtoupper($yes['id']), 'title' => 'Non']]],
+            $invalid,
+            sprintf('The answer "%s" is listed more than once.', $yes['id']),
+        ];
+        yield 'Unknown identifier' => [
+            self::UNVOTED_ITEM,
+            ['answers' => [$yes, ['id' => self::UNKNOWN_ID, 'title' => 'Non']]],
+            $invalid,
+            sprintf('The answer "%s" does not belong to this question.', self::UNKNOWN_ID),
+        ];
+        yield 'Identifier is a number' => [self::UNVOTED_ITEM, ['answers' => [$yes, ['id' => 12, 'title' => 'Non']]], $invalid, 'answers[1][id]: This value should be of type string.'];
+        yield 'Answer without a title' => [self::UNVOTED_ITEM, ['answers' => [$yes, ['id' => SurveyTestDataSeeder::UNVOTED_NO]]], $invalid, 'answers[1][title]: This field is missing.'];
+        yield 'Votes are not written' => [self::UNVOTED_ITEM, ['answers' => [['nbVote' => 5] + $yes, ['title' => 'Non']]], $invalid, 'answers[0][nbVote]: This field was not expected.'];
+    }
+
+    /**
+     * Retirée puis remise, une question garde ses votes ; entre les deux, elle n'existe plus que pour
+     * l'administrateur, et ne reçoit aucun vote.
+     */
+    public function testAnUnpublishedQuestionKeepsItsVotesButReceivesNone(): void
+    {
+        self::assertFalse($this->revise(['published' => false])['published']);
+
+        $this->fails(Request::METHOD_GET, self::ITEM, Response::HTTP_NOT_FOUND);
+        $this->fails(Request::METHOD_GET, self::ANSWERS . '?question=' . SurveyTestDataSeeder::ANCHOR_ID, Response::HTTP_NOT_FOUND);
+        self::assertSame(['Question 3', 'Question 2'], array_column($this->ok(Request::METHOD_GET, self::URL_API_OPE), 'title'));
+
+        foreach ([null, 'user_admin'] as $user) {
+            $this->fails(Request::METHOD_PATCH, $this->vote(SurveyTestDataSeeder::ANCHOR_PHP), Response::HTTP_NOT_FOUND, [], $user);
+        }
+
+        $this->revise(['published' => true]);
+        self::assertSame(8, $this->ok(Request::METHOD_GET, self::ITEM)['nbVote']);
+    }
+
+    public function testDeletingAQuestionFreesItsTitleAndLeavesTheOthers(): void
+    {
+        $this->ok(Request::METHOD_DELETE, self::ITEM, [], 'user_admin', Response::HTTP_NO_CONTENT);
+
+        self::assertSame(['Question 4', 'Question 3', 'Question 2'], array_column($this->ok(Request::METHOD_GET, self::URL_API_OPE, [], 'user_admin'), 'title'));
+        self::assertSame(['Oui', 'Non'], array_column($this->ok(Request::METHOD_GET, self::ANSWERS . '?question=' . SurveyTestDataSeeder::UNVOTED_ID), 'title'));
+        $this->fails(Request::METHOD_DELETE, self::ITEM, Response::HTTP_NOT_FOUND, [], 'user_admin');
+
+        $again = $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => ['title' => SurveyTestDataSeeder::ANCHOR_TITLE] + self::PAYLOAD], 'user_admin', Response::HTTP_CREATED);
+        self::assertSame('question-1', $again['slug']);
+        self::assertSame(0, $again['nbVote']);
+    }
+
+    /**
+     * Un vote compte pour un, quoi que dise le corps, et ne touche que sa réponse. Rien n'empêche de
+     * voter deux fois ici : la passerelle limite par adresse IP.
+     *
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('provideVotes')]
+    public function testAVoteCountsForOne(?string $user, array $options, string $answer = SurveyTestDataSeeder::ANCHOR_PHP): void
+    {
+        $this->ok(Request::METHOD_PATCH, $this->vote($answer), $options, $user, Response::HTTP_NO_CONTENT);
+        self::assertSame([6, 3, 0], $this->votes());
+
+        $this->ok(Request::METHOD_PATCH, $this->vote($answer), $options, $user, Response::HTTP_NO_CONTENT);
+        self::assertSame([7, 3, 0], $this->votes());
+        self::assertSame([0, 0], array_column($this->ok(Request::METHOD_GET, self::ANSWERS . '?question=' . SurveyTestDataSeeder::UNVOTED_ID), 'nbVote'));
+    }
+
+    public static function provideVotes(): Generator
+    {
+        $mergePatch = ['headers' => ['Content-Type' => self::MERGE_PATCH]];
+
+        yield 'Visitor' => [null, $mergePatch];
+        yield 'Member' => ['user_member', $mergePatch];
+        yield 'Administrator' => ['user_admin', $mergePatch];
+        yield 'Without a content type' => [null, []];
+        yield 'As JSON' => [null, ['headers' => ['Content-Type' => 'application/json']]];
+        yield 'Asking for fifty votes' => [null, $mergePatch + ['json' => ['nbVote' => 50]]];
+        yield 'With an unreadable body' => [null, $mergePatch + ['body' => '{']];
+        yield 'Identifier in upper case' => [null, $mergePatch, strtoupper(SurveyTestDataSeeder::ANCHOR_PHP)];
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    #[DataProvider('provideRefusedVotes')]
+    public function testARefusedVoteCountsNothing(string $method, string $uri, array $options, int $code): void
+    {
+        $this->fails($method, $uri, $code, $options);
+
+        self::assertSame([5, 3, 0], $this->votes());
+    }
+
+    public static function provideRefusedVotes(): Generator
+    {
+        $vote = self::ANSWERS . '/' . SurveyTestDataSeeder::ANCHOR_PHP . '/increment';
+
+        yield 'Invalid token' => [Request::METHOD_PATCH, $vote, ['auth_bearer' => 'x.y.z'], Response::HTTP_UNAUTHORIZED];
+        yield 'Identifier of the question' => [Request::METHOD_PATCH, self::ANSWERS . '/' . SurveyTestDataSeeder::ANCHOR_ID . '/increment', [], Response::HTTP_NOT_FOUND];
+        yield 'Not an identifier' => [Request::METHOD_PATCH, self::ANSWERS . '/php/increment', [], Response::HTTP_NOT_FOUND];
+        yield 'By POST' => [Request::METHOD_POST, $vote, ['json' => []], Response::HTTP_METHOD_NOT_ALLOWED];
+        yield 'By a link' => [Request::METHOD_GET, $vote, [], Response::HTTP_METHOD_NOT_ALLOWED];
+    }
+
+    public function testARemovedAnswerReceivesNoVote(): void
+    {
+        $this->revise(['answers' => [['id' => SurveyTestDataSeeder::UNVOTED_YES, 'title' => 'Oui'], ['title' => 'Peut-être']]], self::UNVOTED_ITEM);
+
+        $this->fails(Request::METHOD_PATCH, $this->vote(SurveyTestDataSeeder::UNVOTED_NO), Response::HTTP_NOT_FOUND, [], null, 'Survey answer not found.');
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     * @param list<string>         $expected
+     */
+    #[DataProvider('provideAnswerLists')]
+    public function testColAnswerReturnsEveryAnswerInOrder(array $query, array $expected): void
+    {
+        $answers = $this->ok(Request::METHOD_GET, self::ANSWERS, ['query' => $query + ['question' => SurveyTestDataSeeder::ANCHOR_ID]]);
+
+        self::assertSame($expected, array_column($answers, 'title'));
+    }
+
+    public static function provideAnswerLists(): Generator
+    {
+        $answers = ['PHP', 'Python', 'Go'];
+
+        yield 'Identifier in upper case' => [['question' => strtoupper(SurveyTestDataSeeder::ANCHOR_ID)], $answers];
+        yield 'Ascending' => [['order' => ['ordre' => 'asc']], $answers];
+        yield 'Unknown direction' => [['order' => ['ordre' => 'sideways']], $answers];
+        yield 'Unknown field' => [['order' => ['title' => 'desc']], $answers];
+        yield 'Order without a field' => [['order' => 'desc'], $answers];
+        yield 'Never paginated' => [['page' => 2, 'itemsPerPage' => 1], $answers];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<int|string, mixed>
+     */
+    private function revise(array $payload, string $item = self::ITEM): array
+    {
+        return $this->ok(Request::METHOD_PATCH, $item, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => $payload], 'user_admin');
+    }
+
+    private function vote(string $answerId): string
+    {
+        return self::ANSWERS . '/' . $answerId . '/increment';
+    }
+
+    /**
+     * @return list<mixed> votes de PHP, Python et Go
+     */
+    private function votes(): array
+    {
+        return array_column($this->ok(Request::METHOD_GET, self::ANSWERS . '?question=' . SurveyTestDataSeeder::ANCHOR_ID), 'nbVote');
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<int|string, mixed>
+     */
+    private function ok(string $method, string $url, array $options = [], ?string $user = null, int $code = Response::HTTP_OK): array
+    {
+        $response = $this->request($method, $url, $options + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
+
+        return Response::HTTP_NO_CONTENT === $code ? [] : $response->toArray(false);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function fails(string $method, string $url, int $code, array $options = [], ?string $user = null, ?string $message = null): void
+    {
+        $response = $this->request($method, $url, $options + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
+
+        if (null !== $message) {
+            self::assertStringContainsString($message, (string) $response->toArray(false)['detail']);
+        }
     }
 
     private function assertNotFound(string $method, string $uri, array $options): void
