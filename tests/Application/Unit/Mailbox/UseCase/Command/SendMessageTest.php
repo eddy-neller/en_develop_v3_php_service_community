@@ -10,6 +10,7 @@ use App\Application\Mailbox\UseCase\Command\SendMessage\SendMessageCommand;
 use App\Application\Mailbox\UseCase\Command\SendMessage\SendMessageCommandHandler;
 use App\Domain\Mailbox\Event\MessageDeliveredEvent;
 use App\Domain\Mailbox\Event\MessageSentEvent;
+use App\Domain\Mailbox\Exception\DeletedSenderException;
 use App\Domain\Mailbox\Exception\InvalidMessageRecipientsException;
 use App\Domain\Mailbox\Exception\InvalidMessageSubjectException;
 use App\Domain\Mailbox\Exception\MailboxFullException;
@@ -56,6 +57,21 @@ final class SendMessageTest extends TestCase
         $item = $this->send([MailboxIds::BOB], MailboxIds::DAVE);
 
         $this->assertSame(MailboxIds::NEXT_MESSAGE, $item->id);
+    }
+
+    public function testADeletedSenderMayNotWrite(): void
+    {
+        $this->members->deleted = [MailboxIds::DAVE];
+
+        $this->expectException(DeletedSenderException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        try {
+            $this->send([MailboxIds::BOB], MailboxIds::DAVE);
+        } finally {
+            $this->assertSame([], $this->messages->messages);
+            $this->assertSame([], $this->copies->copies);
+        }
     }
 
     public function testEveryRecipientMustBeAKnownMember(): void

@@ -16,6 +16,9 @@ final class InMemoryMailboxMemberDirectory implements MailboxMemberDirectoryInte
     /** @var array<string, MailboxMember> */
     public array $members = [];
 
+    /** @var list<string> */
+    public array $deleted = [];
+
     /** @var list<list<string>> */
     public array $calls = [];
 
@@ -30,5 +33,10 @@ final class InMemoryMailboxMemberDirectory implements MailboxMemberDirectoryInte
         $this->calls[] = $ids;
 
         return array_intersect_key($this->members, array_flip($ids));
+    }
+
+    public function isDeleted(MemberId $memberId): bool
+    {
+        return in_array($memberId->toString(), $this->deleted, true);
     }
 }

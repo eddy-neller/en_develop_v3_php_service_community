@@ -12,6 +12,7 @@ use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
 use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Mailbox\Exception\DeletedSenderException;
 use App\Domain\Mailbox\Exception\UnknownMailboxMemberException;
 use App\Domain\Mailbox\Model\Message;
 use App\Domain\Mailbox\Model\ReceivedMessage;
@@ -26,7 +27,8 @@ use App\Domain\Mailbox\ValueObject\ReceivedMessageState;
  * `ReceivedMessage::deliver()` décide si chacune accepte encore.
  *
  * Chaque destinataire doit être un membre connu ici, l'auteur non : il vit chez `service_identity`, et
- * le membre qui vient de s'inscrire peut écrire avant que son inscription soit arrivée par le bus.
+ * le membre qui vient de s'inscrire peut écrire avant que son inscription soit arrivée par le bus. Un
+ * auteur supprimé, lui, est refusé : son jeton survit quelques minutes à son compte.
  */
 final readonly class SendMessageCommandHandler implements CommandHandlerInterface
 {
@@ -43,15 +45,20 @@ final readonly class SendMessageCommandHandler implements CommandHandlerInterfac
     public function handle(SendMessageCommand $command): SentMessageItem
     {
         $recipientIds = array_map(MemberId::fromString(...), array_values($command->recipientIds));
+        $senderId = MemberId::fromString($command->senderId);
 
         $message = Message::send(
             id: $this->messages->nextIdentity(),
-            senderId: MemberId::fromString($command->senderId),
+            senderId: $senderId,
             recipientIds: $recipientIds,
             subject: MessageSubject::fromString($command->subject),
             body: MessageBody::fromString($command->body),
             now: $this->clock->now(),
         );
+
+        if ($this->members->isDeleted($senderId)) {
+            throw DeletedSenderException::create();
+        }
 
         $members = $this->members->findByIds($recipientIds);
 

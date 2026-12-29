@@ -736,6 +736,19 @@ final class MailboxTest extends BaseTest
         self::assertArrayNotHasKey('sender', $kept[0]);
     }
 
+    /**
+     * Son jeton survit à son compte : le message arriverait après l'effacement de son auteur.
+     */
+    public function testPostByADeletedAccountIsRefused(): void
+    {
+        $this->deleteAccount('user_member_1');
+        $before = $this->rows();
+
+        $this->fails(Request::METHOD_POST, self::SENT, Response::HTTP_FORBIDDEN, ['json' => ['recipientIds' => [$this->userIdOf('user_member')], 'subject' => 'Saturday', 'body' => 'See you?']], 'user_member_1', 'This account has been deleted.');
+
+        self::assertSame($before, $this->rows());
+    }
+
     // ------------------------------------------------------------------ outils
 
     /**
