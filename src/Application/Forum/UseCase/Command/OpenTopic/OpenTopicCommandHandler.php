@@ -17,6 +17,7 @@ use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\SlugGeneratorInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\Forum\Exception\CategoryNotFoundException;
+use App\Domain\Forum\Exception\DeletedAuthorException;
 use App\Domain\Forum\Model\Category;
 use App\Domain\Forum\Model\Post;
 use App\Domain\Forum\Model\Topic;
@@ -31,7 +32,8 @@ use App\Domain\Forum\ValueObject\TopicTitle;
  * repository.
  *
  * L'existence du compte n'est pas vérifiée : il vit chez `service_identity`, et le membre qui vient
- * de s'inscrire peut écrire avant que son inscription soit arrivée ici par le bus.
+ * de s'inscrire peut écrire avant que son inscription soit arrivée ici par le bus. Un auteur supprimé,
+ * lui, est refusé : son jeton survit quelques minutes à son compte.
  */
 final readonly class OpenTopicCommandHandler implements CommandHandlerInterface
 {
@@ -57,6 +59,10 @@ final readonly class OpenTopicCommandHandler implements CommandHandlerInterface
         $slug = $this->slugGenerator->generate($title->toString());
 
         [$topic, $initialPost] = $this->transactional->transactional(function () use ($categoryId, $authorId, $title, $content, $slug): array {
+            if ($this->authors->isDeleted($authorId)) {
+                throw DeletedAuthorException::create();
+            }
+
             if (!$this->categories->findById($categoryId) instanceof Category) {
                 throw new CategoryNotFoundException();
             }

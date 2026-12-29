@@ -12,6 +12,7 @@ use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
 use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Forum\Exception\DeletedAuthorException;
 use App\Domain\Forum\Exception\TopicNotFoundException;
 use App\Domain\Forum\Model\Post;
 use App\Domain\Forum\ValueObject\AuthorId;
@@ -26,6 +27,8 @@ use App\Domain\Forum\ValueObject\TopicId;
  * ou cette réponse attend la fermeture et la voit. Lu sans verrou, il pourrait être fermé entre la
  * lecture et l'écriture, et recevoir une réponse fermé. Les compteurs sont corrigés par le
  * repository.
+ *
+ * Un auteur supprimé est refusé : son jeton survit quelques minutes à son compte.
  */
 final readonly class ReplyToTopicCommandHandler implements CommandHandlerInterface
 {
@@ -46,6 +49,10 @@ final readonly class ReplyToTopicCommandHandler implements CommandHandlerInterfa
         $content = PostContent::fromString($command->content);
 
         $reply = $this->transactional->transactional(function () use ($topicId, $authorId, $content): Post {
+            if ($this->authors->isDeleted($authorId)) {
+                throw DeletedAuthorException::create();
+            }
+
             $topic = $this->topics->findByIdForUpdate($topicId) ?? throw new TopicNotFoundException();
 
             $topic->assertOpenForReplies();

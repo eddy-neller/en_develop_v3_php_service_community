@@ -9,6 +9,7 @@ use App\Application\Forum\UseCase\Command\OpenTopic\OpenTopicCommandHandler;
 use App\Domain\Forum\Event\PostWrittenEvent;
 use App\Domain\Forum\Event\TopicOpenedEvent;
 use App\Domain\Forum\Exception\CategoryNotFoundException;
+use App\Domain\Forum\Exception\DeletedAuthorException;
 use App\Domain\Forum\Exception\InvalidPostContentException;
 use App\Tests\Application\Unit\Forum\ForumIds;
 use App\Tests\Application\Unit\Forum\ForumTestTrait;
@@ -58,6 +59,21 @@ final class OpenTopicTest extends TestCase
             $this->fail('A too short initial post must be refused.');
         } catch (InvalidPostContentException) {
             $this->assertSame([], $this->topics->topics);
+        }
+    }
+
+    public function testADeletedMemberMayNotOpenATopic(): void
+    {
+        $this->authors->deleted = [ForumIds::MEMBER];
+
+        $this->expectException(DeletedAuthorException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        try {
+            $this->handler()->handle(new OpenTopicCommand(ForumIds::GAMES, ForumIds::MEMBER, 'Best games of the year', 'What did you play?'));
+        } finally {
+            $this->assertSame([], $this->topics->topics);
+            $this->assertSame([], $this->eventBus->published);
         }
     }
 

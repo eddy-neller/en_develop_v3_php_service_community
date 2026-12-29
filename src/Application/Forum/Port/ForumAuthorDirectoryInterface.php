@@ -24,4 +24,9 @@ interface ForumAuthorDirectoryInterface
      * @return array<string, ForumAuthor> indexé par `userAccountId`
      */
     public function findByIds(array $authorIds): array;
+
+    /**
+     * Supprimé, pas seulement inconnu : un membre pas encore provisionné ne l'est pas.
+     */
+    public function isDeleted(AuthorId $authorId): bool;
 }

@@ -16,6 +16,9 @@ final class InMemoryForumAuthorDirectory implements ForumAuthorDirectoryInterfac
     /** @var array<string, ForumAuthor> */
     public array $authors = [];
 
+    /** @var list<string> */
+    public array $deleted = [];
+
     /** @var list<list<string>> */
     public array $calls = [];
 
@@ -30,5 +33,10 @@ final class InMemoryForumAuthorDirectory implements ForumAuthorDirectoryInterfac
         $this->calls[] = $ids;
 
         return array_intersect_key($this->authors, array_flip($ids));
+    }
+
+    public function isDeleted(AuthorId $authorId): bool
+    {
+        return in_array($authorId->toString(), $this->deleted, true);
     }
 }

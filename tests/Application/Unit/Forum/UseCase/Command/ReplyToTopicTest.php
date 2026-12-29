@@ -7,6 +7,7 @@ namespace App\Tests\Application\Unit\Forum\UseCase\Command;
 use App\Application\Forum\UseCase\Command\ReplyToTopic\ReplyToTopicCommand;
 use App\Application\Forum\UseCase\Command\ReplyToTopic\ReplyToTopicCommandHandler;
 use App\Domain\Forum\Event\PostWrittenEvent;
+use App\Domain\Forum\Exception\DeletedAuthorException;
 use App\Domain\Forum\Exception\InvalidPostContentException;
 use App\Domain\Forum\Exception\TopicClosedException;
 use App\Domain\Forum\Exception\TopicNotFoundException;
@@ -67,6 +68,22 @@ final class ReplyToTopicTest extends TestCase
             $this->fail('A too short reply must be refused.');
         } catch (InvalidPostContentException) {
             $this->assertSame([], $this->topics->lockedForUpdate);
+        }
+    }
+
+    public function testADeletedMemberMayNotReply(): void
+    {
+        $this->storeTopic();
+        $this->authors->deleted = [ForumIds::MEMBER];
+
+        $this->expectException(DeletedAuthorException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        try {
+            $this->handler()->handle(new ReplyToTopicCommand(ForumIds::TOPIC, ForumIds::MEMBER, 'Thanks for the welcome.'));
+        } finally {
+            $this->assertCount(1, $this->posts->posts);
+            $this->assertSame([], $this->eventBus->published);
         }
     }
 

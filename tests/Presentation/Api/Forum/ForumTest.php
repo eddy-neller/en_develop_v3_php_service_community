@@ -903,6 +903,24 @@ final class ForumTest extends BaseTest
         $this->fails(Request::METHOD_PATCH, self::WELCOME, Response::HTTP_FORBIDDEN, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => ['title' => 'Welcome aboard']], 'user_member');
     }
 
+    /**
+     * Son jeton survit quelques minutes à son compte. Un membre pas encore connu ici, lui, écrit.
+     */
+    public function testADeletedAccountMayNotWriteAnyMore(): void
+    {
+        $this->getManager()->getConnection()->executeStatement("UPDATE member SET status = 'deleted' WHERE user_account_id = ?", [$this->userIdOf('user_member')]);
+        $french = ['headers' => ['Accept-Language' => 'fr']];
+        $topic = ['json' => ['categoryId' => ForumTestDataSeeder::PC_ID, 'title' => 'Best games', 'content' => 'What did you play?']];
+        $reply = ['json' => ['topicId' => ForumTestDataSeeder::WELCOME_ID, 'content' => 'Glad to be here.']];
+
+        $this->fails(Request::METHOD_POST, self::TOPICS, Response::HTTP_FORBIDDEN, $topic + $french, 'user_member', 'Ce compte a été supprimé.');
+        $this->fails(Request::METHOD_POST, self::POSTS, Response::HTTP_FORBIDDEN, $reply + $french, 'user_member', 'Ce compte a été supprimé.');
+        self::assertSame([1, 2], [$this->ok(Request::METHOD_GET, self::PC)['nbTopic'], $this->ok(Request::METHOD_GET, self::PC)['nbPost']]);
+
+        $this->ok(Request::METHOD_POST, self::TOPICS, $topic, 'user_member_1', Response::HTTP_CREATED);
+        $this->ok(Request::METHOD_POST, self::POSTS, $reply, 'user_member_1', Response::HTTP_CREATED);
+    }
+
     // ------------------------------------------------------------------ outils
 
     /**
