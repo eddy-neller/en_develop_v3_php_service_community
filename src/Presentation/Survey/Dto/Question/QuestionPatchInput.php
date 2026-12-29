@@ -38,7 +38,7 @@ final class QuestionPatchInput
     #[Assert\All([
         new Assert\Collection(
             fields: [
-                'id' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]),
+                'id' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(allowNull: true), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]),
                 'title' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100, minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')],
             ],
             allowExtraFields: false,

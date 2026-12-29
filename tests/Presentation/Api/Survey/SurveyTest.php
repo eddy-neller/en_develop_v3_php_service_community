@@ -852,6 +852,7 @@ final class SurveyTest extends BaseTest
             [$yes, null, $no],
         ];
         yield 'All replaced, under the same titles' => [[['title' => 'Non'], ['title' => 'Oui']], ['Non', 'Oui'], [null, null]];
+        yield 'A null identifier means a new answer' => [[['id' => $yes, 'title' => 'Oui'], ['id' => null, 'title' => 'Jamais']], ['Oui', 'Jamais'], [$yes, null]];
         yield 'Identifier in upper case' => [[['id' => strtoupper($no), 'title' => 'Non'], ['title' => 'Sans avis']], ['Non', 'Sans avis'], [$no, null]];
     }
 
