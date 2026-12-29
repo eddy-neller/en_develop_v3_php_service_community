@@ -37,14 +37,11 @@ final readonly class DisplayListMemberQuery implements CacheableQueryInterface
 
     public function cacheKey(): string
     {
-        $orderBy = $this->orderBy;
-        ksort($orderBy);
-
         return 'community-member-list-' . hash('sha256', serialize([
             'search' => $this->search,
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
-            'orderBy' => $orderBy,
+            'orderBy' => $this->orderBy,
             'excluded' => $this->excludedUserAccountId,
         ]));
     }

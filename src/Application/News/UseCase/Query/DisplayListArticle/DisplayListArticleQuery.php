@@ -35,13 +35,10 @@ final readonly class DisplayListArticleQuery implements CacheableQueryInterface
 
     public function cacheKey(): string
     {
-        $orderBy = $this->orderBy;
-        ksort($orderBy);
-
         return 'news-article-list-' . hash('sha256', serialize([
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
-            'orderBy' => $orderBy,
+            'orderBy' => $this->orderBy,
             'published' => $this->published,
             'search' => $this->search,
             'reader' => NewsReaderKey::of($this->viewerId, $this->includeUnpublished),

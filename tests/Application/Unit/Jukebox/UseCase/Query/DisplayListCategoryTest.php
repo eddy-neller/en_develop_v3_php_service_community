@@ -73,12 +73,16 @@ final class DisplayListCategoryTest extends TestCase
         $this->assertSame(2, $list->totalPages);
     }
 
-    public function testCacheKeyIsStableWhateverTheOrderOfSortFields(): void
+    /**
+     * Les mêmes champs dans un autre ordre donnent une autre liste : une clé commune servirait l'une
+     * pour l'autre.
+     */
+    public function testCacheKeyDependsOnTheOrderOfSortFields(): void
     {
         $first = new DisplayListCategoryQuery(orderBy: ['title' => 'ASC', 'level' => 'DESC']);
         $second = new DisplayListCategoryQuery(orderBy: ['level' => 'DESC', 'title' => 'ASC']);
 
-        $this->assertSame($first->cacheKey(), $second->cacheKey());
+        $this->assertNotSame($first->cacheKey(), $second->cacheKey());
         $this->assertNotSame($first->cacheKey(), new DisplayListCategoryQuery(level: 0)->cacheKey());
         $this->assertNotSame(new DisplayListCategoryQuery(level: 0)->cacheKey(), new DisplayListCategoryQuery(parentId: JukeboxIds::ROCK)->cacheKey());
         $this->assertNotSame($first->cacheKey(), new DisplayListCategoryQuery(orderBy: ['title' => 'ASC', 'level' => 'DESC'], search: 'a')->cacheKey());

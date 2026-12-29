@@ -89,11 +89,11 @@ final class DisplayListMemberTest extends TestCase
         new DisplayListMemberQueryHandler($repository, new InMemoryMemberForumPostCountReader())->handle(new DisplayListMemberQuery(search: $search));
     }
 
-    public function testTheCacheKeyDependsOnEveryParameterButNotOnTheOrderOfTheSortFields(): void
+    public function testTheCacheKeyDependsOnEveryParameterAndOnTheOrderOfTheSortFields(): void
     {
         $query = new DisplayListMemberQuery(search: 'ven', page: '1', itemsPerPage: '10', orderBy: ['username' => 'ASC', 'createdAt' => 'DESC']);
 
-        $this->assertSame(
+        $this->assertNotSame(
             $query->cacheKey(),
             new DisplayListMemberQuery(search: 'ven', page: '1', itemsPerPage: '10', orderBy: ['createdAt' => 'DESC', 'username' => 'ASC'])->cacheKey(),
         );

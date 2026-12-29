@@ -127,7 +127,7 @@ final class SiteTest extends BaseTest
         yield 'Admin asks for published sites' => ['user_admin', ['published' => 'true'], $visible, 3, 1];
         yield 'Admin sends an unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 5, 1];
         yield 'Admin sorts by publication, then by title' => [
-            'user_admin', ['order' => ['title' => 'asc', 'published' => 'asc']], [1, 2, 3, 4, 5], 5, 1,
+            'user_admin', ['order' => ['published' => 'asc', 'title' => 'asc']], [4, 5, 1, 2, 3], 5, 1,
         ];
 
         // Un tri illisible est ignoré, jamais refusé : l'ordre par défaut répond.

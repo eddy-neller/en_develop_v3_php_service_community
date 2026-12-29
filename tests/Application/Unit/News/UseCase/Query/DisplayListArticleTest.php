@@ -74,9 +74,13 @@ final class DisplayListArticleTest extends TestCase
         $this->assertSame(['mod', 'mod', null], array_map(static fn ($item): ?string => $item->author?->username, $list->items));
     }
 
-    public function testCacheKeyIsStableWhateverTheOrderOfSortFields(): void
+    /**
+     * Les mêmes champs dans un autre ordre donnent une autre liste : une clé commune servirait l'une
+     * pour l'autre.
+     */
+    public function testCacheKeyDependsOnTheOrderOfSortFields(): void
     {
-        $this->assertSame(
+        $this->assertNotSame(
             new DisplayListArticleQuery(orderBy: ['title' => 'ASC', 'nbComment' => 'DESC'])->cacheKey(),
             new DisplayListArticleQuery(orderBy: ['nbComment' => 'DESC', 'title' => 'ASC'])->cacheKey(),
         );

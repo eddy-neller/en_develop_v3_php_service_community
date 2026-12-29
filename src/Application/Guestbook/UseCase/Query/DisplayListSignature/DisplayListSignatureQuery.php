@@ -28,13 +28,10 @@ final readonly class DisplayListSignatureQuery implements CacheableQueryInterfac
 
     public function cacheKey(): string
     {
-        $orderBy = $this->orderBy;
-        ksort($orderBy);
-
         return 'guestbook-signature-list-' . hash('sha256', serialize([
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
-            'orderBy' => $orderBy,
+            'orderBy' => $this->orderBy,
             'search' => $this->search,
         ]));
     }

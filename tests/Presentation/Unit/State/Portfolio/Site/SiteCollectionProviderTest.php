@@ -48,8 +48,8 @@ final class SiteCollectionProviderTest extends TestCase
                 $this->assertInstanceOf(DisplayListSiteQuery::class, $query);
                 $this->assertSame('2', $query->page);
                 $this->assertSame('5', $query->itemsPerPage);
-                // Dans l'ordre des champs triables, pas dans celui de la requête (CollectionParameterNormalizerTrait).
-                $this->assertSame(['title' => 'ASC', 'nbClic' => 'DESC'], $query->orderBy);
+                // Dans l'ordre de la requête, pas dans celui des champs triables (CollectionParameterNormalizerTrait).
+                $this->assertSame(['nbClic' => 'DESC', 'title' => 'ASC'], $query->orderBy);
                 $this->assertFalse($query->published);
                 $this->assertTrue($query->includeUnpublished);
                 $this->assertSame('outremer', $query->search);
@@ -61,7 +61,7 @@ final class SiteCollectionProviderTest extends TestCase
             'filters' => [
                 'page' => '2',
                 'itemsPerPage' => '5',
-                'order' => ['title' => 'asc', 'nbClic' => 'desc', 'url' => 'asc'],
+                'order' => ['nbClic' => 'desc', 'title' => 'asc', 'url' => 'asc'],
                 'published' => 'false',
                 'q' => 'outremer',
             ],

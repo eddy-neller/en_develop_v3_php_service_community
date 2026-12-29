@@ -160,8 +160,8 @@ son membre, qui doit voir aussitôt ce qui arrive.
 
 - une fiche porte son identifiant (`gallery-image-item-<imageId>`) ;
 - une liste paginée porte un hash SHA-256 de ses paramètres : page, taille, filtres, recherche, tri
-  (`gallery-image-list-<sha256>`). `orderBy` y est trié par `ksort()` : le même tri écrit dans un autre
-  ordre donne la même clé ;
+  (`gallery-image-list-<sha256>`). `orderBy` y garde l'ordre de la requête : trier par
+  publication puis par titre n'est pas trier par titre puis par publication ;
 - quand la réponse dépend de **qui lit**, le lecteur en fait partie : News, Partner, et Portfolio pour
   les sites non publiés. L'oublier servirait à un visiteur ce que seul l'administrateur doit voir.
 

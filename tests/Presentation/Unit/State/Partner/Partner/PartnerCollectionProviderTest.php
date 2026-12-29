@@ -43,8 +43,8 @@ final class PartnerCollectionProviderTest extends TestCase
                 $this->assertInstanceOf(DisplayListPartnerQuery::class, $query);
                 $this->assertSame('2', $query->page);
                 $this->assertSame('5', $query->itemsPerPage);
-                // Dans l'ordre des champs triables, pas dans celui de la requête (CollectionParameterNormalizerTrait).
-                $this->assertSame(['title' => 'ASC', 'nbClic' => 'DESC'], $query->orderBy);
+                // Dans l'ordre de la requête, pas dans celui des champs triables (CollectionParameterNormalizerTrait).
+                $this->assertSame(['nbClic' => 'DESC', 'title' => 'ASC'], $query->orderBy);
                 $this->assertFalse($query->published);
                 $this->assertSame('café', $query->search);
                 $this->assertSame(self::OTHER_ID, $query->viewerId);
@@ -57,7 +57,7 @@ final class PartnerCollectionProviderTest extends TestCase
             'filters' => [
                 'page' => '2',
                 'itemsPerPage' => '5',
-                'order' => ['title' => 'asc', 'nbClic' => 'desc', 'url' => 'asc'],
+                'order' => ['nbClic' => 'desc', 'title' => 'asc', 'url' => 'asc'],
                 'published' => 'false',
                 'q' => 'café',
             ],

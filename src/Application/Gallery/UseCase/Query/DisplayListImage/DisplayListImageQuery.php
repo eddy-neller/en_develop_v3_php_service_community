@@ -29,13 +29,10 @@ final readonly class DisplayListImageQuery implements CacheableQueryInterface
 
     public function cacheKey(): string
     {
-        $orderBy = $this->orderBy;
-        ksort($orderBy);
-
         return 'gallery-image-list-' . hash('sha256', serialize([
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
-            'orderBy' => $orderBy,
+            'orderBy' => $this->orderBy,
             'categoryId' => $this->categoryId,
             'includeSubcategories' => $this->includeSubcategories,
         ]));

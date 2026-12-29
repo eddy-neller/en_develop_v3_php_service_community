@@ -67,12 +67,16 @@ final class DisplayListSiteTest extends TestCase
         $this->assertRepositoryListedWith(new DisplayListSiteQuery(search: '  '), true, ['date' => 'DESC'], 1, 30);
     }
 
-    public function testCacheKeyIsStableWhateverTheOrderOfSortFields(): void
+    /**
+     * Les mêmes champs dans un autre ordre donnent une autre liste : une clé commune servirait l'une
+     * pour l'autre.
+     */
+    public function testCacheKeyDependsOnTheOrderOfSortFields(): void
     {
         $first = new DisplayListSiteQuery(orderBy: ['title' => 'ASC', 'date' => 'DESC']);
         $second = new DisplayListSiteQuery(orderBy: ['date' => 'DESC', 'title' => 'ASC']);
 
-        $this->assertSame($first->cacheKey(), $second->cacheKey());
+        $this->assertNotSame($first->cacheKey(), $second->cacheKey());
     }
 
     public function testCacheKeyDependsOnVisibility(): void

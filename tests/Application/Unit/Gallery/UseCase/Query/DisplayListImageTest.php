@@ -43,12 +43,12 @@ final class DisplayListImageTest extends TestCase
         );
     }
 
-    public function testCacheKeyDependsOnTheFilters(): void
+    public function testCacheKeyDependsOnTheFiltersAndTheOrderOfSortFields(): void
     {
         $first = new DisplayListImageQuery(orderBy: ['nbView' => 'DESC', 'createdAt' => 'ASC'], categoryId: GalleryIds::ART);
         $second = new DisplayListImageQuery(orderBy: ['createdAt' => 'ASC', 'nbView' => 'DESC'], categoryId: GalleryIds::ART);
 
-        $this->assertSame($first->cacheKey(), $second->cacheKey());
+        $this->assertNotSame($first->cacheKey(), $second->cacheKey());
         $this->assertNotSame(
             new DisplayListImageQuery(categoryId: GalleryIds::ART)->cacheKey(),
             new DisplayListImageQuery(categoryId: GalleryIds::ART, includeSubcategories: true)->cacheKey(),

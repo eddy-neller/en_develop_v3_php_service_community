@@ -151,6 +151,10 @@ final class PartnerTest extends BaseTest
         yield 'Owner asking for published ones' => [self::OWNER, ['published' => 'true'], $visible, 3, 1];
         yield 'Unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 5, 1];
 
+        // Le premier champ trie, le suivant départage : les publiés d'abord, puis par titre décroissant.
+        yield 'Sort on two fields' => ['user_admin', ['order' => ['published' => 'desc', 'title' => 'desc']], [3, 2, 1, 5, 4], 5, 1];
+        yield 'The same two fields the other way round' => ['user_admin', ['order' => ['title' => 'desc', 'published' => 'desc']], $all, 5, 1];
+
         // Un tri illisible est ignoré, jamais refusé : l'ordre par défaut répond.
         yield 'Field that cannot be sorted' => [null, ['order' => ['url' => 'asc']], $visible, 3, 1];
         yield 'Unknown sort direction' => [null, ['order' => ['title' => 'sideways']], $visible, 3, 1];

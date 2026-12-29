@@ -50,12 +50,12 @@ final class DisplayListSongTest extends TestCase
         $this->assertNull($this->songs->lastListArguments['search'] ?? null);
     }
 
-    public function testCacheKeyDependsOnTheFilters(): void
+    public function testCacheKeyDependsOnTheFiltersAndTheOrderOfSortFields(): void
     {
         $first = new DisplayListSongQuery(orderBy: ['nbListen' => 'DESC', 'createdAt' => 'ASC'], categoryId: JukeboxIds::ROCK);
         $second = new DisplayListSongQuery(orderBy: ['createdAt' => 'ASC', 'nbListen' => 'DESC'], categoryId: JukeboxIds::ROCK);
 
-        $this->assertSame($first->cacheKey(), $second->cacheKey());
+        $this->assertNotSame($first->cacheKey(), $second->cacheKey());
         $this->assertNotSame(
             new DisplayListSongQuery(categoryId: JukeboxIds::ROCK)->cacheKey(),
             new DisplayListSongQuery(categoryId: JukeboxIds::ROCK, includeSubcategories: true)->cacheKey(),

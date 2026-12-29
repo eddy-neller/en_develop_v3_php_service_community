@@ -75,9 +75,13 @@ final class DisplayListPartnerTest extends TestCase
         new DisplayListPartnerQueryHandler($repository)->handle(new DisplayListPartnerQuery(search: '  '));
     }
 
-    public function testCacheKeyIsStableWhateverTheOrderOfSortFields(): void
+    /**
+     * Les mêmes champs dans un autre ordre donnent une autre liste : une clé commune servirait l'une
+     * pour l'autre.
+     */
+    public function testCacheKeyDependsOnTheOrderOfSortFields(): void
     {
-        $this->assertSame(
+        $this->assertNotSame(
             new DisplayListPartnerQuery(orderBy: ['title' => 'ASC', 'nbClic' => 'DESC'])->cacheKey(),
             new DisplayListPartnerQuery(orderBy: ['nbClic' => 'DESC', 'title' => 'ASC'])->cacheKey(),
         );

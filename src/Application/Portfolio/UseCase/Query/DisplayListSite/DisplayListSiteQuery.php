@@ -32,13 +32,10 @@ final readonly class DisplayListSiteQuery implements CacheableQueryInterface
 
     public function cacheKey(): string
     {
-        $orderBy = $this->orderBy;
-        ksort($orderBy);
-
         return 'portfolio-site-list-' . hash('sha256', serialize([
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
-            'orderBy' => $orderBy,
+            'orderBy' => $this->orderBy,
             'published' => $this->published,
             'includeUnpublished' => $this->includeUnpublished,
             'search' => $this->search,

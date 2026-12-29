@@ -34,13 +34,10 @@ final readonly class DisplayListPartnerQuery implements CacheableQueryInterface
 
     public function cacheKey(): string
     {
-        $orderBy = $this->orderBy;
-        ksort($orderBy);
-
         return 'partner-list-' . hash('sha256', serialize([
             'page' => $this->page,
             'itemsPerPage' => $this->itemsPerPage,
-            'orderBy' => $orderBy,
+            'orderBy' => $this->orderBy,
             'published' => $this->published,
             'search' => $this->search,
             // Les administrateurs voient tous la même liste : ils partagent leur entrée.
