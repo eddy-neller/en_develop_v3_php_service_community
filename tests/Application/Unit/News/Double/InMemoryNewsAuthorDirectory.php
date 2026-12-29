@@ -16,6 +16,9 @@ final class InMemoryNewsAuthorDirectory implements NewsAuthorDirectoryInterface
     /** @var array<string, NewsAuthor> */
     public array $authors = [];
 
+    /** @var list<string> */
+    public array $deleted = [];
+
     /** @var list<list<string>> */
     public array $calls = [];
 
@@ -30,5 +33,10 @@ final class InMemoryNewsAuthorDirectory implements NewsAuthorDirectoryInterface
         $this->calls[] = $ids;
 
         return array_intersect_key($this->authors, array_flip($ids));
+    }
+
+    public function isDeleted(AuthorId $authorId): bool
+    {
+        return in_array($authorId->toString(), $this->deleted, true);
     }
 }

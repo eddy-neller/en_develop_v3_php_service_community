@@ -13,6 +13,7 @@ use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\SlugGeneratorInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\News\Exception\ArticleTitleAlreadyUsedException;
+use App\Domain\News\Exception\DeletedAuthorException;
 use App\Domain\News\Model\Article;
 use App\Domain\News\ValueObject\ArticleContent;
 use App\Domain\News\ValueObject\ArticleTitle;
@@ -21,6 +22,8 @@ use App\Domain\News\ValueObject\AuthorId;
 /**
  * Un article naît toujours en attente, même écrit par l'administrateur : publier est une décision
  * à part (`UpdateArticleCommandHandler`).
+ *
+ * Un auteur supprimé est refusé : son jeton survit quelques minutes à son compte.
  */
 final readonly class CreateArticleCommandHandler implements CommandHandlerInterface
 {
@@ -51,7 +54,11 @@ final readonly class CreateArticleCommandHandler implements CommandHandlerInterf
             now: $this->clock->now(),
         );
 
-        $this->transactional->transactional(function () use ($article): void {
+        $this->transactional->transactional(function () use ($article, $authorId): void {
+            if ($this->authors->isDeleted($authorId)) {
+                throw DeletedAuthorException::create();
+            }
+
             if ($this->repository->isTitleOrSlugTaken($article->getTitle(), $article->getSlug())) {
                 throw new ArticleTitleAlreadyUsedException();
             }

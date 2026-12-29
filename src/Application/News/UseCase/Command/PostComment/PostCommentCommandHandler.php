@@ -13,6 +13,7 @@ use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Domain\News\Exception\ArticleNotFoundException;
+use App\Domain\News\Exception\DeletedAuthorException;
 use App\Domain\News\Model\Article;
 use App\Domain\News\Model\Comment;
 use App\Domain\News\ValueObject\ArticleId;
@@ -24,7 +25,8 @@ use App\Domain\News\ValueObject\CommentContent;
  * nombre de commentaires de l'article est corrigé par le repository, dans la même transaction.
  *
  * L'existence du compte n'est pas vérifiée : il vit chez `service_identity`, et le membre qui vient
- * de s'inscrire peut commenter avant que son inscription soit arrivée ici par le bus.
+ * de s'inscrire peut commenter avant que son inscription soit arrivée ici par le bus. Un auteur
+ * supprimé, lui, est refusé : son jeton survit quelques minutes à son compte.
  */
 final readonly class PostCommentCommandHandler implements CommandHandlerInterface
 {
@@ -45,6 +47,10 @@ final readonly class PostCommentCommandHandler implements CommandHandlerInterfac
         $content = CommentContent::fromString($command->content);
 
         $comment = $this->transactional->transactional(function () use ($articleId, $authorId, $content): Comment {
+            if ($this->authors->isDeleted($authorId)) {
+                throw DeletedAuthorException::create();
+            }
+
             $article = $this->articles->findById($articleId);
 
             if (!$article instanceof Article) {

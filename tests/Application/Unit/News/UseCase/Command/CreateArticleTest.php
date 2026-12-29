@@ -8,6 +8,7 @@ use App\Application\News\UseCase\Command\CreateArticle\CreateArticleCommand;
 use App\Application\News\UseCase\Command\CreateArticle\CreateArticleCommandHandler;
 use App\Domain\News\Event\ArticleCreatedEvent;
 use App\Domain\News\Exception\ArticleTitleAlreadyUsedException;
+use App\Domain\News\Exception\DeletedAuthorException;
 use App\Domain\News\Exception\InvalidArticleContentException;
 use App\Tests\Application\Unit\News\NewsIds;
 use App\Tests\Application\Unit\News\NewsTestTrait;
@@ -66,6 +67,21 @@ final class CreateArticleTest extends TestCase
             $this->handler()->handle(new CreateArticleCommand(NewsIds::MODERATOR, ['en' => 'Site launch'], ['en' => 'A']));
             $this->fail('A one-character content must be refused.');
         } catch (InvalidArticleContentException) {
+            $this->assertSame([], $this->articles->articles);
+            $this->assertSame([], $this->eventBus->published);
+        }
+    }
+
+    public function testADeletedAuthorMayNotWrite(): void
+    {
+        $this->authors->deleted = [NewsIds::MODERATOR];
+
+        $this->expectException(DeletedAuthorException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        try {
+            $this->handler()->handle(new CreateArticleCommand(NewsIds::MODERATOR, ['en' => 'Site launch'], ['en' => 'The site is online.']));
+        } finally {
             $this->assertSame([], $this->articles->articles);
             $this->assertSame([], $this->eventBus->published);
         }

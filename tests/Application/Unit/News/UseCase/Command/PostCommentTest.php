@@ -8,6 +8,7 @@ use App\Application\News\UseCase\Command\PostComment\PostCommentCommand;
 use App\Application\News\UseCase\Command\PostComment\PostCommentCommandHandler;
 use App\Domain\News\Event\CommentPostedEvent;
 use App\Domain\News\Exception\ArticleNotFoundException;
+use App\Domain\News\Exception\DeletedAuthorException;
 use App\Domain\News\Exception\InvalidCommentContentException;
 use App\Tests\Application\Unit\News\NewsIds;
 use App\Tests\Application\Unit\News\NewsTestTrait;
@@ -65,6 +66,22 @@ final class PostCommentTest extends TestCase
         $this->expectException(InvalidCommentContentException::class);
 
         $this->handler()->handle(new PostCommentCommand(NewsIds::UNKNOWN, NewsIds::MEMBER, 'Ok'));
+    }
+
+    public function testADeletedMemberMayNotComment(): void
+    {
+        $this->storeArticle();
+        $this->authors->deleted = [NewsIds::MEMBER];
+
+        $this->expectException(DeletedAuthorException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        try {
+            $this->handler()->handle(new PostCommentCommand(NewsIds::ARTICLE, NewsIds::MEMBER, 'Great article!'));
+        } finally {
+            $this->assertSame([], $this->comments->comments);
+            $this->assertSame([], $this->eventBus->published);
+        }
     }
 
     private function handler(): PostCommentCommandHandler

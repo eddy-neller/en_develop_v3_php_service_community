@@ -816,6 +816,27 @@ final class NewsTest extends BaseTest
         $this->fails(Request::METHOD_DELETE, self::MEMBER_COMMENT, Response::HTTP_FORBIDDEN, [], 'user_member');
     }
 
+    /**
+     * Son jeton survit quelques minutes à son compte. Un membre pas encore connu ici, lui, écrit.
+     */
+    public function testADeletedAccountMayNotWriteAnyMore(): void
+    {
+        $this->getManager()->getConnection()->executeStatement(
+            "UPDATE member SET status = 'deleted' WHERE user_account_id IN (?, ?)",
+            [$this->userIdOf('user_moder'), $this->userIdOf('user_member')],
+        );
+        $french = ['headers' => ['Accept-Language' => 'fr']];
+        $comment = ['json' => ['articleId' => NewsTestDataSeeder::ANCHOR_ID, 'content' => 'Great article!']];
+        $article = ['json' => ['title' => ['en' => 'Spring sale'], 'content' => ['en' => 'Everything must go.']]];
+
+        $this->fails(Request::METHOD_POST, self::COMMENTS, Response::HTTP_FORBIDDEN, $comment + $french, 'user_member', 'Ce compte a été supprimé.');
+        $this->fails(Request::METHOD_POST, self::ARTICLES, Response::HTTP_FORBIDDEN, $article + $french, 'user_moder', 'Ce compte a été supprimé.');
+        self::assertSame(2, $this->ok(Request::METHOD_GET, self::ANCHOR)['nbComment']);
+
+        $this->ok(Request::METHOD_POST, self::COMMENTS, $comment, 'user_member_1', Response::HTTP_CREATED);
+        $this->ok(Request::METHOD_POST, self::ARTICLES, $article, 'user_moder_1', Response::HTTP_CREATED);
+    }
+
     // ------------------------------------------------------------------ outils
 
     /**

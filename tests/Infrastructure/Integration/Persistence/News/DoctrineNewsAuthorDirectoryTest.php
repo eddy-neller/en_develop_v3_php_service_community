@@ -65,6 +65,16 @@ final class DoctrineNewsAuthorDirectoryTest extends KernelTestCase
         $this->assertSame([], $this->directory->findByIds([]));
     }
 
+    public function testOnlyADeletedMemberIsDeleted(): void
+    {
+        $this->insertMember(self::ALICE, 'alice');
+        $this->insertMember(self::GONE, null, status: 'deleted');
+
+        $this->assertTrue($this->directory->isDeleted(AuthorId::fromString(self::GONE)));
+        $this->assertFalse($this->directory->isDeleted(AuthorId::fromString(self::ALICE)));
+        $this->assertFalse($this->directory->isDeleted(AuthorId::fromString(self::UNKNOWN)), "Pas encore arrivé par le bus n'est pas supprimé.");
+    }
+
     private function insertMember(string $id, ?string $username, string $profile = '{}', ?string $userbarName = null, string $status = 'active'): void
     {
         $this->em->getConnection()->insert('member', [

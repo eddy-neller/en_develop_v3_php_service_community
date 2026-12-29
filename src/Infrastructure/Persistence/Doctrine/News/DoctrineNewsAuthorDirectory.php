@@ -59,4 +59,17 @@ final readonly class DoctrineNewsAuthorDirectory implements NewsAuthorDirectoryI
 
         return $authors;
     }
+
+    public function isDeleted(AuthorId $authorId): bool
+    {
+        return 0 < (int) $this->em->createQueryBuilder()
+            ->select('COUNT(m.userAccountId)')
+            ->from(MemberEntity::class, 'm')
+            ->where('m.userAccountId = :id')
+            ->andWhere('m.status = :deleted')
+            ->setParameter('id', $authorId->toString())
+            ->setParameter('deleted', MemberStatus::Deleted->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }
