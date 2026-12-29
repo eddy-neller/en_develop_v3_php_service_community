@@ -41,6 +41,9 @@ final readonly class GalleryTestDataSeeder
 
     public const string OIL_IMAGE = '2a2b3c4d-0002-4a00-8000-000000000002';
 
+    /** La plus récente. */
+    public const string LAST_IMAGE = '2a2b3c4d-0003-4a00-8000-000000000003';
+
     public const string OIL_IMAGE_NAME = '0123456789abcdef0123456789abcdef.jpg';
 
     public function __construct(
@@ -60,7 +63,7 @@ final readonly class GalleryTestDataSeeder
 
             $this->images->add($this->image(self::ART_IMAGE, self::ART, 'fedcba9876543210fedcba9876543210.jpg', '2026-01-01'));
             $this->images->add($this->image(self::OIL_IMAGE, self::OIL, self::OIL_IMAGE_NAME, '2026-01-02'));
-            $this->images->add($this->image('2a2b3c4d-0003-4a00-8000-000000000003', self::OIL, 'aaaabbbbccccddddeeeeffff00001111.png', '2026-01-03'));
+            $this->images->add($this->image(self::LAST_IMAGE, self::OIL, 'aaaabbbbccccddddeeeeffff00001111.png', '2026-01-03'));
         });
     }
 
