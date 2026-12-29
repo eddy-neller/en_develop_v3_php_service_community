@@ -20,10 +20,11 @@ final class CommentPostInput
     public string $articleId;
 
     #[Groups(['news_comment:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 5,
         max: 1000,
+        normalizer: 'trim',
         minMessage: 'The comment must be at least {{ limit }} characters long.',
         maxMessage: 'The comment must be at most {{ limit }} characters long.'
     )]

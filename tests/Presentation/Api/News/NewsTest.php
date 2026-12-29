@@ -311,6 +311,23 @@ final class NewsTest extends BaseTest
     }
 
     /**
+     * Les espaces autour d'un texte sont retirés, et ne comptent pas dans sa longueur.
+     */
+    public function testTheSpacesAroundTheTextsOfAnArticleAreRemoved(): void
+    {
+        $title = ['en' => str_repeat('b', 100), 'fr' => str_repeat('é', 100)];
+        $content = ['en' => str_repeat('é', 5000), 'fr' => 'Oui'];
+        $spaced = static fn (array $texts): array => array_map(static fn (string $text): string => ' ' . $text . "\n", $texts);
+
+        $article = $this->ok(Request::METHOD_POST, self::ARTICLES, ['json' => ['title' => $spaced($title), 'content' => $spaced($content)]], 'user_moder', Response::HTTP_CREATED);
+        self::assertSame(['title' => $title, 'content' => $content], $article['translations']);
+
+        $title['en'] = str_repeat('c', 100);
+        $article = $this->patch(self::ARTICLES . '/' . $article['id'], ['title' => $spaced($title), 'content' => $spaced($content)], 'user_moder');
+        self::assertSame(['title' => $title, 'content' => $content], $article['translations']);
+    }
+
+    /**
      * L'auteur, le slug et la publication ne se demandent pas.
      */
     public function testPostArticleIgnoresWhatItsWriterMayNotChoose(): void
@@ -345,6 +362,8 @@ final class NewsTest extends BaseTest
         yield 'Title too long' => ['user_moder', ['title' => ['en' => str_repeat('é', 101)]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value is too long. It should have 100 characters or less.'];
         yield 'French too short, twice' => ['user_moder', ['title' => ['en' => 'Good', 'fr' => 'x'], 'content' => ['en' => 'Good', 'fr' => 'x']], Response::HTTP_UNPROCESSABLE_ENTITY, "title[fr]: {$tooShort}\ncontent[fr]: {$tooShort}"];
         yield 'French empty' => ['user_moder', ['title' => ['en' => 'Good', 'fr' => null]] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'title[fr]: This value should not be blank.'];
+        yield 'Only spaces' => ['user_moder', ['title' => ['en' => '   ']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, "title[en]: This value should not be blank.\ntitle[en]: {$tooShort}"];
+        yield 'Too short without its spaces' => ['user_moder', ['content' => ['en' => ' A ']] + $valid, Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: ' . $tooShort];
         yield 'Nothing' => ['user_moder', [], Response::HTTP_UNPROCESSABLE_ENTITY, "title: This value should not be blank.\ncontent: This value should not be blank."];
         yield 'Title in one language only' => ['user_moder', ['title' => 'Spring sale'] + $valid, Response::HTTP_BAD_REQUEST, null];
         yield 'Title is null' => ['user_moder', ['title' => null] + $valid, Response::HTTP_BAD_REQUEST, null];
@@ -436,6 +455,7 @@ final class NewsTest extends BaseTest
         yield 'Member' => [self::ANCHOR, ['content' => ['en' => 'Hijacked.']], 'user_member', Response::HTTP_FORBIDDEN, null];
         yield 'Title of another article' => [self::ANCHOR, ['title' => ['en' => 'Summer sale']], 'user_admin', Response::HTTP_CONFLICT, 'An article already has this title.'];
         yield 'Title too short' => [self::ANCHOR, ['title' => ['en' => 'A']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value is too short. It should have 2 characters or more.'];
+        yield 'Title too short without its spaces' => [self::ANCHOR, ['title' => ['en' => ' A ']], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value is too short. It should have 2 characters or more.'];
         yield 'Title is a number' => [self::ANCHOR, ['title' => ['en' => 12]], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'title[en]: This value should be of type string.'];
         yield 'Content is a number' => [self::ANCHOR, ['content' => ['en' => 12]], 'user_admin', Response::HTTP_UNPROCESSABLE_ENTITY, 'content[en]: This value should be of type string.'];
         yield 'Its author publishing what is already published' => [self::ANCHOR, ['published' => true], 'user_moder', Response::HTTP_FORBIDDEN, 'Only the administrator can publish or unpublish an article.'];
@@ -695,6 +715,8 @@ final class NewsTest extends BaseTest
         yield 'Unknown article' => ['user_member', ['articleId' => self::UNKNOWN_ID] + $comment, Response::HTTP_NOT_FOUND, 'Article introuvable.'];
         yield 'Invalid article' => ['user_member', ['articleId' => 'invalid-uuid'] + $comment, Response::HTTP_UNPROCESSABLE_ENTITY, "articleId: Cette valeur n'est pas un UUID valide."];
         yield 'Too short' => ['user_member', $anchor + ['content' => 'Oups'], Response::HTTP_UNPROCESSABLE_ENTITY, 'content: Le commentaire doit contenir au moins 5 caractères.'];
+        yield 'Too short without its spaces' => ['user_member', $anchor + ['content' => ' Oups '], Response::HTTP_UNPROCESSABLE_ENTITY, 'content: Le commentaire doit contenir au moins 5 caractères.'];
+        yield 'Only spaces' => ['user_member', $anchor + ['content' => '       '], Response::HTTP_UNPROCESSABLE_ENTITY, "content: Cette valeur ne doit pas être vide.\ncontent: Le commentaire doit contenir au moins 5 caractères."];
         yield 'Too long' => ['user_member', $anchor + ['content' => str_repeat('é', 1001)], Response::HTTP_UNPROCESSABLE_ENTITY, 'content: Le commentaire doit contenir au plus 1000 caractères.'];
         yield 'Nothing' => ['user_member', [], Response::HTTP_UNPROCESSABLE_ENTITY, "articleId: Cette valeur ne doit pas être vide.\ncontent: Cette valeur ne doit pas être vide."];
         yield 'Content is null' => ['user_member', $anchor + ['content' => null], Response::HTTP_BAD_REQUEST, null];
@@ -725,6 +747,15 @@ final class NewsTest extends BaseTest
 
         self::assertGreaterThan($before['updatedAt'], $after['updatedAt']);
         self::assertSame(['content' => 'Moderated.', 'updatedAt' => $after['updatedAt']] + $before, ['content' => $after['content'], 'updatedAt' => $after['updatedAt']] + $after);
+    }
+
+    public function testTheSpacesAroundACommentAreRemoved(): void
+    {
+        $content = str_repeat('é', 1000);
+
+        $comment = $this->ok(Request::METHOD_POST, self::COMMENTS, ['json' => ['articleId' => NewsTestDataSeeder::ANCHOR_ID, 'content' => " {$content}\n"]], 'user_member', Response::HTTP_CREATED);
+        self::assertSame($content, $comment['content']);
+        self::assertSame($content, $this->patch(self::MEMBER_COMMENT, ['content' => " {$content}\n"], 'user_member')['content']);
     }
 
     public function testPatchCommentWithTheSameContentLeavesItAsItWas(): void
