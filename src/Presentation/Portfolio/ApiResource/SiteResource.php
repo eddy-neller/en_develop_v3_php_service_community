@@ -55,6 +55,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/sites/{id}',
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
+                description: 'Updates the fields sent. Each translated field (role, description) is replaced as a whole: a language left out is deleted.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('ROLE_ADMIN')",

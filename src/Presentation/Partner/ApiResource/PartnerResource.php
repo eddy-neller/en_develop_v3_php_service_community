@@ -56,7 +56,7 @@ use Symfony\Component\Serializer\Attribute\Groups;
             uriTemplate: '/partners/{id}',
             requirements: ['id' => RouteRequirements::UUID],
             openapi: new Model\Operation(
-                description: 'A partner without an image cannot be published (409). userAccountId hands the partner over to another account, including one left without an owner.',
+                description: 'A partner without an image cannot be published (409). userAccountId hands the partner over to another account, including one left without an owner. The translated description is replaced as a whole: a language left out is deleted.',
                 security: [['JWT' => []]]
             ),
             security: "is_granted('ROLE_ADMIN')",
