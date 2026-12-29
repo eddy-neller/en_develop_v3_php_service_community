@@ -34,14 +34,16 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   avant, mais s'**écrit** en un objet par langue (`{"en": "…", "fr": "…"}`) ;
  * - le propriétaire est un identifiant de compte (`userAccountId`), plus l'IRI d'un utilisateur ;
  *   l'administrateur le change par le PATCH, comme il changeait `user` ;
- * - l'image est réservée à l'administrateur : l'ancienne API laissait tout membre remplacer celle
- *   de n'importe quel partenaire ;
- * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires ;
+ * - l'image se remplace par l'administrateur, à tout moment, ou par le propriétaire tant que le
+ *   partenaire est en attente : l'ancienne API laissait tout membre remplacer celle de n'importe
+ *   quel partenaire ;
+ * - la liste se cherche (`q`) par titre, description ou url, et par le pseudo du propriétaire pour
+ *   l'administrateur, sans casse ni accents obligatoires ;
  * - le compteur de clics répond 204 sans corps.
  *
  * Un partenaire en attente de publication n'existe que pour l'administrateur et pour le membre qui
  * l'a proposé : il est absent des listes des autres, qui reçoivent 404 par son identifiant. Le
- * propriétaire ne peut rien faire d'autre que le voir.
+ * propriétaire peut le voir et l'illustrer, rien d'autre.
  */
 #[ApiResource(
     shortName: 'Partner',
