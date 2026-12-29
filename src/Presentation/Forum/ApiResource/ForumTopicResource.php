@@ -38,7 +38,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *   supprimé : le sujet reste ;
  * - la modération (ouvrir, fermer, épingler, désépingler) se fait en lot, par action nommée :
  *   `ForumTopicModerationResource` ;
- * - la liste se cherche par titre (`q`), sans casse ni accents obligatoires.
+ * - la liste se cherche (`q`) par titre et par pseudo de l'auteur, sans casse ni accents obligatoires.
  *
  * Un sujet fermé n'accepte plus aucune réponse, modérateur compris, jusqu'à sa réouverture.
  *
