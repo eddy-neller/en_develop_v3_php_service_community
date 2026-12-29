@@ -51,4 +51,17 @@ final readonly class DoctrineContactMemberDirectory implements ContactMemberDire
 
         return $found;
     }
+
+    public function isDeleted(MemberId $memberId): bool
+    {
+        return 0 < (int) $this->em->createQueryBuilder()
+            ->select('COUNT(m.userAccountId)')
+            ->from(MemberEntity::class, 'm')
+            ->where('m.userAccountId = :id')
+            ->andWhere('m.status = :deleted')
+            ->setParameter('id', $memberId->toString())
+            ->setParameter('deleted', MemberStatus::Deleted->value)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

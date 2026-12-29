@@ -144,6 +144,7 @@
 'The username cannot be empty.': 'Le pseudo ne peut pas être vide.'
 'The username must be at most %max% characters long.': 'Le pseudo doit contenir au plus %max% caractères.'
 'The website must be an http or https URL.': 'Le site web doit être une adresse http ou https.'
+'This account has been deleted.': 'Ce compte a été supprimé.'
 'This category is no longer empty. Move or delete its content first.': 'Cette catégorie n''est plus vide. Déplacez ou supprimez d''abord son contenu.'
 'This member already has %limit% contacts, the maximum.': 'Ce membre a déjà %limit% contacts, le maximum.'
 'This member has already sent you a request.': 'Ce membre vous a déjà envoyé une demande.'

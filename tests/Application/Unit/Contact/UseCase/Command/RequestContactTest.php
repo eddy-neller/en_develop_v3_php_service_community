@@ -9,6 +9,7 @@ use App\Application\Contact\UseCase\Command\RequestContact\RequestContactCommand
 use App\Domain\Contact\Event\ContactRequestedEvent;
 use App\Domain\Contact\Exception\ContactAlreadyExistsException;
 use App\Domain\Contact\Exception\ContactLimitReachedException;
+use App\Domain\Contact\Exception\DeletedRequesterException;
 use App\Domain\Contact\Exception\UnknownContactMemberException;
 use App\Domain\Contact\Model\Contact;
 use App\Domain\Contact\ValueObject\ContactStatus;
@@ -62,6 +63,21 @@ final class RequestContactTest extends TestCase
 
         $this->assertSame(ContactIds::CAROL, $item->requesterId);
         $this->assertNull($item->requester);
+    }
+
+    public function testADeletedRequesterMayNotAsk(): void
+    {
+        $this->members->deleted = [ContactIds::CAROL];
+
+        $this->expectException(DeletedRequesterException::class);
+        $this->expectExceptionMessage('This account has been deleted.');
+
+        try {
+            $this->handler()->handle(new RequestContactCommand(ContactIds::CAROL, ContactIds::BOB));
+        } finally {
+            $this->assertSame([], $this->contacts->contacts);
+            $this->assertSame([], $this->eventBus->published);
+        }
     }
 
     public function testTheRecipientMustBeAKnownMember(): void

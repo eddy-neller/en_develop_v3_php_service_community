@@ -9,7 +9,7 @@ use App\Domain\Contact\ValueObject\MemberId;
 
 /**
  * Qui sont les membres d'une page de demandes : un appel par page, jamais un par ligne. Sert aussi à
- * vérifier que le destinataire d'une demande existe.
+ * vérifier que le destinataire d'une demande existe, et que son auteur n'a pas été supprimé.
  *
  * Le module Contact ne garde de ses membres que leur identifiant de compte ; leur pseudo appartient
  * au module Member, provisionné par le bus. Ce Port le lit sans que Contact dépende du domaine
@@ -25,4 +25,9 @@ interface ContactMemberDirectoryInterface
      * @return array<string, ContactMember> indexé par `userAccountId`
      */
     public function findByIds(array $memberIds): array;
+
+    /**
+     * Supprimé, pas seulement inconnu : un membre pas encore provisionné ne l'est pas.
+     */
+    public function isDeleted(MemberId $memberId): bool;
 }

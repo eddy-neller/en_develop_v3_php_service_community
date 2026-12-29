@@ -11,6 +11,7 @@ use App\Application\Shared\CQRS\Command\CommandHandlerInterface;
 use App\Application\Shared\Port\ClockInterface;
 use App\Application\Shared\Port\DomainEventBusInterface;
 use App\Application\Shared\Port\TransactionalInterface;
+use App\Domain\Contact\Exception\DeletedRequesterException;
 use App\Domain\Contact\Exception\UnknownContactMemberException;
 use App\Domain\Contact\Model\Contact;
 use App\Domain\Contact\ValueObject\MemberId;
@@ -20,7 +21,8 @@ use App\Domain\Contact\ValueObject\MemberId;
  * les nombres de contacts et de demandes de l'auteur sont lus sous verrou, et `Contact::request()` tranche.
  *
  * Le destinataire doit être un membre connu ici, l'auteur non : il vit chez `service_identity`, et le
- * membre qui vient de s'inscrire peut demander avant que son inscription soit arrivée par le bus.
+ * membre qui vient de s'inscrire peut demander avant que son inscription soit arrivée par le bus. Un
+ * auteur supprimé, lui, est refusé : son jeton survit quelques minutes à son compte.
  */
 final readonly class RequestContactCommandHandler implements CommandHandlerInterface
 {
@@ -40,6 +42,10 @@ final readonly class RequestContactCommandHandler implements CommandHandlerInter
 
         return $this->transactional->transactional(function () use ($requesterId, $recipientId): ContactItem {
             $this->repository->lockMembers($requesterId, $recipientId);
+
+            if ($this->members->isDeleted($requesterId)) {
+                throw DeletedRequesterException::create();
+            }
 
             $contact = Contact::request(
                 id: $this->repository->nextIdentity(),

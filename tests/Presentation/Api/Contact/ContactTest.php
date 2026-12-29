@@ -638,6 +638,19 @@ final class ContactTest extends BaseTest
         self::assertSame([ContactTestDataSeeder::STRANGERS_ID], array_column($this->ok(Request::METHOD_GET, self::CONTACTS . '/received', [], 'user_moder'), 'id'));
     }
 
+    /**
+     * Son jeton survit à son compte : la demande arriverait après le ménage, et resterait.
+     */
+    public function testPostByADeletedAccountIsRefused(): void
+    {
+        $this->getManager()->getConnection()->update('member', ['status' => 'deleted'], ['user_account_id' => $this->userIdOf('user_member_1')]);
+        $before = $this->rows();
+
+        $this->fails(Request::METHOD_POST, self::CONTACTS, Response::HTTP_FORBIDDEN, ['json' => ['recipientId' => $this->userIdOf('user_moder')]], 'user_member_1', 'This account has been deleted.');
+
+        self::assertSame($before, $this->rows());
+    }
+
     // ------------------------------------------------------------------ outils
 
     /**

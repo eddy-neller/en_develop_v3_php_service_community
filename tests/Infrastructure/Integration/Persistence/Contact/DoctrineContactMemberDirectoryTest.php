@@ -61,6 +61,16 @@ final class DoctrineContactMemberDirectoryTest extends KernelTestCase
         $this->assertSame([], $this->directory->findByIds([]));
     }
 
+    public function testOnlyADeletedMemberIsDeleted(): void
+    {
+        $this->insertMember(self::ALICE, 'alice');
+        $this->insertMember(self::GONE, null, 'deleted');
+
+        $this->assertTrue($this->directory->isDeleted(MemberId::fromString(self::GONE)));
+        $this->assertFalse($this->directory->isDeleted(MemberId::fromString(self::ALICE)));
+        $this->assertFalse($this->directory->isDeleted(MemberId::fromString(self::UNKNOWN)), "Pas encore arrivé par le bus n'est pas supprimé.");
+    }
+
     private function insertMember(string $id, ?string $username, string $status = 'active'): void
     {
         $this->em->getConnection()->insert('member', [
