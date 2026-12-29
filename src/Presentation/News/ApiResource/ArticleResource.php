@@ -36,7 +36,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
  *   l'administrateur seul publie, et retouche tous les articles ;
  * - un article naît en attente : il n'existe que pour l'administrateur et pour son auteur, absent
  *   des listes des autres, qui reçoivent 404 par son identifiant ;
- * - la liste se cherche par titre (`q`), anglais ou français, sans casse ni accents obligatoires ;
+ * - la liste se cherche (`q`) par titre et par contenu, anglais ou français, et par pseudo de
+ *   l'auteur, sans casse ni accents obligatoires ;
  * - l'auteur est un identifiant de compte et son pseudo (`member`), plus l'IRI d'un utilisateur ;
  *   il disparaît quand le compte est supprimé, l'article reste.
  */
