@@ -13,10 +13,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 final class PostPatchInput
 {
     #[Groups(['forum_post:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 5,
         max: 1000,
+        normalizer: 'trim',
         minMessage: 'The content must be at least {{ limit }} characters long.',
         maxMessage: 'The content must be at most {{ limit }} characters long.'
     )]

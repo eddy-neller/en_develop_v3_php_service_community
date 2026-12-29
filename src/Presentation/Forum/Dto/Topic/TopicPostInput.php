@@ -9,8 +9,8 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup. L'auteur est celui qui
- * écrit : rien à désigner.
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup. Comme lui, elles ne
+ * comptent pas les espaces autour. L'auteur est celui qui écrit : rien à désigner.
  */
 final class TopicPostInput
 {
@@ -21,10 +21,11 @@ final class TopicPostInput
     public string $categoryId;
 
     #[Groups(['forum_topic:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 5,
         max: 80,
+        normalizer: 'trim',
         minMessage: 'The title must be at least {{ limit }} characters long.',
         maxMessage: 'The title must be at most {{ limit }} characters long.'
     )]
@@ -32,10 +33,11 @@ final class TopicPostInput
 
     /** Le message initial. */
     #[Groups(['forum_topic:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 5,
         max: 1000,
+        normalizer: 'trim',
         minMessage: 'The content must be at least {{ limit }} characters long.',
         maxMessage: 'The content must be at most {{ limit }} characters long.'
     )]

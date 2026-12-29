@@ -184,6 +184,8 @@ final class ForumTest extends BaseTest
         yield 'Name without a letter or a digit' => ['user_admin', ['name' => '!!!'], Response::HTTP_UNPROCESSABLE_ENTITY, 'The title or name must contain at least one letter or digit.'];
         yield 'Too long texts' => ['user_admin', ['name' => str_repeat('é', 101), 'description' => str_repeat('é', 201)], Response::HTTP_UNPROCESSABLE_ENTITY, "name: The name must be at most 100 characters long.\ndescription: The description must be at most 200 characters long."];
         yield 'Empty description' => ['user_admin', ['name' => 'Retro', 'description' => ''], Response::HTTP_UNPROCESSABLE_ENTITY, 'description: The description must be at least 2 characters long.'];
+        yield 'Only spaces' => ['user_admin', ['name' => '   ', 'description' => '   '], Response::HTTP_UNPROCESSABLE_ENTITY, "name: This value should not be blank.\nname: The name must be at least 2 characters long.\ndescription: The description must be at least 2 characters long."];
+        yield 'Too short without its spaces' => ['user_admin', ['name' => ' R '], Response::HTTP_UNPROCESSABLE_ENTITY, 'name: The name must be at least 2 characters long.'];
         yield 'Nothing' => ['user_admin', [], Response::HTTP_UNPROCESSABLE_ENTITY, 'name: This value should not be blank.'];
         yield 'Name is null' => ['user_admin', ['name' => null], Response::HTTP_BAD_REQUEST, null];
         yield 'Rank is a text' => ['user_admin', ['name' => 'Retro', 'position' => '1'], Response::HTTP_BAD_REQUEST, null];
@@ -253,6 +255,21 @@ final class ForumTest extends BaseTest
         self::assertSame([1, 2, 3], array_column($this->ok(Request::METHOD_GET, self::CATEGORIES), 'position'));
     }
 
+    /**
+     * Les espaces autour d'un texte sont retirés, et ne comptent pas dans sa longueur.
+     */
+    public function testTheSpacesAroundTheTextsOfACategoryAreRemoved(): void
+    {
+        $texts = ['name' => str_repeat('b', 100), 'description' => str_repeat('é', 200)];
+        $spaced = array_map(static fn (string $text): string => ' ' . $text . "\n", $texts);
+
+        $category = $this->ok(Request::METHOD_POST, self::CATEGORIES, ['json' => $spaced], 'user_admin', Response::HTTP_CREATED);
+        self::assertSame($texts, ['name' => $category['name'], 'description' => $category['description']]);
+
+        $category = $this->patch(self::PC, $spaced, 'user_admin');
+        self::assertSame($texts, ['name' => $category['name'], 'description' => $category['description']]);
+    }
+
     public static function providePatchCategoryFailures(): Generator
     {
         yield 'Visitor' => [null, self::PC, ['name' => 'Retro'], Response::HTTP_UNAUTHORIZED, null];
@@ -261,6 +278,7 @@ final class ForumTest extends BaseTest
         yield 'Unknown parent' => ['user_admin', self::PC, ['parentId' => self::UNKNOWN_ID], Response::HTTP_NOT_FOUND, null];
         yield 'Name of a sibling' => ['user_admin', self::MISC, ['name' => 'GAMES'], Response::HTTP_CONFLICT, null];
         yield 'Too short name' => ['user_admin', self::PC, ['name' => 'R'], Response::HTTP_UNPROCESSABLE_ENTITY, 'name: Le nom doit contenir au moins 2 caractères.'];
+        yield 'Too short name without its spaces' => ['user_admin', self::PC, ['name' => ' R '], Response::HTTP_UNPROCESSABLE_ENTITY, 'name: Le nom doit contenir au moins 2 caractères.'];
         yield 'Zero rank' => ['user_admin', self::PC, ['position' => 0], Response::HTTP_UNPROCESSABLE_ENTITY, null];
         yield 'Empty parent' => ['user_admin', self::PC, ['parentId' => ''], Response::HTTP_UNPROCESSABLE_ENTITY, null];
         yield 'Under itself' => ['user_admin', self::MISC, ['parentId' => ForumTestDataSeeder::MISC_ID], Response::HTTP_UNPROCESSABLE_ENTITY, null];
@@ -465,6 +483,14 @@ final class ForumTest extends BaseTest
             ['title' => str_repeat('é', 81), 'content' => str_repeat('é', 1001)],
             "title: Le titre doit contenir au plus 80 caractères.\ncontent: Le contenu doit contenir au plus 1000 caractères.",
         ];
+        yield 'Only spaces' => [
+            ['title' => '      ', 'content' => '      '],
+            "title: Cette valeur ne doit pas être vide.\ntitle: Le titre doit contenir au moins 5 caractères.\ncontent: Cette valeur ne doit pas être vide.\ncontent: Le contenu doit contenir au moins 5 caractères.",
+        ];
+        yield 'Too short without their spaces' => [
+            ['title' => ' abcd ', 'content' => ' abcd '],
+            "title: Le titre doit contenir au moins 5 caractères.\ncontent: Le contenu doit contenir au moins 5 caractères.",
+        ];
         yield 'Title without letter nor digit' => [['title' => '!!!!!'], 'Le titre ou le nom doit contenir au moins une lettre ou un chiffre.'];
         yield 'Control character' => [['title' => "Best\x01 games"], null];
         yield 'Title is null' => [['title' => null], null, Response::HTTP_BAD_REQUEST];
@@ -513,6 +539,18 @@ final class ForumTest extends BaseTest
         self::assertSame('Welcome aboard', $topic['title']);
         self::assertSame('Hello and welcome!', $topic['initialPost']['content'] ?? null);
         self::assertSame($topic, $this->ok(Request::METHOD_GET, self::WELCOME), 'What is answered is what is stored.');
+    }
+
+    public function testTheSpacesAroundTheTextsOfATopicAreRemoved(): void
+    {
+        $texts = ['title' => str_repeat('b', 80), 'content' => str_repeat('é', 1000)];
+        $spaced = array_map(static fn (string $text): string => ' ' . $text . "\n", $texts);
+
+        $opened = $this->ok(Request::METHOD_POST, self::TOPICS, ['json' => ['categoryId' => ForumTestDataSeeder::PC_ID] + $spaced], 'user_member', Response::HTTP_CREATED);
+
+        foreach ([$opened, $this->patch(self::WELCOME, $spaced, 'user_member')] as $topic) {
+            self::assertSame($texts, ['title' => $topic['title'], 'content' => $topic['initialPost']['content'] ?? null]);
+        }
     }
 
     public function testPatchTopicChangesOnlyWhatIsSent(): void
@@ -746,6 +784,15 @@ final class ForumTest extends BaseTest
         self::assertSame($content, $this->ok(Request::METHOD_GET, self::POSTS . '/' . $reply['id'])['content']);
     }
 
+    public function testTheSpacesAroundAPostAreRemoved(): void
+    {
+        $content = str_repeat('é', 1000);
+
+        $reply = $this->ok(Request::METHOD_POST, self::POSTS, ['json' => ['topicId' => ForumTestDataSeeder::WELCOME_ID, 'content' => " {$content}\n"]], 'user_member', Response::HTTP_CREATED);
+        self::assertSame($content, $reply['content']);
+        self::assertSame($content, $this->patch(self::REPLY, ['content' => " {$content}\n"], 'user_member_1')['content']);
+    }
+
     /**
      * Le message ne change ni de sujet, ni d'auteur, ni de date de création, même corrigé par un modérateur.
      */
@@ -778,6 +825,7 @@ final class ForumTest extends BaseTest
     {
         yield 'Nothing' => [[], "topicId: Cette valeur ne doit pas être vide.\ncontent: Cette valeur ne doit pas être vide."];
         yield 'Invalid topic, too long' => [['topicId' => 'x', 'content' => str_repeat('é', 1001)], "topicId: Cette valeur n'est pas un UUID valide.\ncontent: Le contenu doit contenir au plus 1000 caractères."];
+        yield 'Too short without its spaces' => [['topicId' => ForumTestDataSeeder::WELCOME_ID, 'content' => ' abcd '], 'content: Le contenu doit contenir au moins 5 caractères.'];
         yield 'Content is null' => [['topicId' => ForumTestDataSeeder::WELCOME_ID, 'content' => null], null, Response::HTTP_BAD_REQUEST];
         yield 'Closed topic' => [['topicId' => ForumTestDataSeeder::CLOSED_ID, 'content' => 'Glad to be here.'], "Ce sujet est fermé : il n'accepte plus de réponse tant qu'il n'est pas rouvert.", Response::HTTP_CONFLICT];
     }

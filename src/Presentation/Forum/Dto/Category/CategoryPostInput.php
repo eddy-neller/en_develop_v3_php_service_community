@@ -9,15 +9,17 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup.
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup. Comme lui, elles ne
+ * comptent pas les espaces autour.
  */
 final class CategoryPostInput
 {
     #[Groups(['forum_category:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 2,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The name must be at least {{ limit }} characters long.',
         maxMessage: 'The name must be at most {{ limit }} characters long.'
     )]
@@ -27,6 +29,7 @@ final class CategoryPostInput
     #[Assert\Length(
         min: 2,
         max: 200,
+        normalizer: 'trim',
         minMessage: 'The description must be at least {{ limit }} characters long.',
         maxMessage: 'The description must be at most {{ limit }} characters long.'
     )]

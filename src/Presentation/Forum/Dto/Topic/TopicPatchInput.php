@@ -16,6 +16,7 @@ final class TopicPatchInput
     #[Assert\Length(
         min: 5,
         max: 80,
+        normalizer: 'trim',
         minMessage: 'The title must be at least {{ limit }} characters long.',
         maxMessage: 'The title must be at most {{ limit }} characters long.'
     )]
@@ -26,6 +27,7 @@ final class TopicPatchInput
     #[Assert\Length(
         min: 5,
         max: 1000,
+        normalizer: 'trim',
         minMessage: 'The content must be at least {{ limit }} characters long.',
         maxMessage: 'The content must be at most {{ limit }} characters long.'
     )]
