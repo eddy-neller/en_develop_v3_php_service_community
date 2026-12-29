@@ -223,6 +223,7 @@ final class MailboxTest extends BaseTest
         yield 'Empty' => [[], 'read', Response::HTTP_UNPROCESSABLE_ENTITY, 'Select at least one message.'];
         yield 'Twice the same' => [[MailboxTestDataSeeder::MEMBER_REPLY_ID, MailboxTestDataSeeder::MEMBER_REPLY_ID], 'read', Response::HTTP_UNPROCESSABLE_ENTITY, 'Each message can only be selected once.'];
         yield 'Not a UUID' => [['not-a-uuid'], 'read', Response::HTTP_UNPROCESSABLE_ENTITY, 'messages[0]'];
+        yield 'Unused UUID version' => [['01890a5d-ac96-774b-bcce-b302099a8057'], 'read', Response::HTTP_UNPROCESSABLE_ENTITY, 'messages[0]: This value is not a valid UUID.'];
         yield 'Unknown state' => [[MailboxTestDataSeeder::MEMBER_REPLY_ID], 'spam', Response::HTTP_UNPROCESSABLE_ENTITY, 'The state must be one of'];
     }
 
@@ -289,6 +290,7 @@ final class MailboxTest extends BaseTest
         yield 'Subject too short' => [['user_member'], 'Hi', 'See you on Saturday?', 'The subject must be at least 5 characters long.'];
         yield 'Body too long' => [['user_member'], 'Saturday', str_repeat('a', 1001), 'The message must be at most 1000 characters long.'];
         yield 'Not a UUID' => [['not-a-uuid'], 'Saturday', 'See you on Saturday?', 'recipientIds[0]'];
+        yield 'Unused UUID version' => [['01890a5d-ac96-774b-bcce-b302099a8057'], 'Saturday', 'See you on Saturday?', 'recipientIds[0]: This value is not a valid UUID.'];
         yield 'Blank subject' => [['user_member'], '', 'See you on Saturday?', 'subject'];
     }
 

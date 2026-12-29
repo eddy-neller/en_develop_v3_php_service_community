@@ -215,6 +215,7 @@ final class ContactTest extends BaseTest
     public static function provideRefusedRequests(): Generator
     {
         yield 'Not a UUID' => ['user_member', 'not-a-uuid', Response::HTTP_UNPROCESSABLE_ENTITY, 'recipientId'];
+        yield 'Unused UUID version' => ['user_member', '01890a5d-ac96-774b-bcce-b302099a8057', Response::HTTP_UNPROCESSABLE_ENTITY, 'recipientId: This value is not a valid UUID.'];
         yield 'Oneself' => ['user_member', 'user_member', Response::HTTP_UNPROCESSABLE_ENTITY, 'You cannot add yourself to your contacts.'];
         yield 'Unknown member' => ['user_member_1', 'user_moder_1', Response::HTTP_UNPROCESSABLE_ENTITY, 'No member matches this account.'];
         yield 'Already contacts' => ['user_moder', 'user_member', Response::HTTP_CONFLICT, 'This member is already one of your contacts.'];

@@ -125,6 +125,8 @@ final class ForumTest extends BaseTest
         yield 'Name without a letter or a digit' => ['user_admin', ['name' => '!!!'], Response::HTTP_UNPROCESSABLE_ENTITY, 'The title or name must contain at least one letter or digit.'];
         yield 'Zero rank' => ['user_admin', ['name' => 'Retro', 'position' => 0], Response::HTTP_UNPROCESSABLE_ENTITY, null];
         yield 'Sibling name' => ['user_admin', ['name' => 'Misc'], Response::HTTP_CONFLICT, null];
+        yield 'Empty parent' => ['user_admin', ['name' => 'Retro', 'parentId' => ''], Response::HTTP_UNPROCESSABLE_ENTITY, 'parentId: This value should not be blank.'];
+        yield 'Parent of an unused UUID version' => ['user_admin', ['name' => 'Retro', 'parentId' => '01890a5d-ac96-774b-bcce-b302099a8057'], Response::HTTP_UNPROCESSABLE_ENTITY, 'parentId: This value is not a valid UUID.'];
         yield 'Third level' => ['user_admin', ['name' => 'Retro', 'parentId' => ForumTestDataSeeder::PC_ID], Response::HTTP_UNPROCESSABLE_ENTITY, null];
         yield 'Unknown parent' => ['user_admin', ['name' => 'Retro', 'parentId' => self::UNKNOWN_ID], Response::HTTP_NOT_FOUND, null];
     }

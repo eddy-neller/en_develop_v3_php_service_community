@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Forum\Dto\Category;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -38,7 +39,8 @@ final class CategoryPatchInput
     private ?string $description = null;
 
     #[Groups(['forum_category:write'])]
-    #[Assert\Uuid]
+    #[Assert\NotBlank(allowNull: true)]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     private ?string $parentId = null;
 
     private bool $descriptionSent = false;

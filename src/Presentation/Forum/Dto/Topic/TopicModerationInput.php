@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Forum\Dto\Topic;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -25,6 +26,6 @@ final class TopicModerationInput
      */
     #[Groups(['forum_topic_moderation:write'])]
     #[Assert\Count(min: 1, max: 100)]
-    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid()])]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)])]
     public array $topics = [];
 }

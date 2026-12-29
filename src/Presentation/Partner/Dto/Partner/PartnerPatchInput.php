@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Partner\Dto\Partner;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -52,6 +53,7 @@ final class PartnerPatchInput
      * partenaire resté sans propriétaire. Absent, le propriétaire ne change pas.
      */
     #[Groups(['partner:write'])]
-    #[Assert\Uuid]
+    #[Assert\NotBlank(allowNull: true)]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public ?string $userAccountId = null;
 }

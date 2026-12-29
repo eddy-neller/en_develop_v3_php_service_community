@@ -43,6 +43,9 @@ final class PartnerTest extends BaseTest
 
     private const string NAMED_OWNER = '550e8400-e29b-41d4-a716-446655440077';
 
+    /** UUID v7 : bien formé, mais aucun identifiant de la pile n'est de cette version. */
+    private const string UUID_V7 = '01890a5d-ac96-774b-bcce-b302099a8057';
+
     private const string MERGE_PATCH = 'application/merge-patch+json';
 
     private const array COLLECTION_SERIALIZATION = [
@@ -498,6 +501,8 @@ final class PartnerTest extends BaseTest
             $invalid,
             'userAccountId: This value is not a valid UUID.',
         ];
+        yield 'Empty owner' => [$admin + ['json' => ['userAccountId' => ''] + self::PAYLOAD], $invalid, 'userAccountId: This value should not be blank.'];
+        yield 'Owner of an unused UUID version' => [$admin + ['json' => ['userAccountId' => self::UUID_V7] + self::PAYLOAD], $invalid, 'userAccountId: This value is not a valid UUID.'];
         yield 'Empty' => [$member + ['json' => []], $invalid, 'title: This value should not be blank.'];
         yield 'Title too short' => [
             $member + ['json' => ['title' => 'R'] + self::PAYLOAD],
@@ -735,6 +740,8 @@ final class PartnerTest extends BaseTest
         yield 'Empty url' => [['url' => ''], $invalid, 'url: The url must be at least 10 characters long.'];
         yield 'French description only' => [['description' => ['fr' => 'Un café.']], $invalid, 'description[en]: This field is missing.'];
         yield 'Unsupported language' => [['description' => ['en' => 'A shop.', 'de' => 'Ein Café.']], $invalid, 'description[de]: This field was not expected.'];
+        yield 'Empty owner' => [['userAccountId' => ''], $invalid, 'userAccountId: This value should not be blank.'];
+        yield 'Owner of an unused UUID version' => [['userAccountId' => self::UUID_V7], $invalid, 'userAccountId: This value is not a valid UUID.'];
         yield 'Publication is not a boolean' => [['published' => 'yes'], Response::HTTP_BAD_REQUEST, 'The input data is misformatted.'];
         yield 'Title of another partner' => [['title' => 'Partner 1'], Response::HTTP_CONFLICT, 'A partner already has this title.'];
         yield 'Without image' => [['published' => true], Response::HTTP_CONFLICT, 'A partner cannot be published without an image.', self::PENDING_ITEM];

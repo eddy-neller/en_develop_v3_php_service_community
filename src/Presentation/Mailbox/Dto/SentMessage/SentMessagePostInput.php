@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Mailbox\Dto\SentMessage;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -17,7 +18,7 @@ final class SentMessagePostInput
      * @var list<string>
      */
     #[Groups(['mailbox_sent_message:write'])]
-    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid()])]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)])]
     public array $recipientIds = [];
 
     #[Groups(['mailbox_sent_message:write'])]

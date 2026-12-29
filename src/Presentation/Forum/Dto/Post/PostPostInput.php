@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Forum\Dto\Post;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -15,7 +16,7 @@ final class PostPostInput
 {
     #[Groups(['forum_post:write'])]
     #[Assert\NotBlank]
-    #[Assert\Uuid]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public string $topicId;
 
     #[Groups(['forum_post:write'])]

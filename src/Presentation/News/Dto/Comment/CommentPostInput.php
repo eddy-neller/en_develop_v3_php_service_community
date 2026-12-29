@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\News\Dto\Comment;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -15,7 +16,7 @@ final class CommentPostInput
 {
     #[Groups(['news_comment:write'])]
     #[Assert\NotBlank]
-    #[Assert\Uuid]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public string $articleId;
 
     #[Groups(['news_comment:write'])]

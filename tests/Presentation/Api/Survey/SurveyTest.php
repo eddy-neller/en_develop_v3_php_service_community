@@ -361,6 +361,18 @@ final class SurveyTest extends BaseTest
             Response::HTTP_UNPROCESSABLE_ENTITY,
             'answers[0][id]: This value is not a valid UUID.',
         ];
+        yield 'Answer id is empty' => [
+            self::UNVOTED_ITEM,
+            ['answers' => [['id' => '', 'title' => 'Oui'], ['title' => 'Non']]],
+            Response::HTTP_UNPROCESSABLE_ENTITY,
+            'answers[0][id]: This value should not be blank.',
+        ];
+        yield 'Answer id of an unused UUID version' => [
+            self::UNVOTED_ITEM,
+            ['answers' => [['id' => '01890a5d-ac96-774b-bcce-b302099a8057', 'title' => 'Oui'], ['title' => 'Non']]],
+            Response::HTTP_UNPROCESSABLE_ENTITY,
+            'answers[0][id]: This value is not a valid UUID.',
+        ];
         yield 'Title of another question' => [self::UNVOTED_ITEM, ['title' => 'Question 3'], Response::HTTP_CONFLICT, 'A survey question already has this title.'];
         yield 'Title too long' => [
             self::UNVOTED_ITEM,

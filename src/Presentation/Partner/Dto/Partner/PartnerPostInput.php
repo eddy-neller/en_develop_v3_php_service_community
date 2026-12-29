@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Partner\Dto\Partner;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -51,6 +52,7 @@ final class PartnerPostInput
      * membre : il est le propriétaire de ce qu'il propose.
      */
     #[Groups(['partner:write'])]
-    #[Assert\Uuid]
+    #[Assert\NotBlank(allowNull: true)]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public ?string $userAccountId = null;
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Mailbox\Dto\ReceivedMessage;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -22,6 +23,6 @@ final class ReceivedMessageModerationInput
      * @var list<string>
      */
     #[Groups(['mailbox_moderation:write'])]
-    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid()])]
+    #[Assert\All([new Assert\NotBlank(), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)])]
     public array $messages = [];
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Gallery\Dto\Category;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -33,6 +34,7 @@ final class CategoryPostInput
 
     /** La catégorie parente ; absente ou `null`, une catégorie racine. */
     #[Groups(['gallery_category:write'])]
-    #[Assert\Uuid]
+    #[Assert\NotBlank(allowNull: true)]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public ?string $parentId = null;
 }

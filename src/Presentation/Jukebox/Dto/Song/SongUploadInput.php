@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Jukebox\Dto\Song;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -20,7 +21,7 @@ final class SongUploadInput
 
     #[Groups(['jukebox_song:write'])]
     #[Assert\NotBlank(message: 'Please choose a category.')]
-    #[Assert\Uuid]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public ?string $categoryId = null;
 
     /** Facultatif : vide ou absent, le titre vient des tags du MP3, sinon du nom du fichier. */

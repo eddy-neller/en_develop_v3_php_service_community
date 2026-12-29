@@ -189,6 +189,21 @@ final class JukeboxTest extends BaseTest
         self::assertArrayNotHasKey('description', $patched);
     }
 
+    /**
+     * `null` fait une racine ; une chaîne vide n'est pas un identifiant, pas plus qu'un UUID d'une
+     * version que la pile n'emploie pas.
+     */
+    public function testAParentIsNamedByAnIdentifierOfThisService(): void
+    {
+        foreach (['' => 'This value should not be blank.', '01890a5d-ac96-774b-bcce-b302099a8057' => 'This value is not a valid UUID.'] as $parentId => $message) {
+            $this->fails(Request::METHOD_POST, self::CATEGORIES, Response::HTTP_UNPROCESSABLE_ENTITY, ['json' => ['title' => 'Brand new', 'parentId' => $parentId]], 'user_admin', 'parentId: ' . $message);
+            $this->fails(Request::METHOD_PATCH, $this->category(JukeboxTestDataSeeder::JAZZ), Response::HTTP_UNPROCESSABLE_ENTITY, [
+                'headers' => ['Content-Type' => self::MERGE_PATCH],
+                'json' => ['parentId' => $parentId],
+            ], 'user_admin', 'parentId: ' . $message);
+        }
+    }
+
     public function testACategoryCannotMoveUnderItsOwnBranch(): void
     {
         $this->fails(Request::METHOD_PATCH, $this->category(JukeboxTestDataSeeder::ROCK), Response::HTTP_UNPROCESSABLE_ENTITY, [

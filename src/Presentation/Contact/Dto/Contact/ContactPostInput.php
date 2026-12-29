@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Contact\Dto\Contact;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -14,6 +15,6 @@ final class ContactPostInput
 {
     #[Groups(['contact:write'])]
     #[Assert\NotBlank]
-    #[Assert\Uuid]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public string $recipientId;
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Presentation\Forum\Dto\Category;
 
+use App\Presentation\Shared\RouteRequirements;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -33,7 +34,8 @@ final class CategoryPostInput
 
     /** La racine qui l'accueille ; absent ou `null` : une racine. */
     #[Groups(['forum_category:write'])]
-    #[Assert\Uuid]
+    #[Assert\NotBlank(allowNull: true)]
+    #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public ?string $parentId = null;
 
     /** Rang parmi ses sœurs, à partir de 1 ; absent : la dernière place. */
