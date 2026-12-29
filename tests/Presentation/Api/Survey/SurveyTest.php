@@ -738,6 +738,8 @@ final class SurveyTest extends BaseTest
         yield 'No answer' => [['answers' => []], $invalid, 'answers: A question must have at least 2 answers.'];
         yield 'Answers null' => [['answers' => null], $unreadable, 'The input data is misformatted.'];
         yield 'Answers are texts' => [['answers' => ['PHP', 'Python']], $invalid, 'answers[0]: '];
+        yield 'Answers are null' => [['answers' => [null, null]], $invalid, 'answers[0]: This value should not be null.'];
+        yield 'One answer is null' => [['answers' => [$python, ['title' => 'PHP'], null]], $invalid, 'answers[2]: This value should not be null.'];
         yield 'Answer without a title' => [['answers' => [[], $python]], $invalid, 'answers[0][title]: This field is missing.'];
         yield 'Answer title null' => [$answer(null), $invalid, 'answers[0][title]: This value should not be blank.'];
         yield 'Answer title empty' => [$answer(''), $invalid, 'answers[0][title]: This value should not be blank.'];
@@ -930,6 +932,8 @@ final class SurveyTest extends BaseTest
         ];
         yield 'Identifier is a number' => [self::UNVOTED_ITEM, ['answers' => [$yes, ['id' => 12, 'title' => 'Non']]], $invalid, 'answers[1][id]: This value should be of type string.'];
         yield 'Answer without a title' => [self::UNVOTED_ITEM, ['answers' => [$yes, ['id' => SurveyTestDataSeeder::UNVOTED_NO]]], $invalid, 'answers[1][title]: This field is missing.'];
+        yield 'Answers are null' => [self::UNVOTED_ITEM, ['answers' => [null, null]], $invalid, 'answers[0]: This value should not be null.'];
+        yield 'One answer is null' => [self::UNVOTED_ITEM, ['answers' => [$yes, ['title' => 'Non'], null]], $invalid, 'answers[2]: This value should not be null.'];
         yield 'Votes are not written' => [self::UNVOTED_ITEM, ['answers' => [['nbVote' => 5] + $yes, ['title' => 'Non']]], $invalid, 'answers[0][nbVote]: This field was not expected.'];
     }
 

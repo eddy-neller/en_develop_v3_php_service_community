@@ -36,6 +36,8 @@ final class QuestionPatchInput
         maxMessage: 'A question cannot have more than {{ limit }} answers.'
     )]
     #[Assert\All([
+        // `Collection` laisse passer `null`, que le Processor lirait comme une réponse.
+        new Assert\NotNull(),
         new Assert\Collection(
             fields: [
                 'id' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(allowNull: true), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]),

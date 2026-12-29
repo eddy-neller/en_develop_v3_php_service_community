@@ -36,6 +36,8 @@ final class QuestionPostInput
         maxMessage: 'A question cannot have more than {{ limit }} answers.'
     )]
     #[Assert\All([
+        // `Collection` laisse passer `null`, que le Processor lirait comme une réponse.
+        new Assert\NotNull(),
         new Assert\Collection(
             fields: ['title' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100, minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')]],
             allowExtraFields: false,
