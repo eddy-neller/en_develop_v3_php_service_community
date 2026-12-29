@@ -35,6 +35,11 @@ final class InMemoryMemberUserbarStorage implements MemberUserbarStorageInterfac
         self::$stored = [];
     }
 
+    public static function count(): int
+    {
+        return count(self::$stored);
+    }
+
     public static function has(string $userbarName): bool
     {
         return isset(self::$stored[$userbarName]);
