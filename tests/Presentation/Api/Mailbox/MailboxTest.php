@@ -133,17 +133,23 @@ final class MailboxTest extends BaseTest
         $this->fails(Request::METHOD_GET, self::COUNT, Response::HTTP_UNPROCESSABLE_ENTITY, ['query' => ['state' => 'spam']], 'user_member');
     }
 
-    /**
-     * L'erreur qui citerait un texte illisible ne s'écrirait pas en JSON : le filtre est ignoré.
-     */
-    public function testAnUnreadableStateIsIgnored(): void
+    public static function provideIgnoredStates(): Generator
     {
-        $unreadable = ['query' => ['state' => "\xFF"]];
+        // L'erreur qui citerait un texte illisible ne s'écrirait pas en JSON.
+        yield 'Unreadable' => ["\xFF"];
+        yield 'Empty' => [''];
+        yield 'Blank' => [' '];
+    }
+
+    #[DataProvider('provideIgnoredStates')]
+    public function testAnUnreadableOrEmptyStateIsIgnored(string $state): void
+    {
+        $ignored = ['query' => ['state' => $state]];
 
         foreach ([self::RECEIVED, self::COUNT] as $url) {
             self::assertSame(
                 $this->ok(Request::METHOD_GET, $url, [], 'user_member'),
-                $this->ok(Request::METHOD_GET, $url, $unreadable, 'user_member'),
+                $this->ok(Request::METHOD_GET, $url, $ignored, 'user_member'),
             );
         }
     }

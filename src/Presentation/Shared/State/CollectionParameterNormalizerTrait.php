@@ -13,7 +13,7 @@ trait CollectionParameterNormalizerTrait
 
     /**
      * Une valeur ou une liste : `state=asked` ou `state[]=asked&state[]=ignored`, comme le
-     * `SearchFilter` d'en_develop_v2. Une valeur qui n'est pas une chaîne lisible est écartée.
+     * `SearchFilter` d'en_develop_v2. Une valeur vide, ou qui n'est pas une chaîne lisible, est écartée.
      *
      * @return list<string>
      */
@@ -27,11 +27,12 @@ trait CollectionParameterNormalizerTrait
 
     /**
      * `null` pour ce qui n'est pas de l'UTF-8 (`state=%FF`) : l'erreur qui citerait cette valeur ne
-     * pourrait pas s'écrire en JSON.
+     * pourrait pas s'écrire en JSON. `null` aussi pour une valeur vide (`state=`), qui revient à ne pas
+     * filtrer, comme pour `normalizeFlag()`.
      */
     private function normalizeText(mixed $value): ?string
     {
-        return is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : null;
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') && '' !== trim($value) ? $value : null;
     }
 
     /**
