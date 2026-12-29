@@ -6,6 +6,7 @@ namespace App\Tests\Domain\ContactForm\Unit\ValueObject;
 
 use App\Domain\ContactForm\Exception\InvalidSenderNameException;
 use App\Domain\ContactForm\ValueObject\SenderName;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SenderNameTest extends TestCase
@@ -48,6 +49,28 @@ final class SenderNameTest extends TestCase
         $this->expectExceptionMessage('The name must be at most 50 characters long.');
 
         SenderName::fromString(str_repeat('a', 50 + 1));
+    }
+
+    /**
+     * Un retour à la ligne ajouterait un en-tête à l'e-mail. En fin de texte, il est retiré avec les espaces.
+     */
+    #[DataProvider('provideLineBreaks')]
+    public function testFromStringThrowsWhenOnSeveralLines(string $lineBreak): void
+    {
+        $this->assertSame('Ada Lovelace', SenderName::fromString("Ada Lovelace\r\n")->toString());
+
+        $this->expectException(InvalidSenderNameException::class);
+        $this->expectExceptionMessage('The name must fit on one line.');
+
+        SenderName::fromString('Ada Lovelace' . $lineBreak . 'Bcc: bob@example.com');
+    }
+
+    public static function provideLineBreaks(): iterable
+    {
+        yield 'unix' => ["\n"];
+        yield 'windows' => ["\r\n"];
+        yield 'carriage return' => ["\r"];
+        yield 'unicode line separator' => ["\u{2028}"];
     }
 
     public function testEqualsReturnsTrueForSameValue(): void

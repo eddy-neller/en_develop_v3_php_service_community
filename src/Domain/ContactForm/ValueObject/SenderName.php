@@ -9,6 +9,9 @@ use App\Domain\ContactForm\Exception\InvalidSenderNameException;
 /**
  * Nom libre de l'expéditeur : le formulaire n'exige aucun compte, ce n'est ni un pseudo ni un identifiant d'utilisateur.
  *
+ * Sur une seule ligne : il est destiné à un en-tête d'e-mail, où un retour à la ligne en ajouterait
+ * un autre (`Bcc: …`).
+ *
  * Bornes reprises de l'ancien formulaire de service_identity (`SendMailInput`).
  */
 final readonly class SenderName
@@ -38,6 +41,10 @@ final readonly class SenderName
 
         if ($length > self::MAX_LENGTH) {
             throw InvalidSenderNameException::tooLong(self::MAX_LENGTH);
+        }
+
+        if (1 === preg_match('/\R/u', $normalized)) {
+            throw InvalidSenderNameException::severalLines();
         }
 
         return new self($normalized);

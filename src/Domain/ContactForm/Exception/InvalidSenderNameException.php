@@ -13,6 +13,11 @@ final class InvalidSenderNameException extends ContactFormDomainException implem
         return new self('The name cannot be empty.');
     }
 
+    public static function severalLines(): self
+    {
+        return new self('The name must fit on one line.');
+    }
+
     public static function tooShort(int $min): self
     {
         return new self('The name must be at least %min% characters long.', parameters: ['%min%' => $min]);

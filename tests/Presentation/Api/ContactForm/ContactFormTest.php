@@ -129,6 +129,9 @@ final class ContactFormTest extends BaseTest
         yield 'Name too short without its spaces' => [['name' => ' A '], 'The name must be at least 2 characters long.'];
         yield 'Subject too short without its spaces' => [['subject' => ' abcd '], 'The subject must be at least 5 characters long.'];
         yield 'Message too short without its spaces' => [['message' => ' abcdefghi '], 'The message must be at least 10 characters long.'];
+        // Le nom et l'objet iront dans les en-têtes de l'e-mail.
+        yield 'Name on two lines' => [['name' => "Ada\r\nBcc: bob@example.com"], 'The name must fit on one line.'];
+        yield 'Subject on two lines' => [['subject' => "Une question\nBcc: bob@example.com"], 'The subject must fit on one line.'];
         yield 'Control character' => [['name' => "Ada\0"], 'A text cannot contain control characters.'];
     }
 
@@ -148,6 +151,7 @@ final class ContactFormTest extends BaseTest
             "name: Le nom doit contenir au moins 2 caractères.\nemail: Cette valeur n'est pas une adresse email valide.\nsubject: Le sujet doit faire au moins 5 caractères.\nmessage: Le message doit contenir au moins 10 caractères.",
         ];
         yield 'By the domain, name' => [['name' => '   '], 'Le nom ne peut pas être vide.'];
+        yield 'By the domain, two lines' => [['subject' => "Une\nquestion"], 'Le sujet doit tenir sur une seule ligne.'];
         yield 'By the domain, email' => [['email' => 'ada..l@example.com'], "L'adresse e-mail n'est pas valide."];
     }
 

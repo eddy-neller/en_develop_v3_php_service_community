@@ -13,6 +13,11 @@ final class InvalidSubjectException extends ContactFormDomainException implement
         return new self('The subject cannot be empty.');
     }
 
+    public static function severalLines(): self
+    {
+        return new self('The subject must fit on one line.');
+    }
+
     public static function tooShort(int $min): self
     {
         return new self('The subject must be at least %min% characters long.', parameters: ['%min%' => $min]);

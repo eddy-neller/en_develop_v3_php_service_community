@@ -9,6 +9,9 @@ use App\Domain\ContactForm\Exception\InvalidSubjectException;
 /**
  * Objet du message, tel que l'expéditeur l'a saisi.
  *
+ * Sur une seule ligne : il est destiné à un en-tête d'e-mail, où un retour à la ligne en ajouterait
+ * un autre (`Bcc: …`).
+ *
  * Bornes reprises de l'ancien formulaire de service_identity (`SendMailInput`).
  */
 final readonly class Subject
@@ -38,6 +41,10 @@ final readonly class Subject
 
         if ($length > self::MAX_LENGTH) {
             throw InvalidSubjectException::tooLong(self::MAX_LENGTH);
+        }
+
+        if (1 === preg_match('/\R/u', $normalized)) {
+            throw InvalidSubjectException::severalLines();
         }
 
         return new self($normalized);
