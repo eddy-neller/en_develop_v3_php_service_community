@@ -8,6 +8,8 @@ use App\Application\Portfolio\Port\SiteRepositoryInterface;
 use App\Application\Shared\Port\TransactionalInterface;
 use App\Tests\Infrastructure\Double\Storage\InMemorySiteImageStorage;
 use App\Tests\Presentation\Api\BaseTest;
+use DateTimeImmutable;
+use DateTimeInterface;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -86,25 +88,85 @@ final class SiteTest extends BaseTest
         parent::tearDown();
     }
 
-    public static function provideColSite(): Generator
+    public function testColSite(): void
     {
-        $assertions = [BaseTest::ASSERTION_TYPE['SERIALIZATION'] => self::COLLECTION_SERIALIZATION];
-
-        yield 'Normal' => [[], $assertions];
-        yield 'Pagin' => [
-            ['query' => self::generateQuery(['page' => 2, 'ipp' => self::PAGIN_IPP])],
-            $assertions,
-        ];
-        yield 'Order' => [
-            ['query' => self::generateQuery(['filters' => [['filter' => 'order', 'field' => 'nbClic', 'sort' => 'DESC']]])],
-            $assertions,
-        ];
+        $this->testSuccess(Request::METHOD_GET, self::URL_API_OPE, [], Response::HTTP_OK, [
+            BaseTest::ASSERTION_TYPE['SERIALIZATION'] => self::COLLECTION_SERIALIZATION,
+        ]);
     }
 
-    #[DataProvider('provideColSite')]
-    public function testColSite(array $options, array $asserts): void
+    /**
+     * @param list<int> $expected numéros des sites attendus, dans l'ordre
+     */
+    #[DataProvider('provideLists')]
+    public function testColSiteReturnsExactlyTheRequestedPage(?string $user, array $query, array $expected, int $total, int $pages): void
     {
-        $this->testSuccess(Request::METHOD_GET, self::URL_API_OPE, $options, Response::HTTP_OK, $asserts);
+        $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, ['query' => $query] + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_OK, $response->getStatusCode());
+
+        self::assertSame(
+            array_map(static fn (int $index): string => 'Site ' . $index, $expected),
+            array_column($response->toArray(), 'title'),
+        );
+        self::assertSame((string) $total, $response->getHeaders()['x-total-count'][0]);
+        self::assertSame((string) $pages, $response->getHeaders()['x-total-pages'][0]);
+    }
+
+    public static function provideLists(): Generator
+    {
+        $visible = [3, 2, 1];
+        $all = [5, 4, 3, 2, 1];
+
+        yield 'Last page of a visitor' => [null, ['page' => 2, 'itemsPerPage' => 2], [1], 3, 2];
+        yield 'Middle page of an admin' => ['user_admin', ['page' => 2, 'itemsPerPage' => 2], [3, 2], 5, 3];
+        yield 'Page after the last one' => [null, ['page' => 99], [], 3, 1];
+
+        yield 'Moderator sees what a visitor sees' => ['user_moder', [], $visible, 3, 1];
+        yield 'Moderator cannot ask for unpublished sites' => ['user_moder', ['published' => 'false'], $visible, 3, 1];
+        yield 'Admin asks for published sites' => ['user_admin', ['published' => 'true'], $visible, 3, 1];
+        yield 'Admin sends an unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 5, 1];
+        yield 'Admin sorts by publication, then by title' => [
+            'user_admin', ['order' => ['title' => 'asc', 'published' => 'asc']], [1, 2, 3, 4, 5], 5, 1,
+        ];
+
+        // Un tri illisible est ignoré, jamais refusé : l'ordre par défaut répond.
+        yield 'Field that cannot be sorted' => [null, ['order' => ['url' => 'asc']], $visible, 3, 1];
+        yield 'Unknown sort direction' => [null, ['order' => ['title' => 'sideways']], $visible, 3, 1];
+
+        yield 'Search in the url' => [null, ['q' => 'site-2.example'], [2], 1, 1];
+        yield 'Search in the description' => [null, ['q' => 'DESCRIPTION 1'], [1], 1, 1];
+        yield 'Search in the technology' => [null, ['q' => 'sql'], $visible, 3, 1];
+        yield 'Search in the English role' => [null, ['q' => 'developer 3'], [3], 1, 1];
+        yield 'Search among unpublished sites' => ['user_admin', ['q' => 'site', 'published' => 'false'], [5, 4], 2, 1];
+        yield 'Search without any result' => [null, ['q' => 'absent'], [], 0, 0];
+        yield 'Search for a percent sign' => [null, ['q' => '%'], [], 0, 0];
+    }
+
+    /**
+     * Les sites de test se rangent de la même façon par date, titre ou création : l'ancre est
+     * déplacée pour que chaque tri donne un ordre qui lui est propre.
+     *
+     * @param array<string, string> $order
+     * @param list<string>          $expected
+     */
+    #[DataProvider('provideSorts')]
+    public function testColSiteSortsOnTheRequestedField(array $order, array $expected): void
+    {
+        $this->patch(['title' => 'A moved site', 'date' => '2012-01-01']);
+
+        $sites = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => $order]]);
+
+        self::assertSame($expected, array_column($sites, 'title'));
+    }
+
+    public static function provideSorts(): Generator
+    {
+        yield 'Title' => [['title' => 'asc'], ['A moved site', 'Site 1', 'Site 2']];
+        yield 'Date' => [['date' => 'asc'], ['Site 1', 'A moved site', 'Site 2']];
+        yield 'Date by default, newest first' => [[], ['Site 2', 'A moved site', 'Site 1']];
+        yield 'Creation' => [['createdAt' => 'asc'], ['Site 1', 'Site 2', 'A moved site']];
+        yield 'Clicks' => [['nbClic' => 'desc'], ['A moved site', 'Site 2', 'Site 1']];
     }
 
     public function testColSiteShowsVisitorsOnlyPublishedSitesNewestFirst(): void
@@ -260,9 +322,116 @@ final class SiteTest extends BaseTest
         ]);
     }
 
+    public function testPostedSiteIsReadAtItsLocation(): void
+    {
+        $response = $this->request(Request::METHOD_POST, self::URL_API_OPE, ['json' => $this->sitePayload()] + $this->as($this->userAdmin));
+        self::assertNotNull($response);
+        self::assertSame(Response::HTTP_CREATED, $response->getStatusCode());
+
+        $posted = $response->toArray();
+
+        self::assertSame($posted['createdAt'], $posted['updatedAt']);
+        self::assertSame($posted, $this->ok(Request::METHOD_GET, $response->getHeaders()['location'][0], [], $this->userAdmin));
+    }
+
+    /**
+     * Un site naît caché tant que l'administrateur ne dit pas de le publier.
+     */
+    public function testPostSiteWithoutPublicationStaysHidden(): void
+    {
+        $payload = $this->sitePayload();
+        unset($payload['published']);
+
+        $site = $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => $payload], $this->userAdmin, Response::HTTP_CREATED);
+
+        self::assertFalse($site['published']);
+        $this->fails(Request::METHOD_GET, self::URL_API_OPE . '/' . $site['id'], Response::HTTP_NOT_FOUND);
+        self::assertCount(SiteTestDataSeeder::PUBLISHED_COUNT, $this->ok(Request::METHOD_GET, self::URL_API_OPE));
+    }
+
+    /**
+     * @param array<string, mixed> $changes
+     * @param array<string, mixed> $expected
+     */
+    #[DataProvider('provideAcceptedPosts')]
+    public function testPostSiteAccepts(array $changes, array $expected): void
+    {
+        $posted = $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => $changes + $this->sitePayload()], $this->userAdmin, Response::HTTP_CREATED);
+        $read = $this->ok(Request::METHOD_GET, self::URL_API_OPE . '/' . $posted['id'], [], $this->userAdmin);
+
+        self::assertSame($expected, array_intersect_key($read, $expected));
+    }
+
+    public static function provideAcceptedPosts(): Generator
+    {
+        yield 'Spaces around the texts' => [
+            ['title' => '  Site 9  ', 'technologie' => ' PHP ', 'role' => ['en' => ' Developer ']],
+            ['title' => 'Site 9', 'slug' => 'site-9', 'technologie' => 'PHP'],
+        ];
+        yield 'English only' => [
+            ['role' => ['en' => 'Developer'], 'description' => ['en' => 'A radio.']],
+            ['translations' => ['role' => ['en' => 'Developer'], 'description' => ['en' => 'A radio.']]],
+        ];
+        yield 'Shortest texts' => [
+            ['title' => 'Al', 'technologie' => 'Go', 'role' => ['en' => 'QA'], 'description' => ['en' => 'Ok']],
+            ['title' => 'Al', 'role' => 'QA', 'technologie' => 'Go', 'description' => 'Ok'],
+        ];
+        // Deux octets par caractère : les bornes comptent des caractères, en base aussi.
+        $longest = ['title' => str_repeat('é', 100), 'technologie' => str_repeat('é', 200)];
+        yield 'Longest texts, with accents' => [
+            $longest + ['role' => ['en' => str_repeat('é', 200)], 'description' => ['en' => str_repeat('é', 1000)]],
+            ['title' => $longest['title'], 'role' => str_repeat('é', 200), 'technologie' => $longest['technologie'], 'description' => str_repeat('é', 1000)],
+        ];
+        yield 'Url with a port, a query and a fragment' => [
+            ['url' => 'http://www.example.com:8080/a?b=c#d'], ['url' => 'http://www.example.com:8080/a?b=c#d'],
+        ];
+        yield 'Title in another alphabet' => [['title' => '日本語サイト'], ['title' => '日本語サイト', 'slug' => 'ri-ben-yusaito']];
+        yield 'Leap day' => [['date' => '2012-02-29'], ['date' => '2012-02-29']];
+        // Tenus par le serveur : le client ne les choisit pas.
+        yield 'Clicks, slug and dates of the client' => [
+            ['nbClic' => 999, 'slug' => 'mine', 'imageUrl' => 'https://www.example.com/a.png'],
+            ['slug' => 'radio-frequence-atlantique', 'nbClic' => 0],
+        ];
+    }
+
+    public function testRefusedPostWritesNothing(): void
+    {
+        $this->fails(Request::METHOD_POST, self::URL_API_OPE, Response::HTTP_CONFLICT, [
+            'json' => ['title' => SiteTestDataSeeder::ANCHOR_TITLE] + $this->sitePayload(),
+        ], $this->userAdmin);
+
+        self::assertCount(SiteTestDataSeeder::COUNT, $this->ok(Request::METHOD_GET, self::URL_API_OPE, [], $this->userAdmin));
+    }
+
+    /**
+     * La première refusée par la validation HTTP, la seconde par le Domain : deux chemins de traduction.
+     *
+     * @param array<string, mixed> $changes
+     */
+    #[DataProvider('provideFrenchRefusals')]
+    public function testPostSiteIsRefusedInTheLanguageOfTheRequest(array $changes, int $code, string $detail): void
+    {
+        $response = $this->request(Request::METHOD_POST, self::URL_API_OPE, [
+            'headers' => ['Accept-Language' => 'fr-FR,fr;q=0.9'],
+            'json' => $changes + $this->sitePayload(),
+        ] + $this->as($this->userAdmin));
+        self::assertNotNull($response);
+
+        self::assertSame($code, $response->getStatusCode());
+        self::assertSame($detail, $response->toArray(false)['detail']);
+    }
+
+    public static function provideFrenchRefusals(): Generator
+    {
+        yield 'Validation' => [['title' => 'R'], Response::HTTP_UNPROCESSABLE_ENTITY, 'title: Le titre doit contenir au moins 2 caractères.'];
+        yield 'Domain' => [['title' => SiteTestDataSeeder::ANCHOR_TITLE], Response::HTTP_CONFLICT, 'Un site porte déjà ce titre.'];
+    }
+
     public static function providePostSiteException(): Generator
     {
         $valid = self::staticSitePayload();
+        $admin = ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN']];
+        $unprocessable = Response::HTTP_UNPROCESSABLE_ENTITY;
 
         yield 'No token' => [['json' => $valid], Response::HTTP_UNAUTHORIZED, null];
         yield 'Member' => [['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER'], 'json' => $valid], Response::HTTP_FORBIDDEN, null];
@@ -307,6 +476,43 @@ final class SiteTest extends BaseTest
             Response::HTTP_BAD_REQUEST,
             null,
         ];
+
+        foreach (['title', 'url', 'date', 'role', 'technologie', 'description'] as $field) {
+            yield 'No ' . $field => [$admin + ['json' => array_diff_key($valid, [$field => true])], $unprocessable, $field . ': This value should not be blank.'];
+        }
+
+        $refused = [
+            'Title too long' => [['title' => str_repeat('a', 101)], 'title: The title must be at most 100 characters long.'],
+            'Blank title' => [['title' => '     '], 'The title cannot be empty.'],
+            'Blank technology' => [['technologie' => '     '], 'The technology cannot be empty.'],
+            'Technology too short' => [['technologie' => 'C'], 'technologie: The technology must be at least 2 characters long.'],
+            'Technology too long' => [['technologie' => str_repeat('a', 201)], 'technologie: The technology must be at most 200 characters long.'],
+            'Role too short' => [['role' => ['en' => 'D']], 'role[en]: This value is too short.'],
+            'Role too short without its spaces' => [['role' => ['en' => 'D   ']], 'The "en" role must be at least 2 characters long.'],
+            'Role too long' => [['role' => ['en' => str_repeat('a', 201)]], 'role[en]: This value is too long.'],
+            'Role is a list' => [['role' => ['Developer']], 'role[en]: This field is missing.'],
+            'Role of a language is a list' => [['role' => ['en' => ['Developer']]], 'role[en]: This value should be of type string.'],
+            'Null French role' => [['role' => ['en' => 'Developer', 'fr' => null]], 'role[fr]: This value should not be blank.'],
+            'Blank French role' => [['role' => ['en' => 'Developer', 'fr' => '    ']], 'The "fr" translation cannot be empty.'],
+            'Description too long' => [['description' => ['en' => str_repeat('a', 1001)]], 'description[en]: This value is too long.'],
+            // Le lien s'affiche sur le site : un `javascript:` s'y exécuterait au clic.
+            'Script as url' => [['url' => 'javascript:alert(1)'], 'url: This value is not a valid URL.'],
+            'Url that is not http' => [['url' => 'ftp://www.example.com'], 'url: This value is not a valid URL.'],
+            'Url of the local host' => [['url' => 'http://localhost/abc'], 'url: This URL is missing a top-level domain.'],
+            'Url of an IP address' => [['url' => 'http://192.168.0.1/a'], 'url: This URL is missing a top-level domain.'],
+            'Url too long' => [['url' => 'https://www.example.com/' . str_repeat('a', 200)], 'url: The url must be at most 200 characters long.'],
+            'Date with a time' => [['date' => '2010-12-09T10:00:00'], 'date: This value is not a valid date.'],
+            'Date in French order' => [['date' => '09/12/2010'], 'date: This value is not a valid date.'],
+        ];
+        foreach ($refused as $name => [$changes, $message]) {
+            yield $name => [$admin + ['json' => $changes + $valid], $unprocessable, $message];
+        }
+
+        // Deux titres que seule la ponctuation distingue donneraient le même slug.
+        yield 'Title with the slug of another site' => [$admin + ['json' => ['title' => 'SITE 3 !'] + $valid], Response::HTTP_CONFLICT, 'A site already has this title.'];
+        yield 'Publication is not a boolean' => [$admin + ['json' => ['published' => 'yes'] + $valid], Response::HTTP_BAD_REQUEST, null];
+        yield 'Technology is null' => [$admin + ['json' => ['technologie' => null] + $valid], Response::HTTP_BAD_REQUEST, null];
+        yield 'Malformed JSON' => [$admin + ['headers' => ['Content-Type' => 'application/json'], 'body' => '{"title":'], Response::HTTP_BAD_REQUEST, null];
     }
 
     #[DataProvider('providePostSiteException')]
@@ -341,8 +547,111 @@ final class SiteTest extends BaseTest
         ]);
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     * @param array<string, mixed> $expected ce que la correction change dans la réponse
+     */
+    #[DataProvider('provideRevisions')]
+    public function testPatchSiteChangesOnlyWhatItSends(array $payload, array $expected): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ITEM, [], $this->userAdmin);
+        $patched = $this->patch($payload);
+
+        self::assertGreaterThan(new DateTimeImmutable($this->anchorDate()), new DateTimeImmutable($patched['updatedAt']));
+        self::assertEquals(['updatedAt' => $patched['updatedAt']] + $expected + $before, $patched);
+        self::assertSame($patched, $this->ok(Request::METHOD_GET, self::ITEM, [], $this->userAdmin));
+    }
+
+    public static function provideRevisions(): Generator
+    {
+        $role = ['en' => 'Developer 3', 'fr' => 'Développeur 3'];
+        $description = ['en' => 'Description 3'];
+
+        yield 'Url' => [['url' => 'https://www.example.com'], ['url' => 'https://www.example.com']];
+        yield 'Date' => [['date' => '2020-02-29'], ['date' => '2020-02-29']];
+        yield 'Technology' => [['technologie' => ' Symfony '], ['technologie' => 'Symfony']];
+        yield 'Case of the title, same slug' => [['title' => 'SITE 3'], ['title' => 'SITE 3']];
+        yield 'French description added' => [
+            ['description' => ['en' => 'Description 3', 'fr' => 'Présentation 3']],
+            ['translations' => ['role' => $role, 'description' => ['en' => 'Description 3', 'fr' => 'Présentation 3']]],
+        ];
+        // Un champ traduit est remplacé en entier : la langue omise disparaît.
+        yield 'French role left out' => [
+            ['role' => ['en' => 'Lead']],
+            ['role' => 'Lead', 'translations' => ['role' => ['en' => 'Lead'], 'description' => $description]],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    #[DataProvider('provideRevisionsWithoutChange')]
+    public function testPatchSiteWithoutChangeKeepsTheUpdateDate(array $payload): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ITEM, [], $this->userAdmin);
+
+        self::assertSame($this->anchorDate(), $before['updatedAt']);
+        self::assertSame($before, $this->patch($payload));
+    }
+
+    public static function provideRevisionsWithoutChange(): Generator
+    {
+        yield 'Same title' => [['title' => SiteTestDataSeeder::ANCHOR_TITLE]];
+        yield 'Already published' => [['published' => true]];
+        yield 'Same role, languages in another order' => [['role' => ['fr' => 'Développeur 3', 'en' => 'Developer 3']]];
+        // `null` vaut un champ absent : il ne vide rien.
+        yield 'Null fields' => [['title' => null, 'role' => null, 'published' => null]];
+        yield 'Clicks and slug of the client' => [['nbClic' => 1, 'slug' => 'mine']];
+    }
+
+    public function testPatchSitePublishesItForVisitors(): void
+    {
+        $this->fails(Request::METHOD_GET, self::UNPUBLISHED_ITEM, Response::HTTP_NOT_FOUND);
+
+        $this->patch(['published' => true], self::UNPUBLISHED_ITEM);
+
+        self::assertSame('Site 4', $this->ok(Request::METHOD_GET, self::UNPUBLISHED_ITEM)['title']);
+        self::assertSame('Site 4', $this->ok(Request::METHOD_GET, self::URL_API_OPE)[0]['title']);
+    }
+
+    public function testRefusedPatchChangesNothing(): void
+    {
+        $before = $this->ok(Request::METHOD_GET, self::ITEM, [], $this->userAdmin);
+
+        $this->fails(Request::METHOD_PATCH, self::ITEM, Response::HTTP_CONFLICT, [
+            'headers' => ['Content-Type' => self::MERGE_PATCH],
+            'json' => ['title' => 'Site 1', 'technologie' => 'Symfony', 'published' => false],
+        ], $this->userAdmin);
+
+        self::assertSame($before, $this->ok(Request::METHOD_GET, self::ITEM, [], $this->userAdmin));
+    }
+
+    /**
+     * Une correction partielle s'envoie en merge-patch : le JSON ordinaire est refusé, pas interprété.
+     */
+    public function testPatchSiteOnlyAcceptsMergePatch(): void
+    {
+        $this->fails(Request::METHOD_PATCH, self::ITEM, Response::HTTP_UNSUPPORTED_MEDIA_TYPE, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'json' => ['technologie' => 'Symfony'],
+        ], $this->userAdmin);
+    }
+
     public static function providePatchSiteException(): Generator
     {
+        $admin = ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN']];
+        $unprocessable = Response::HTTP_UNPROCESSABLE_ENTITY;
+
+        yield 'Member' => [['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER']], Response::HTTP_FORBIDDEN, null];
+        yield 'Empty title' => [$admin + ['json' => ['title' => '']], $unprocessable, 'title: The title must be at least 2 characters long.'];
+        yield 'Blank title' => [$admin + ['json' => ['title' => '     ']], $unprocessable, 'The title cannot be empty.'];
+        yield 'Invalid url' => [$admin + ['json' => ['url' => 'javascript:alert(1)']], $unprocessable, 'url: This value is not a valid URL.'];
+        yield 'Invalid date' => [$admin + ['json' => ['date' => '2021-02-29']], $unprocessable, 'date: This value is not a valid date.'];
+        yield 'Empty date' => [$admin + ['json' => ['date' => '']], $unprocessable, 'is not a valid YYYY-MM-DD date.'];
+        yield 'French role only' => [$admin + ['json' => ['role' => ['fr' => 'Développeur']]], $unprocessable, 'role[en]: This field is missing.'];
+        yield 'Empty role' => [$admin + ['json' => ['role' => []]], $unprocessable, 'role[en]: This field is missing.'];
+        yield 'Unsupported language' => [$admin + ['json' => ['description' => ['en' => 'A site.', 'de' => 'Eine Seite.']]], $unprocessable, 'description[de]: This field was not expected.'];
+        yield 'Publication is not a boolean' => [$admin + ['json' => ['published' => 'false']], Response::HTTP_BAD_REQUEST, null];
         yield 'No token' => [[], Response::HTTP_UNAUTHORIZED, null];
         yield 'Moderator' => [['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MODER']], Response::HTTP_FORBIDDEN, null];
         yield 'Technology too long' => [
@@ -389,8 +698,19 @@ final class SiteTest extends BaseTest
         ]);
     }
 
+    public function testDeletedSiteIsGoneEverywhere(): void
+    {
+        $this->ok(Request::METHOD_DELETE, self::ITEM, [], $this->userAdmin, Response::HTTP_NO_CONTENT);
+
+        $this->fails(Request::METHOD_GET, self::ITEM, Response::HTTP_NOT_FOUND, [], $this->userAdmin);
+        $this->fails(Request::METHOD_DELETE, self::ITEM, Response::HTTP_NOT_FOUND, [], $this->userAdmin);
+        self::assertSame(['Site 2', 'Site 1'], array_column($this->ok(Request::METHOD_GET, self::URL_API_OPE), 'title'));
+    }
+
     public static function provideAdminOnly(): Generator
     {
+        yield 'Delete as member' => [Request::METHOD_DELETE, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER']], Response::HTTP_FORBIDDEN];
+        yield 'Image as moderator' => [Request::METHOD_POST, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MODER']], Response::HTTP_FORBIDDEN];
         yield 'Delete without token' => [Request::METHOD_DELETE, [], Response::HTTP_UNAUTHORIZED];
         yield 'Delete as moderator' => [Request::METHOD_DELETE, ['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MODER']], Response::HTTP_FORBIDDEN];
         yield 'Image without token' => [Request::METHOD_POST, [], Response::HTTP_UNAUTHORIZED];
@@ -426,15 +746,52 @@ final class SiteTest extends BaseTest
         self::assertTrue(InMemorySiteImageStorage::has(basename($second['imageUrl'])));
     }
 
-    public function testPostImageRejectsAFileThatIsNotAnImage(): void
+    /**
+     * Le nom et le type annoncés par le client ne comptent pas : le contenu décide de l'extension.
+     */
+    public function testPostImageTrustsTheContentAndNotTheClient(): void
     {
-        $this->testException(Request::METHOD_POST, self::ITEM . '/image', [
-            'auth_bearer' => self::PLACEHOLDERS['TOKENS']['ADMIN'],
-        ] + $this->imageUpload('not an image'), [
-            'class' => ClientExceptionInterface::class,
-            'code' => Response::HTTP_UNPROCESSABLE_ENTITY,
-            'message' => null,
-        ]);
+        $site = $this->ok(Request::METHOD_POST, self::ITEM . '/image', $this->imageUpload(self::png(), 'shell.php', 'image/jpeg'), $this->userAdmin);
+
+        self::assertMatchesRegularExpression('#/[a-z0-9]{32}\.png$#', $site['imageUrl']);
+        self::assertSame($site['imageUrl'], $this->ok(Request::METHOD_GET, self::ITEM)['imageUrl']);
+    }
+
+    public function testPostImageAcceptsTheLargestDimensions(): void
+    {
+        $this->ok(Request::METHOD_POST, self::ITEM . '/image', $this->imageUpload(self::png(1280, 960)), $this->userAdmin);
+    }
+
+    #[DataProvider('provideRefusedImages')]
+    public function testRefusedImageKeepsThePreviousOne(string $contents, string $message): void
+    {
+        $this->fails(Request::METHOD_POST, self::ITEM . '/image', Response::HTTP_UNPROCESSABLE_ENTITY, $this->imageUpload($contents), $this->userAdmin, $message);
+
+        self::assertStringEndsWith(SiteTestDataSeeder::ANCHOR_IMAGE, $this->ok(Request::METHOD_GET, self::ITEM)['imageUrl']);
+    }
+
+    public static function provideRefusedImages(): Generator
+    {
+        yield 'Not an image' => ['not an image', 'Please upload a valid image (PNG or JPEG)'];
+        yield 'Gif' => [base64_decode('R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', true), 'image/gif'];
+        // Un SVG peut porter un script, exécuté dans le navigateur de qui l'ouvre.
+        yield 'Svg' => ['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'image/svg+xml'];
+        yield 'Empty file' => ['', 'Please upload an image.'];
+        yield 'Too heavy' => [self::png() . str_repeat("\0", 2 * 1024 * 1024), 'The image must be at most 2097152 bytes.'];
+        yield 'Too wide' => [self::png(1281, 960), 'The image must be at most 1280x960 pixels.'];
+        yield 'Too high' => [self::png(1280, 961), 'The image must be at most 1280x960 pixels.'];
+    }
+
+    public function testPostImageWithoutAFile(): void
+    {
+        $this->fails(Request::METHOD_POST, self::ITEM . '/image', Response::HTTP_UNPROCESSABLE_ENTITY, [
+            'headers' => ['Content-Type' => 'multipart/form-data'],
+        ], $this->userAdmin, 'imageFile: Please upload an image.');
+    }
+
+    public function testPostImageOfAnUnknownSite(): void
+    {
+        $this->fails(Request::METHOD_POST, self::UNKNOWN_ITEM . '/image', Response::HTTP_NOT_FOUND, $this->imageUpload(self::png()), $this->userAdmin);
     }
 
     public function testIncrementCountsAClickAnonymously(): void
@@ -452,6 +809,24 @@ final class SiteTest extends BaseTest
         self::assertSame(SiteTestDataSeeder::ANCHOR_CLICKS + 1, $site->toArray()['nbClic']);
     }
 
+    /**
+     * Chaque appel compte un clic et un seul, quoi que dise le corps, et ne passe pas pour une
+     * correction du site.
+     */
+    public function testIncrementIgnoresItsBodyAndKeepsTheUpdateDate(): void
+    {
+        foreach (['{"nbClic":500}', '{'] as $body) {
+            $this->ok(Request::METHOD_PATCH, self::ITEM . '/increment', [
+                'headers' => ['Content-Type' => self::MERGE_PATCH],
+                'body' => $body,
+            ], null, Response::HTTP_NO_CONTENT);
+        }
+
+        $site = $this->ok(Request::METHOD_GET, self::ITEM);
+        self::assertSame(SiteTestDataSeeder::ANCHOR_CLICKS + 2, $site['nbClic']);
+        self::assertSame($this->anchorDate(), $site['updatedAt']);
+    }
+
     public static function provideNotFound(): Generator
     {
         $admin = self::PLACEHOLDERS['TOKENS']['ADMIN'];
@@ -462,6 +837,7 @@ final class SiteTest extends BaseTest
         yield 'Patch unknown' => [Request::METHOD_PATCH, self::UNKNOWN_ITEM, ['auth_bearer' => $admin, ...$patch]];
         yield 'Delete unknown' => [Request::METHOD_DELETE, self::UNKNOWN_ITEM, ['auth_bearer' => $admin]];
         yield 'Increment unknown' => [Request::METHOD_PATCH, self::UNKNOWN_ITEM . '/increment', $increment];
+        yield 'Increment unpublished as admin' => [Request::METHOD_PATCH, self::UNPUBLISHED_ITEM . '/increment', ['auth_bearer' => $admin, ...$increment]];
         yield 'Increment unpublished' => [Request::METHOD_PATCH, self::UNPUBLISHED_ITEM . '/increment', $increment];
         yield 'Get invalid id' => [Request::METHOD_GET, self::INVALID_ITEM, []];
         yield 'Delete invalid id' => [Request::METHOD_DELETE, self::INVALID_ITEM, ['auth_bearer' => $admin]];
@@ -492,12 +868,74 @@ final class SiteTest extends BaseTest
     /**
      * @return array<string, mixed>
      */
-    private function imageUpload(string $contents): array
+    private function imageUpload(string $contents, string $name = 'site.png', string $mimeType = 'image/png'): array
     {
         return [
             'headers' => ['Content-Type' => 'multipart/form-data'],
-            'extra' => ['files' => ['imageFile' => new UploadedFile($this->tempFile($contents), 'site.png', 'image/png', null, true)]],
+            'extra' => ['files' => ['imageFile' => new UploadedFile($this->tempFile($contents), $name, $mimeType, null, true)]],
         ];
+    }
+
+    /**
+     * L'image de test, dont l'en-tête annonce ces dimensions : `getimagesize()` ne lit que lui.
+     */
+    private static function png(int $width = 1, int $height = 1): string
+    {
+        return substr_replace(base64_decode(self::PNG, true), pack('NN', $width, $height), 16, 8);
+    }
+
+    private function anchorDate(): string
+    {
+        return (new DateTimeImmutable(SiteTestDataSeeder::ANCHOR_DATE))->format(DateTimeInterface::ATOM);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<int|string, mixed>
+     */
+    private function ok(string $method, string $url, array $options = [], ?string $user = null, int $code = Response::HTTP_OK): array
+    {
+        $response = $this->request($method, $url, $options + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
+
+        return Response::HTTP_NO_CONTENT === $code ? [] : $response->toArray(false);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function fails(string $method, string $url, int $code, array $options = [], ?string $user = null, ?string $message = null): void
+    {
+        $response = $this->request($method, $url, $options + $this->as($user));
+        self::assertNotNull($response);
+        self::assertSame($code, $response->getStatusCode(), $response->getContent(false));
+
+        if (null !== $message) {
+            self::assertStringContainsString($message, (string) $response->toArray(false)['detail']);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array<int|string, mixed>
+     */
+    private function patch(array $payload, string $item = self::ITEM): array
+    {
+        return $this->ok(Request::METHOD_PATCH, $item, [
+            'headers' => ['Content-Type' => self::MERGE_PATCH],
+            'json' => $payload,
+        ], $this->userAdmin);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function as(?string $username): array
+    {
+        return null === $username ? [] : ['auth_bearer' => $this->getToken($username)];
     }
 
     private function tempFile(string $contents): string

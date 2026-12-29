@@ -27,6 +27,8 @@ final readonly class SiteTestDataSeeder
 
     public const string ANCHOR_TITLE = 'Site 3';
 
+    public const string ANCHOR_DATE = '2025-01-03 10:00:00';
+
     public const string UNPUBLISHED_ID = '8c4f63c5-e76e-4d6e-9d53-2f305dac7b22';
 
     public const string ANCHOR_IMAGE = '0123456789abcdef0123456789abcdef.png';
