@@ -765,6 +765,7 @@ final class JukeboxTest extends BaseTest
         yield 'Title too short' => ['user_admin', $inJazz + ['title' => 'A'], $invalid, 'The song title must be at least 2 characters long.'];
         yield 'Title too long' => ['user_admin', $inJazz + ['title' => str_repeat('é', 256)], $invalid, 'The song title must be at most 255 characters long.'];
         yield 'Title with a control character' => ['user_admin', $inJazz + ['title' => "Ab\0c"], $invalid, 'A text cannot contain control characters.'];
+        yield 'Title that is not UTF-8' => ['user_admin', $inJazz + ['title' => "Caf\xE9"], $invalid, 'A text must be encoded in UTF-8.'];
         yield 'Several titles' => ['user_admin', $inJazz + ['title' => ['Ab']], $unreadable, 'The input data is misformatted.'];
         yield 'Without category' => ['user_admin', [], $invalid, 'categoryId: Please choose a category.'];
         yield 'Empty category' => ['user_admin', ['categoryId' => ''], $invalid, 'categoryId: Please choose a category.'];

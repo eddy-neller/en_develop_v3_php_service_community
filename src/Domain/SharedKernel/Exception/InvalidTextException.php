@@ -10,4 +10,9 @@ final class InvalidTextException extends DomainException implements InvalidArgum
     {
         return new self('A text cannot contain control characters.');
     }
+
+    public static function notUtf8(): self
+    {
+        return new self('A text must be encoded in UTF-8.');
+    }
 }

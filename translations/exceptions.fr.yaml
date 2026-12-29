@@ -27,6 +27,7 @@
 'A subcategory cannot hold subcategories: choose a root category as parent.': 'Une sous-catégorie ne peut pas contenir de sous-catégories : choisissez une catégorie racine comme parente.'
 'A survey question already has this title.': 'Une question du sondage porte déjà ce titre.'
 'A text cannot contain control characters.': 'Un texte ne peut pas contenir de caractères de contrôle.'
+'A text must be encoded in UTF-8.': 'Un texte doit être encodé en UTF-8.'
 'An article already has this title.': 'Un article porte déjà ce titre.'
 'An article cannot be published without an image.': 'Un article ne peut pas être publié sans image.'
 'Article not found.': 'Article introuvable.'
