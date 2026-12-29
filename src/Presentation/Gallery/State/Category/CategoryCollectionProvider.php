@@ -14,8 +14,9 @@ use App\Presentation\Shared\State\CollectionParameterNormalizerTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * `level`, `parent` et `q` filtrent ; une valeur qui n'est pas un entier positif, ou pas une chaîne,
- * revient à ne pas filtrer, comme les autres paramètres de liste.
+ * `level`, `parent` et `q` filtrent. Un niveau qui n'est pas un entier positif, ou une recherche qui
+ * n'est pas une chaîne, revient à ne pas filtrer ; un parent mal formé est refusé avant d'arriver ici
+ * (422).
  */
 final readonly class CategoryCollectionProvider implements ProviderInterface
 {
