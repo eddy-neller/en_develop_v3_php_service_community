@@ -28,10 +28,11 @@ use Doctrine\ORM\EntityManagerInterface;
 final readonly class DoctrineSongRepository implements SongRepositoryInterface
 {
     /**
-     * Champ exposé par l'API → expression de tri.
+     * Champ exposé par l'API → expression de tri. Un morceau n'a pas de slug : son titre se trie sans
+     * casse ni accents par `SEARCHABLE()`, comme il se cherche.
      */
     private const array SORTABLE_FIELDS = [
-        'title' => 's.title',
+        'title' => 'SEARCHABLE(s.title)',
         'nbListen' => 's.listenCount',
         'createdAt' => 's.createdAt',
         'category.title' => 'c.slug',

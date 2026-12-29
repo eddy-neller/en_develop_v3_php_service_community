@@ -11,7 +11,8 @@ use Doctrine\ORM\Query\SqlWalker;
 use Doctrine\ORM\Query\TokenType;
 
 /**
- * `SEARCHABLE(texte)` : le texte sans accents ni majuscules, à appliquer des deux côtés d'un `LIKE`.
+ * `SEARCHABLE(texte)` : le texte sans accents ni majuscules, à appliquer des deux côtés d'un `LIKE`, ou
+ * dans un tri.
  * `normalize()` sépare chaque lettre de ses accents, que l'expression retire : PostgreSQL le fait
  * sans l'extension `unaccent`.
  */

@@ -617,6 +617,17 @@ final class JukeboxTest extends BaseTest
         self::assertSame($expected, array_column($this->page(self::SONGS, $query, $total ?? count($expected), $pages), 'title'));
     }
 
+    public function testASongTitleIsSortedWithoutItsCaseNorItsAccents(): void
+    {
+        $this->patchSong(['title' => 'Zoo'], JukeboxTestDataSeeder::ROCK_SONG);
+        $this->patchSong(['title' => 'zebra']);
+        $this->patchSong(['title' => 'Éclair'], JukeboxTestDataSeeder::HEAVY_LAST_SONG);
+
+        foreach (['asc' => ['Éclair', 'zebra', 'Zoo'], 'desc' => ['Zoo', 'zebra', 'Éclair']] as $direction => $sorted) {
+            self::assertSame($sorted, array_column($this->ok(Request::METHOD_GET, self::SONGS, ['query' => ['order' => ['title' => $direction]]]), 'title'));
+        }
+    }
+
     public function testTheSongListShowsWhatThePlayerNeeds(): void
     {
         $this->countListen(JukeboxTestDataSeeder::HEAVY_SONG);
