@@ -20,9 +20,12 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
 
 final readonly class DoctrinePartnerRepository implements PartnerRepositoryInterface
 {
-    /** Champ exposé par l'API → propriété de l'entité. */
+    /**
+     * Champ exposé par l'API → propriété de l'entité. Le titre se trie par son slug : la base range
+     * « Éclair » et « zebra » après « Zoo ».
+     */
     private const array SORTABLE_FIELDS = [
-        'title' => 'p.title',
+        'title' => 'p.slug',
         'nbClic' => 'p.clickCount',
         'published' => 'p.published',
         'createdAt' => 'p.createdAt',

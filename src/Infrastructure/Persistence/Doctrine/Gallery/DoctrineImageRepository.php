@@ -33,7 +33,7 @@ final readonly class DoctrineImageRepository implements ImageRepositoryInterface
         'imageName' => 'i.imageName',
         'nbView' => 'i.viewCount',
         'createdAt' => 'i.createdAt',
-        'category.title' => 'c.title',
+        'category.title' => 'c.slug',
     ];
 
     public function __construct(

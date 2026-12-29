@@ -174,6 +174,29 @@ final class GalleryTest extends BaseTest
         self::assertSame(['Nature'], array_column($this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => ['q' => 'riviere']]), 'title'));
     }
 
+    /**
+     * Ni la casse ni les accents ne changent la place d'un titre, dans la liste, sous sa catégorie
+     * parente et dans le tri des images.
+     */
+    public function testATitleIsSortedWithoutItsCaseNorItsAccents(): void
+    {
+        $created = [];
+        foreach (['Zoo' => GalleryTestDataSeeder::OIL_IMAGE, 'zebra' => GalleryTestDataSeeder::LAST_IMAGE, 'Éclair' => GalleryTestDataSeeder::ART_IMAGE] as $title => $item) {
+            $created[$title] = $this->ok(Request::METHOD_POST, self::CATEGORIES, ['json' => ['title' => $title, 'parentId' => GalleryTestDataSeeder::NATURE]], 'user_admin', Response::HTTP_CREATED)['id'];
+            $this->ok(Request::METHOD_PATCH, self::IMAGES . '/' . $item, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => ['categoryId' => $created[$title]]], 'user_admin');
+        }
+        $sorted = ['Éclair', 'zebra', 'Zoo'];
+        $query = ['parent' => GalleryTestDataSeeder::NATURE];
+
+        self::assertSame($sorted, array_column($this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => $query]), 'title'));
+        self::assertSame(array_reverse($sorted), array_column($this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => $query + ['order' => ['title' => 'desc']]]), 'title'));
+        self::assertSame($sorted, array_column($this->ok(Request::METHOD_GET, $this->category(GalleryTestDataSeeder::NATURE))['children'], 'title'));
+        self::assertSame(
+            [GalleryTestDataSeeder::ART_IMAGE, GalleryTestDataSeeder::LAST_IMAGE, GalleryTestDataSeeder::OIL_IMAGE],
+            array_column($this->ok(Request::METHOD_GET, self::IMAGES, ['query' => ['order' => ['category.title' => 'asc']]]), 'id'),
+        );
+    }
+
     public function testAnUnknownCategoryIsNotFound(): void
     {
         $this->fails(Request::METHOD_GET, $this->category(self::UNKNOWN), Response::HTTP_NOT_FOUND);

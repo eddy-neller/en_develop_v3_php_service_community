@@ -118,6 +118,29 @@ final class JukeboxTest extends BaseTest
         self::assertArrayNotHasKey('description', $list[0]);
     }
 
+    /**
+     * Ni la casse ni les accents ne changent la place d'un titre, dans la liste, sous sa catégorie
+     * parente et dans le tri des morceaux.
+     */
+    public function testATitleIsSortedWithoutItsCaseNorItsAccents(): void
+    {
+        $created = [];
+        foreach (['Zoo' => JukeboxTestDataSeeder::HEAVY_SONG, 'zebra' => JukeboxTestDataSeeder::HEAVY_LAST_SONG, 'Éclair' => JukeboxTestDataSeeder::ROCK_SONG] as $title => $item) {
+            $created[$title] = $this->ok(Request::METHOD_POST, self::CATEGORIES, ['json' => ['title' => $title, 'parentId' => JukeboxTestDataSeeder::JAZZ]], 'user_admin', Response::HTTP_CREATED)['id'];
+            $this->ok(Request::METHOD_PATCH, self::SONGS . '/' . $item, ['headers' => ['Content-Type' => self::MERGE_PATCH], 'json' => ['categoryId' => $created[$title]]], 'user_admin');
+        }
+        $sorted = ['Éclair', 'zebra', 'Zoo'];
+        $query = ['parent' => JukeboxTestDataSeeder::JAZZ];
+
+        self::assertSame($sorted, array_column($this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => $query]), 'title'));
+        self::assertSame(array_reverse($sorted), array_column($this->ok(Request::METHOD_GET, self::CATEGORIES, ['query' => $query + ['order' => ['title' => 'desc']]]), 'title'));
+        self::assertSame($sorted, array_column($this->ok(Request::METHOD_GET, $this->category(JukeboxTestDataSeeder::JAZZ))['children'], 'title'));
+        self::assertSame(
+            [JukeboxTestDataSeeder::ROCK_SONG, JukeboxTestDataSeeder::HEAVY_LAST_SONG, JukeboxTestDataSeeder::HEAVY_SONG],
+            array_column($this->ok(Request::METHOD_GET, self::SONGS, ['query' => ['order' => ['category.title' => 'asc']]]), 'id'),
+        );
+    }
+
     public function testAnUnknownCategoryIsNotFound(): void
     {
         $this->fails(Request::METHOD_GET, $this->category(self::UNKNOWN), Response::HTTP_NOT_FOUND);

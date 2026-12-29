@@ -63,12 +63,13 @@ final readonly class DisplayListCategoryQueryHandler implements QueryHandlerInte
     }
 
     /**
-     * `null` pour un champ inconnu : il ne départage rien, et le champ suivant prend le relais.
+     * `null` pour un champ inconnu : il ne départage rien, et le champ suivant prend le relais. Le
+     * titre se trie par son slug, sans casse ni accents : « Éclair » avant « zebra », puis « Zoo ».
      */
     private static function sortKey(string $field, CategoryItem $item): int|string|null
     {
         return match ($field) {
-            'title' => mb_strtolower($item->title),
+            'title' => $item->slug,
             'level' => $item->level,
             'nbSong' => $item->songCount,
             'nbSongTotal' => $item->totalSongCount,

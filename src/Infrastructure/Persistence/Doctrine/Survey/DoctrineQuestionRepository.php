@@ -23,10 +23,11 @@ final readonly class DoctrineQuestionRepository implements QuestionRepositoryInt
 {
     /**
      * Champ exposé par l'API → expression de tri. Les deux compteurs ne sont pas stockés : ils se
-     * calculent par sous-requête, triés sous les alias `HIDDEN` de `list()`.
+     * calculent par sous-requête, triés sous les alias `HIDDEN` de `list()`. Le titre se trie par son
+     * slug : la base range « Éclair » et « zebra » après « Zoo ».
      */
     private const array SORTABLE_FIELDS = [
-        'title' => 'q.title',
+        'title' => 'q.slug',
         'nbAnswer' => 'answerCount',
         'nbVote' => 'voteCount',
         'published' => 'q.published',

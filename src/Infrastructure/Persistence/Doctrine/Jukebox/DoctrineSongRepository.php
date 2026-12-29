@@ -34,7 +34,7 @@ final readonly class DoctrineSongRepository implements SongRepositoryInterface
         'title' => 's.title',
         'nbListen' => 's.listenCount',
         'createdAt' => 's.createdAt',
-        'category.title' => 'c.title',
+        'category.title' => 'c.slug',
     ];
 
     public function __construct(

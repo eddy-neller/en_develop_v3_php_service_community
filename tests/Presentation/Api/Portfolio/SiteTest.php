@@ -170,6 +170,15 @@ final class SiteTest extends BaseTest
         yield 'Clicks' => [['nbClic' => 'desc'], ['A moved site', 'Site 2', 'Site 1']];
     }
 
+    public function testColSiteSortsATitleWithoutItsAccents(): void
+    {
+        $this->patch(['title' => 'Éclair']);
+
+        $sites = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => ['title' => 'asc']]]);
+
+        self::assertSame(['Éclair', 'Site 1', 'Site 2'], array_column($sites, 'title'));
+    }
+
     public function testColSiteShowsVisitorsOnlyPublishedSitesNewestFirst(): void
     {
         $response = $this->request(Request::METHOD_GET, self::URL_API_OPE, [

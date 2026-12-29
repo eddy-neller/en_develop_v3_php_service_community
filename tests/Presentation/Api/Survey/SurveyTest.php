@@ -624,6 +624,15 @@ final class SurveyTest extends BaseTest
         self::assertSame([4, 3, 2], array_column($list, 'nbAnswer'));
     }
 
+    public function testColQuestionSortsATitleWithoutItsAccents(): void
+    {
+        $this->revise(['title' => 'Éclair']);
+
+        $list = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => ['title' => 'asc']]]);
+
+        self::assertSame(['Éclair', 'Question 2', 'Question 3'], array_column($list, 'title'));
+    }
+
     public function testSearchIgnoresAccentsAndCase(): void
     {
         $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => [

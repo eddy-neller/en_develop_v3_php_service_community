@@ -225,6 +225,15 @@ final class PartnerTest extends BaseTest
         yield 'Clicks by default, most clicked first' => [[], ['A renamed partner', 'Partner 2', 'Partner 1']];
     }
 
+    public function testColPartnerSortsATitleWithoutItsAccents(): void
+    {
+        $this->patch(['title' => 'Éclair']);
+
+        $partners = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['order' => ['title' => 'asc']]]);
+
+        self::assertSame(['Éclair', 'Partner 1', 'Partner 2'], array_column($partners, 'title'));
+    }
+
     public static function provideReaders(): Generator
     {
         $published = ['Partner 3', 'Partner 2', 'Partner 1'];

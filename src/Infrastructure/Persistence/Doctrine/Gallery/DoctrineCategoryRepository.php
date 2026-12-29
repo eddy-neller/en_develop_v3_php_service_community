@@ -49,6 +49,7 @@ final readonly class DoctrineCategoryRepository implements CategoryRepositoryInt
 
     /**
      * Les parents sont dans le même résultat : leurs proxys sont déjà chargés, aucune requête de plus.
+     * Triées par slug, et non par titre : la base range « Éclair » et « zebra » après « Zoo ».
      */
     public function findAll(): array
     {
@@ -56,7 +57,7 @@ final readonly class DoctrineCategoryRepository implements CategoryRepositoryInt
         $entities = $this->em->createQueryBuilder()
             ->select('c')
             ->from(CategoryEntity::class, 'c')
-            ->orderBy('c.title', 'ASC')
+            ->orderBy('c.slug', 'ASC')
             ->addOrderBy('c.id', 'ASC')
             ->getQuery()
             ->getResult();

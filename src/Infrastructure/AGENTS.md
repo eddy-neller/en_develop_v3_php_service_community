@@ -410,6 +410,15 @@ Le tri client reste prioritaire ; l'identifiant n'intervient qu'en départage.
 
 ---
 
+## Trier par titre : par le slug
+
+La base (image `postgres:*-alpine`) compare les textes octet par octet, malgré sa collation
+`en_US.utf8` : « Éclair » et « zebra » y passent après « Zoo ». Un titre se trie donc par son slug, sans
+casse ni accents, en SQL (`'title' => 's.slug'`) comme en mémoire. Un texte sans slug (titre d'un
+morceau, pseudo d'un membre) garde cet ordre d'octets.
+
+---
+
 ## Index & contraintes Doctrine
 
 **Do**
