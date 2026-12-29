@@ -48,7 +48,7 @@ final readonly class SiteCollectionProvider implements ProviderInterface
             page: $this->normalizePaginationParameter($filters['page'] ?? null),
             itemsPerPage: $this->normalizePaginationParameter($filters['itemsPerPage'] ?? null),
             orderBy: $this->normalizeOrderBy($filters['order'] ?? null, DisplayListSiteQuery::SORT_FIELDS),
-            published: $this->normalizePublished($filters['published'] ?? null),
+            published: $this->normalizeFlag($filters['published'] ?? null),
             includeUnpublished: $this->security->isGranted('ROLE_ADMIN'),
             search: is_string($search) ? $search : null,
         ));
@@ -66,17 +66,5 @@ final readonly class SiteCollectionProvider implements ProviderInterface
         }
 
         return $items;
-    }
-
-    /**
-     * `true`/`false`/`1`/`0` ; toute autre valeur revient à ne pas filtrer.
-     */
-    private function normalizePublished(mixed $value): ?bool
-    {
-        if (!is_string($value)) {
-            return null;
-        }
-
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
     }
 }

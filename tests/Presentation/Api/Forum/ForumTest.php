@@ -183,6 +183,7 @@ final class ForumTest extends BaseTest
         self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['category' => ForumTestDataSeeder::GAMES_ID, 'includeSubcategories' => 'true']]), 'title'));
         self::assertSame(['Old news'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['closed' => 'true']]), 'title'));
         self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['pinned' => '1']]));
+        self::assertSame(['Old news', 'Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['closed' => '', 'pinned' => '']]), 'title'));
         self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'WÉLC']]), 'title'));
         self::assertSame(['Welcome'], array_column($this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'MEMBER']]), 'title'));
         self::assertSame([], $this->ok(Request::METHOD_GET, self::TOPICS, ['query' => ['q' => 'welcome', 'closed' => 'true']]));

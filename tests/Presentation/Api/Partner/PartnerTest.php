@@ -153,6 +153,8 @@ final class PartnerTest extends BaseTest
         yield 'Another member asking for pending ones' => ['user_member_1', ['published' => 'false'], [], 0, 0];
         yield 'Owner asking for published ones' => [self::OWNER, ['published' => 'true'], $visible, 3, 1];
         yield 'Unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 5, 1];
+        yield 'Empty publication' => ['user_admin', ['published' => ''], $all, 5, 1];
+        yield 'Empty publication, as a visitor' => [null, ['published' => ''], $visible, 3, 1];
 
         // Le premier champ trie, le suivant départage : les publiés d'abord, puis par titre décroissant.
         yield 'Sort on two fields' => ['user_admin', ['order' => ['published' => 'desc', 'title' => 'desc']], [3, 2, 1, 5, 4], 5, 1];

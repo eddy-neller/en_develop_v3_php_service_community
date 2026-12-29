@@ -111,6 +111,8 @@ final class NewsTest extends BaseTest
         yield 'Visitor searching for a pending one' => [null, ['q' => 'winter'], []];
         yield 'Administrator searching for a pending one' => ['user_admin', ['q' => 'winter'], ['Winter sale']];
         yield 'Administrator asking for published ones' => ['user_admin', ['published' => 'true'], self::PUBLISHED];
+        yield 'Administrator sending an empty publication' => ['user_admin', ['published' => ''], ['Winter sale', ...self::PUBLISHED, 'Orphan news']];
+        yield 'Visitor sending an empty publication' => [null, ['published' => ''], self::PUBLISHED];
     }
 
     /**

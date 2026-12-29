@@ -59,16 +59,4 @@ final readonly class TopicCollectionProvider implements ProviderInterface
 
         return array_map($this->presenter->toTopicResource(...), $output->items);
     }
-
-    /**
-     * `true`/`false`/`1`/`0` ; toute autre valeur revient à ne pas filtrer.
-     */
-    private function normalizeFlag(mixed $value): ?bool
-    {
-        if (!is_string($value)) {
-            return null;
-        }
-
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-    }
 }

@@ -590,6 +590,9 @@ final class SurveyTest extends BaseTest
         yield 'Admin sees published ones only' => ['user_admin', ['published' => '1'], $published, 3, 1];
         yield 'Admin sees unpublished ones only' => ['user_admin', ['published' => '0'], [4], 1, 1];
         yield 'Unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 4, 1];
+        yield 'Empty publication' => ['user_admin', ['published' => ''], $all, 4, 1];
+        yield 'Publication made of a space' => ['user_admin', ['published' => ' '], $all, 4, 1];
+        yield 'Empty publication, as a visitor' => [null, ['published' => ''], $published, 3, 1];
         yield 'Publication given as a list' => ['user_admin', ['published' => ['1']], $all, 4, 1];
         yield 'Moderator asks for unpublished ones' => ['user_moder', ['published' => '0'], [], 0, 0];
 

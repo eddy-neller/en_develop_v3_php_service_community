@@ -126,6 +126,7 @@ final class SiteTest extends BaseTest
         yield 'Moderator cannot ask for unpublished sites' => ['user_moder', ['published' => 'false'], $visible, 3, 1];
         yield 'Admin asks for published sites' => ['user_admin', ['published' => 'true'], $visible, 3, 1];
         yield 'Admin sends an unreadable publication' => ['user_admin', ['published' => 'maybe'], $all, 5, 1];
+        yield 'Admin sends an empty publication' => ['user_admin', ['published' => ''], $all, 5, 1];
         yield 'Admin sorts by publication, then by title' => [
             'user_admin', ['order' => ['published' => 'asc', 'title' => 'asc']], [4, 5, 1, 2, 3], 5, 1,
         ];

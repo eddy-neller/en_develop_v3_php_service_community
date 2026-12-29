@@ -35,6 +35,19 @@ trait CollectionParameterNormalizerTrait
     }
 
     /**
+     * `true`/`false`/`1`/`0` ; toute autre valeur revient à ne pas filtrer. Une valeur vide aussi
+     * (`published=`), que `filter_var` lirait comme `false`.
+     */
+    private function normalizeFlag(mixed $value): ?bool
+    {
+        if (!is_string($value) || '' === trim($value)) {
+            return null;
+        }
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    }
+
+    /**
      * Dans l'ordre de la requête : le premier champ trie, les suivants départagent les ex aequo.
      *
      * @param list<string> $allowedFields
