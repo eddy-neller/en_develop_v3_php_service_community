@@ -221,7 +221,7 @@ final class JukeboxTest extends BaseTest
         self::assertSame(['Rock', 'Metal'], array_column($created['ancestors'], 'title'));
 
         $metal = $this->ok(Request::METHOD_GET, $this->category(JukeboxTestDataSeeder::METAL));
-        self::assertSame(['Heavy', 'Thrash'], array_column($metal['children'], 'title'), 'the cached category is purged');
+        self::assertSame(['Heavy', 'Thrash'], array_column($metal['children'], 'title'));
     }
 
     /**
@@ -467,7 +467,7 @@ final class JukeboxTest extends BaseTest
     }
 
     /**
-     * Les fiches sont lues avant, donc en cache : le nouveau nom doit s'y voir quand même.
+     * Dans les fiches voisines aussi. Le cache n'est pas prouvé ici : en test, chaque requête repart à vide.
      */
     public function testARenamedCategoryIsRenamedEverywhereAndFreesItsTitle(): void
     {
@@ -640,8 +640,7 @@ final class JukeboxTest extends BaseTest
     }
 
     /**
-     * Ni page, ni tri, ni recherche : le lecteur reçoit la catégorie entière. Lue avant l'écoute, elle
-     * est en cache : l'écoute s'y voit quand même.
+     * Ni page, ni tri, ni recherche : le lecteur reçoit la catégorie entière.
      */
     public function testAVisitorReadsEverySongOfACategoryTheMostPlayedFirst(): void
     {
@@ -1034,7 +1033,7 @@ final class JukeboxTest extends BaseTest
 
     /**
      * Chaque appel compte une écoute et une seule, quoi que dise le corps, et ne passe pas pour une
-     * correction du morceau. Le morceau est lu avant, donc en cache : l'écoute s'y voit quand même.
+     * correction du morceau.
      */
     public function testAVisitorCountsAListen(): void
     {

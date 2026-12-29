@@ -222,7 +222,7 @@ final class GalleryTest extends BaseTest
         self::assertSame(['Art', 'Painting'], array_column($created['ancestors'], 'title'));
 
         $painting = $this->ok(Request::METHOD_GET, $this->category(GalleryTestDataSeeder::PAINTING));
-        self::assertSame(['Oil', 'Watercolour'], array_column($painting['children'], 'title'), 'the cached category is purged');
+        self::assertSame(['Oil', 'Watercolour'], array_column($painting['children'], 'title'));
     }
 
     /**
@@ -468,7 +468,7 @@ final class GalleryTest extends BaseTest
     }
 
     /**
-     * Les fiches sont lues avant, donc en cache : le nouveau nom doit s'y voir quand même.
+     * Dans les fiches voisines aussi. Le cache n'est pas prouvé ici : en test, chaque requête repart à vide.
      */
     public function testARenamedCategoryIsRenamedEverywhereAndFreesItsTitle(): void
     {
@@ -878,7 +878,7 @@ final class GalleryTest extends BaseTest
 
     /**
      * Chaque appel compte une vue et une seule, quoi que dise le corps, et ne passe pas pour une
-     * correction de l'image. L'image est lue avant, donc en cache : la vue s'y voit quand même.
+     * correction de l'image.
      */
     public function testAVisitorCountsAView(): void
     {
