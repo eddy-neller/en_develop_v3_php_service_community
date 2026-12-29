@@ -120,6 +120,7 @@
 'The parent category does not exist.': 'La catégorie parente n''existe pas.'
 'The parent forum category does not exist.': 'La catégorie parente du forum n''existe pas.'
 'The position must be at least %min%.': 'La position doit être au moins %min%.'
+'The file gives no usable title: please enter one.': 'Le fichier ne donne aucun titre utilisable : veuillez en saisir un.'
 'The song title cannot be empty.': 'Le titre du morceau ne peut pas être vide.'
 'The song title must be at least %min% characters long.': 'Le titre du morceau doit contenir au moins %min% caractères.'
 'The song title must be at most %max% characters long.': 'Le titre du morceau doit contenir au plus %max% caractères.'

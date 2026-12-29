@@ -24,7 +24,7 @@ final class SongUploadInput
     #[Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]
     public ?string $categoryId = null;
 
-    /** Facultatif : vide ou absent, le titre vient des tags du MP3, sinon du nom du fichier. */
+    /** Facultatif : vide ou absent, le titre vient des tags du MP3 s'ils conviennent, sinon du nom du fichier. */
     #[Groups(['jukebox_song:write'])]
     public ?string $title = null;
 }

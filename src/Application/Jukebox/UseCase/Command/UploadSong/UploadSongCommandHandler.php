@@ -26,7 +26,8 @@ use Exception;
  * fichier, puis l'envoyait par une seconde route ; un morceau sans fichier n'a pas de sens ici.
  *
  * Le titre est celui qu'on donne, sinon celui des tags du fichier, sinon le nom du fichier envoyé
- * (le seul qu'affichait l'ancienne API). Il est validé avant le dépôt dans le bucket.
+ * (le seul qu'affichait l'ancienne API). Il est validé avant le dépôt dans le bucket. Un titre donné
+ * qui ne convient pas est refusé ; un tag qui ne convient pas est ignoré, personne ne l'ayant saisi.
  *
  * Le dépôt dans le bucket se fait **hors** transaction : c'est un appel réseau, borné à 30 s, qu'on
  * ne tient pas sous verrou. Il précède le commit, si bien qu'un échec de la transaction laisse un
@@ -89,10 +90,8 @@ final readonly class UploadSongCommandHandler implements CommandHandlerInterface
             return SongTitle::fromString($command->title);
         }
 
-        if (null !== $tagTitle) {
-            return SongTitle::fromString($tagTitle);
-        }
+        $tagged = null !== $tagTitle ? SongTitle::tryFrom($tagTitle) : null;
 
-        return SongTitle::fromFileName($command->fileName ?? '');
+        return $tagged ?? SongTitle::fromFileName($command->fileName ?? '');
     }
 }

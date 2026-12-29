@@ -733,6 +733,11 @@ final class JukeboxTest extends BaseTest
         yield 'Artist only' => ['Name.mp3', ['TPE1' => 'TM Network'], 'Name'];
         yield 'Empty title' => ['Name.mp3', ['TIT2' => '  '], 'Name'];
         yield 'Old encoding' => ['Name.mp3', ['TIT2' => "Caf\xE9"], 'Café'];
+        // Un tag qui ne convient pas est ignoré : l'administrateur ne l'a pas saisi.
+        yield 'Tag too short' => ['Name.mp3', ['TIT2' => 'X'], 'Name'];
+        yield 'Tag too long' => ['Name.mp3', ['TIT2' => str_repeat('a', 200), 'TPE1' => str_repeat('b', 200)], 'Name'];
+        yield 'Tag with a control character' => ['Name.mp3', ['TIT2' => "Get\x07Wild"], 'Name'];
+        yield 'Tag that is not UTF-8' => ['Name.mp3', ['TIT2' => "\x03Caf\xE9"], 'Name'];
         yield 'File name with accents' => ['Éclair.mp3', [], 'Éclair'];
         yield 'File name with several dots' => ['Été.v2.mp3', [], 'Été.v2'];
         yield 'File name with a path' => ['..\\music\\Song.mp3', [], 'Song'];
@@ -751,6 +756,25 @@ final class JukeboxTest extends BaseTest
 
         self::assertSame($expected, $uploaded['title']);
         self::assertMatchesRegularExpression('#/[a-z0-9]{32}\.mp3$#', $uploaded['songUrl']);
+    }
+
+    public static function provideUnusableFileNames(): Generator
+    {
+        yield 'Too short' => ['A.mp3'];
+        yield 'Extension only' => ['.mp3'];
+        yield 'Too long' => [str_repeat('é', 256) . '.mp3'];
+        yield 'Not UTF-8' => ["Caf\xE9.mp3"];
+        yield 'Control character' => ["Get\x07Wild.mp3"];
+    }
+
+    #[DataProvider('provideUnusableFileNames')]
+    public function testAFileWithoutAnyUsableTitleAsksForOne(string $name): void
+    {
+        $upload = $this->upload(['categoryId' => JukeboxTestDataSeeder::JAZZ], self::mp3(['TIT2' => 'X']), $name);
+
+        $this->fails(Request::METHOD_POST, self::SONGS, Response::HTTP_UNPROCESSABLE_ENTITY, $upload, 'user_admin', 'The file gives no usable title: please enter one.');
+        self::assertSame(0, InMemorySongAudioStorage::count(), 'a refused upload leaves nothing in the bucket');
+        self::assertCount(3, $this->ok(Request::METHOD_GET, self::SONGS));
     }
 
     public static function provideRefusedUploads(): Generator
@@ -1160,7 +1184,8 @@ final class JukeboxTest extends BaseTest
 
     /**
      * Un MP3 lisible par getID3 : 100 trames MPEG-1 Layer III silencieuses (≈ 2,6 s), précédées au
-     * besoin d'un tag ID3v2.3 (trames texte, identifiant → valeur).
+     * besoin d'un tag ID3v2.3 (trames texte, identifiant → valeur en ISO-8859-1, ou en UTF-8 précédée
+     * de `\x03`, l'octet qui l'annonce).
      *
      * @param array<string, string> $tags
      */
@@ -1171,7 +1196,7 @@ final class JukeboxTest extends BaseTest
         if ([] !== $tags) {
             $body = '';
             foreach ($tags as $id => $value) {
-                $body .= $id . pack('N', strlen($value) + 1) . "\x00\x00\x00" . $value;
+                $body .= $id . pack('N', strlen(ltrim($value, "\x03")) + 1) . "\x00\x00" . (str_starts_with($value, "\x03") ? $value : "\x00" . $value);
             }
 
             $size = strlen($body);

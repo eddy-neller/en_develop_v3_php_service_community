@@ -19,6 +19,8 @@ final readonly class SongTitle
 
     public const int MAX_LENGTH = 255;
 
+    private const string CONTROL_CHARACTER = '/[^\P{Cc}\t\n\r]/u';
+
     private function __construct(
         private string $value,
     ) {
@@ -46,11 +48,29 @@ final readonly class SongTitle
     }
 
     /**
+     * Un titre lu dans un fichier, que personne n'a saisi : `null` s'il ne peut pas servir. Il n'est
+     * pas passé par l'entrée de l'API, qui refuse les caractères de contrôle et les textes mal encodés.
+     */
+    public static function tryFrom(string $value): ?self
+    {
+        // `false` quand le texte n'est pas en UTF-8, 1 quand il porte un caractère de contrôle.
+        if (0 !== preg_match(self::CONTROL_CHARACTER, $value)) {
+            return null;
+        }
+
+        try {
+            return self::fromString($value);
+        } catch (InvalidSongTitleException) {
+            return null;
+        }
+    }
+
+    /**
      * Le nom du fichier envoyé, sans son extension : le seul titre qu'affichait l'ancienne API.
      */
     public static function fromFileName(string $fileName): self
     {
-        return self::fromString(pathinfo($fileName, PATHINFO_FILENAME));
+        return self::tryFrom(pathinfo($fileName, PATHINFO_FILENAME)) ?? throw InvalidSongTitleException::noneInFile();
     }
 
     public function equals(self $other): bool

@@ -60,6 +60,7 @@ final class UploadSongTest extends TestCase
     {
         yield 'the given title first' => ['Given', 'Tagged', 'file.mp3', 'Given'];
         yield 'then the tags' => [null, 'TM Network - Get Wild', 'file.mp3', 'TM Network - Get Wild'];
+        yield 'a tag that cannot be used is ignored' => [null, 'X', 'Get Wild.mp3', 'Get Wild'];
         yield 'then the file name' => [null, null, 'City Hunter - Without You.mp3', 'City Hunter - Without You'];
     }
 

@@ -26,9 +26,18 @@ final class SongTitleTest extends TestCase
     public function testFromFileNameStillValidatesTheTitle(): void
     {
         $this->expectException(InvalidSongTitleException::class);
-        $this->expectExceptionMessage('The song title cannot be empty.');
+        $this->expectExceptionMessage('The file gives no usable title: please enter one.');
 
         SongTitle::fromFileName('.mp3');
+    }
+
+    public function testTryFromIgnoresATitleThatCannotBeUsed(): void
+    {
+        $this->assertSame('Été', SongTitle::tryFrom(' Été ')?->toString());
+        $this->assertNull(SongTitle::tryFrom('X'));
+        $this->assertNull(SongTitle::tryFrom(str_repeat('a', 256)));
+        $this->assertNull(SongTitle::tryFrom("Get\x07Wild"));
+        $this->assertNull(SongTitle::tryFrom("Caf\xE9"));
     }
 
     public function testBoundsAreAccepted(): void

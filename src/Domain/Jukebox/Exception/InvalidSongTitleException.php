@@ -22,4 +22,9 @@ final class InvalidSongTitleException extends JukeboxDomainException implements 
     {
         return new self('The song title must be at most %max% characters long.', parameters: ['%max%' => $max]);
     }
+
+    public static function noneInFile(): self
+    {
+        return new self('The file gives no usable title: please enter one.');
+    }
 }
