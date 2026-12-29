@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Domain\Portfolio\ValueObject;
 
 use App\Domain\Portfolio\Exception\InvalidSiteUrlException;
+use App\Domain\SharedKernel\Url\AsciiUrl;
 
 /**
  * Adresse du site réalisé : absolue, en http ou https, sur un nom de domaine (pas une IP nue ni
- * `localhost`), comme l'exigeait l'`Assert\Url(requireTld: true)` de l'API en_develop_v2.
+ * `localhost`), accents acceptés, comme l'exigeait l'`Assert\Url(requireTld: true)` de l'API en_develop_v2.
  *
  * Bornes reprises de l'API en_develop_v2.
  */
@@ -43,12 +44,14 @@ final readonly class SiteUrl
             throw InvalidSiteUrlException::tooLong(self::MAX_LENGTH);
         }
 
-        if (false === filter_var($normalized, FILTER_VALIDATE_URL)) {
+        $ascii = AsciiUrl::of($normalized);
+
+        if (false === filter_var($ascii, FILTER_VALIDATE_URL)) {
             throw InvalidSiteUrlException::invalidFormat();
         }
 
-        $scheme = parse_url($normalized, PHP_URL_SCHEME);
-        $host = parse_url($normalized, PHP_URL_HOST);
+        $scheme = parse_url($ascii, PHP_URL_SCHEME);
+        $host = parse_url($ascii, PHP_URL_HOST);
 
         if (
             !in_array(is_string($scheme) ? strtolower($scheme) : null, ['http', 'https'], true)

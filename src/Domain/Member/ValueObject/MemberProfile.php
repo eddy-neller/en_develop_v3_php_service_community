@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Member\ValueObject;
 
 use App\Domain\Member\Exception\InvalidMemberProfileException;
+use App\Domain\SharedKernel\Url\AsciiUrl;
 
 /**
  * Ce qu'un membre dit de lui, repris du `ProfileInfo` de l'ancienne API, **sans la date de
@@ -145,10 +146,11 @@ final readonly class MemberProfile
 
     private static function isWebUrl(string $value): bool
     {
-        $scheme = parse_url($value, PHP_URL_SCHEME);
-        $host = parse_url($value, PHP_URL_HOST);
+        $ascii = AsciiUrl::of($value);
+        $scheme = parse_url($ascii, PHP_URL_SCHEME);
+        $host = parse_url($ascii, PHP_URL_HOST);
 
-        return false !== filter_var($value, FILTER_VALIDATE_URL)
+        return false !== filter_var($ascii, FILTER_VALIDATE_URL)
             && in_array(is_string($scheme) ? strtolower($scheme) : null, ['http', 'https'], true)
             && is_string($host) && str_contains($host, '.');
     }

@@ -23,7 +23,7 @@ final class SitePatchInput
     public ?string $title = null;
 
     #[Groups(['portfolio_site:write'])]
-    #[Assert\Url(requireTld: true)]
+    #[Assert\Url(normalizer: 'trim', requireTld: true)]
     #[Assert\Length(
         min: 10,
         max: 200,

@@ -26,7 +26,7 @@ final class PartnerPostInput
 
     #[Groups(['partner:write'])]
     #[Assert\NotBlank]
-    #[Assert\Url(requireTld: true)]
+    #[Assert\Url(normalizer: 'trim', requireTld: true)]
     #[Assert\Length(
         min: 10,
         max: 100,

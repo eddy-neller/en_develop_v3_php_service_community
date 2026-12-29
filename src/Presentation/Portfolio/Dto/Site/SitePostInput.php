@@ -25,7 +25,7 @@ final class SitePostInput
 
     #[Groups(['portfolio_site:write'])]
     #[Assert\NotBlank]
-    #[Assert\Url(requireTld: true)]
+    #[Assert\Url(normalizer: 'trim', requireTld: true)]
     #[Assert\Length(
         min: 10,
         max: 200,

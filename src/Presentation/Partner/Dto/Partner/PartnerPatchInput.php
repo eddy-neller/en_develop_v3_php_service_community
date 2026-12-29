@@ -24,7 +24,7 @@ final class PartnerPatchInput
     public ?string $title = null;
 
     #[Groups(['partner:write'])]
-    #[Assert\Url(requireTld: true)]
+    #[Assert\Url(normalizer: 'trim', requireTld: true)]
     #[Assert\Length(
         min: 10,
         max: 100,

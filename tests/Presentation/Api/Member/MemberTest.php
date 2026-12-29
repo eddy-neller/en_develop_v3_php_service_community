@@ -287,6 +287,9 @@ final class MemberTest extends BaseTest
         yield 'Spaces around' => [['city' => '  Lyon '], ['city' => 'Lyon'] + $kept];
         yield 'Several lines' => [['signature' => "One\nTwo"], ['signature' => "One\nTwo"] + $kept];
         yield 'Website in capitals, with a query' => [['website' => 'HTTP://EXAMPLE.COM/a?b=1#c'], ['website' => 'HTTP://EXAMPLE.COM/a?b=1#c'] + $kept];
+        yield 'Website with accents' => [['website' => 'https://exämple.com/été'], ['website' => 'https://exämple.com/été'] + $kept];
+        yield 'Website with spaces around' => [['website' => ' https://example.com '], ['website' => 'https://example.com'] + $kept];
+        yield 'Longest city with spaces around' => [['city' => ' ' . $longest['city'] . ' '], ['city' => $longest['city']] + $kept];
         yield 'An empty field is cleared' => [['city' => ''], ['job' => 'Graphiste', 'signature' => 'Bonjour à tous']];
         yield 'A blank field is cleared' => [['city' => '   '], ['job' => 'Graphiste', 'signature' => 'Bonjour à tous']];
         yield 'Everything is cleared' => [['city' => '', 'hobbies' => '', 'job' => '', 'quote' => '', 'signature' => '', 'website' => ''], []];
@@ -324,6 +327,7 @@ final class MemberTest extends BaseTest
         yield 'Null' => [['city' => null, 'website' => null]];
         yield 'Same values' => [['city' => ' Paris ', 'job' => 'Graphiste']];
         yield 'Already empty' => [['hobbies' => '', 'website' => '']];
+        yield 'A blank website clears it' => [['website' => '   ']];
         yield 'What the service decides' => [['username' => 'hack', 'nbForumPost' => 99]];
     }
 
@@ -347,7 +351,7 @@ final class MemberTest extends BaseTest
         }
 
         yield 'Website too long' => [['website' => 'https://example.com/' . str_repeat('a', 81)], $invalid, 'website: This value is too long. It should have 100 characters or less.'];
-        foreach (['not an url', 'example.com', '//example.com', 'ftp://example.com', 'javascript:alert(1)//example.com', 'https://example.com/"><script>'] as $website) {
+        foreach (['not an url', 'example.com', '//example.com', 'ftp://example.com', 'javascript:alert(1)//example.com', 'https://example.com/"><script>', 'https://example.com/a b'] as $website) {
             yield sprintf('Website %s', $website) => [['website' => $website], $invalid, 'website: This value is not a valid URL.'];
         }
 

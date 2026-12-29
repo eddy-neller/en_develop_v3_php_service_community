@@ -698,6 +698,7 @@ final class PartnerTest extends BaseTest
     public static function provideRevisions(): Generator
     {
         yield 'Url' => [['url' => 'https://www.example.com'], ['url' => 'https://www.example.com']];
+        yield 'Url with accents, and spaces around' => [['url' => ' https://www.exämple.com/été '], ['url' => 'https://www.exämple.com/été']];
         yield 'Owner' => [['userAccountId' => self::NAMED_OWNER], ['userAccountId' => self::NAMED_OWNER]];
         yield 'Case of the title, same slug' => [['title' => 'PARTNER 3'], ['title' => 'PARTNER 3']];
         // Un champ traduit est remplacé en entier : la langue omise disparaît.

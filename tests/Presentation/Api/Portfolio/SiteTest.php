@@ -583,6 +583,7 @@ final class SiteTest extends BaseTest
         $description = ['en' => 'Description 3'];
 
         yield 'Url' => [['url' => 'https://www.example.com'], ['url' => 'https://www.example.com']];
+        yield 'Url with accents, and spaces around' => [['url' => ' https://www.exämple.com/été '], ['url' => 'https://www.exämple.com/été']];
         yield 'Date' => [['date' => '2020-02-29'], ['date' => '2020-02-29']];
         yield 'Technology' => [['technologie' => ' Symfony '], ['technologie' => 'Symfony']];
         yield 'Case of the title, same slug' => [['title' => 'SITE 3'], ['title' => 'SITE 3']];
