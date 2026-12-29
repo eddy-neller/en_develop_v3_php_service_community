@@ -794,6 +794,14 @@ final class SiteTest extends BaseTest
         ], $this->userAdmin, 'imageFile: Please upload an image.');
     }
 
+    public function testPostImageIgnoresAnUnknownFieldSentAsAnArray(): void
+    {
+        $options = $this->imageUpload(self::png());
+        $options['extra']['parameters'] = ['foo' => ['a' => 'x']];
+
+        $this->ok(Request::METHOD_POST, self::ITEM . '/image', $options, $this->userAdmin);
+    }
+
     public function testPostImageOfAnUnknownSite(): void
     {
         $this->fails(Request::METHOD_POST, self::UNKNOWN_ITEM . '/image', Response::HTTP_NOT_FOUND, $this->imageUpload(self::png()), $this->userAdmin);

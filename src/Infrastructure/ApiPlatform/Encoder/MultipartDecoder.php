@@ -25,7 +25,12 @@ final class MultipartDecoder implements DecoderInterface
             return null;
         }
 
-        $fields = array_map(static function (string $element) {
+        $fields = array_map(static function (mixed $element): mixed {
+            // `champ[clé]=valeur` : PHP en a déjà fait un tableau.
+            if (!is_string($element)) {
+                return $element;
+            }
+
             // Multipart form values will be encoded in JSON.
             $decoded = json_decode($element, true);
 

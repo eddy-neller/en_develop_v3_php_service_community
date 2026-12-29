@@ -83,8 +83,25 @@ final class MultipartDecoderTest extends TestCase
         $this->assertSame('"baz"', $result['jsonString']);
     }
 
+    /**
+     * `champ[clé]=valeur` arrive déjà en tableau : il n'y a rien à décoder.
+     */
+    public function testDecodeKeepsAFieldSentAsAnArray(): void
+    {
+        $this->requestStack->method('getCurrentRequest')
+            ->willReturn(new Request([], ['title' => ['en' => 'A radio', 'fr' => '["Une radio"]'], 'plain' => 'value']));
+
+        $this->assertSame(
+            ['title' => ['en' => 'A radio', 'fr' => '["Une radio"]'], 'plain' => 'value'],
+            $this->multipartDecoder->decode('data', 'multipart'),
+        );
+    }
+
+    /**
+     * @param string|array<string, string> $field
+     */
     #[DataProvider('provideFieldsWithAControlCharacter')]
-    public function testDecodeRefusesAControlCharacter(string $field): void
+    public function testDecodeRefusesAControlCharacter(string|array $field): void
     {
         $this->requestStack->method('getCurrentRequest')
             ->willReturn(new Request([], ['title' => $field]));
@@ -95,11 +112,12 @@ final class MultipartDecoderTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string|array<string, string>}>
      */
     public static function provideFieldsWithAControlCharacter(): iterable
     {
         yield 'plain field' => ["E\0ddy"];
+        yield 'field sent as an array' => [['fr' => "E\0ddy"]];
         yield 'field encoded in JSON' => ['{"fr":"E\u0000ddy"}'];
     }
 }
