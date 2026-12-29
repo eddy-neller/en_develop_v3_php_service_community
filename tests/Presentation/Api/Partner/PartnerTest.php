@@ -459,6 +459,12 @@ final class PartnerTest extends BaseTest
         ];
         $url = 'https://www.example.com/' . str_repeat('a', 76);
         yield 'Longest url' => [['url' => $url], ['url' => $url]];
+        // Les espaces autour sont retirés : ils ne comptent pas dans la longueur.
+        $spaced = static fn (int $length): string => ' ' . str_repeat('é', $length) . "\n";
+        yield 'Longest texts, with spaces around' => [
+            ['title' => $spaced(100), 'url' => " {$url} ", 'description' => ['en' => $spaced(1000), 'fr' => $spaced(1000)]],
+            ['title' => str_repeat('é', 100), 'url' => $url, 'translations' => ['description' => ['en' => str_repeat('é', 1000), 'fr' => str_repeat('é', 1000)]]],
+        ];
         // Tenus par le serveur : le client ne les choisit pas.
         yield 'Clicks and slug of the client' => [['nbClic' => 999, 'slug' => 'mine'], ['slug' => 'cafe-creme', 'nbClic' => 0]];
     }
@@ -552,7 +558,7 @@ final class PartnerTest extends BaseTest
 
         $refused = [
             'Title too long' => [['title' => str_repeat('a', 101)], 'title: The title must be at most 100 characters long.'],
-            'Blank title' => [['title' => '     '], 'The title cannot be empty.'],
+            'Blank title' => [['title' => '     '], 'title: This value should not be blank.'],
             'Title without a letter or a digit' => [['title' => '!!!'], 'The title or name must contain at least one letter or digit.'],
             // Un membre propose le lien, qui s'affiche sur le site : un `javascript:` s'y exécuterait au clic.
             'Script as url' => [['url' => 'javascript:alert(1)'], 'url: This value is not a valid URL.'],
@@ -561,7 +567,7 @@ final class PartnerTest extends BaseTest
             'Url of an IP address' => [['url' => 'http://192.168.0.1/a'], 'url: This URL is missing a top-level domain.'],
             'Description too short' => [['description' => ['en' => 'A']], 'description[en]: This value is too short.'],
             'Description too long' => [['description' => ['en' => str_repeat('a', 1001)]], 'description[en]: This value is too long.'],
-            'Blank description' => [['description' => ['en' => '     ']], 'The "en" translation cannot be empty.'],
+            'Blank description' => [['description' => ['en' => '     ']], 'description[en]: This value should not be blank.'],
             'Null French description' => [['description' => ['en' => 'A shop.', 'fr' => null]], 'description[fr]: This value should not be blank.'],
             'Description is a list' => [['description' => ['A shop.']], 'description[en]: This field is missing.'],
         ];
@@ -699,6 +705,12 @@ final class PartnerTest extends BaseTest
     {
         yield 'Url' => [['url' => 'https://www.example.com'], ['url' => 'https://www.example.com']];
         yield 'Url with accents, and spaces around' => [['url' => ' https://www.exämple.com/été '], ['url' => 'https://www.exämple.com/été']];
+        $url = 'https://www.example.com/' . str_repeat('a', 76);
+        $text = str_repeat('b', 1000);
+        yield 'Longest texts, with spaces around' => [
+            ['title' => ' ' . str_repeat('b', 100) . ' ', 'url' => " {$url} ", 'description' => ['en' => " {$text}\n", 'fr' => " {$text}\n"]],
+            ['title' => str_repeat('b', 100), 'slug' => str_repeat('b', 100), 'url' => $url, 'description' => $text, 'translations' => ['description' => ['en' => $text, 'fr' => $text]]],
+        ];
         yield 'Owner' => [['userAccountId' => self::NAMED_OWNER], ['userAccountId' => self::NAMED_OWNER]];
         yield 'Case of the title, same slug' => [['title' => 'PARTNER 3'], ['title' => 'PARTNER 3']];
         // Un champ traduit est remplacé en entier : la langue omise disparaît.
@@ -747,7 +759,7 @@ final class PartnerTest extends BaseTest
         $invalid = Response::HTTP_UNPROCESSABLE_ENTITY;
 
         yield 'Empty title' => [['title' => ''], $invalid, 'title: The title must be at least 2 characters long.'];
-        yield 'Blank title' => [['title' => '     '], $invalid, 'The title cannot be empty.'];
+        yield 'Blank title' => [['title' => '     '], $invalid, 'title: The title must be at least 2 characters long.'];
         yield 'Script as url' => [['url' => 'javascript:alert(1)'], $invalid, 'url: This value is not a valid URL.'];
         yield 'Empty url' => [['url' => ''], $invalid, 'url: The url must be at least 10 characters long.'];
         yield 'French description only' => [['description' => ['fr' => 'Un café.']], $invalid, 'description[en]: This field is missing.'];

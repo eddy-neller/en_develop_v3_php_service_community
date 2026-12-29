@@ -8,16 +8,18 @@ use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ. Les
- * intitulés en double se vérifient dans le Domain, sans tenir compte de la casse.
+ * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ.
+ * Comme lui, elles ne comptent pas les espaces autour. Les intitulés en double se vérifient dans le
+ * Domain, sans tenir compte de la casse.
  */
 final class QuestionPostInput
 {
     #[Groups(['survey_question:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 2,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The title must be at least {{ limit }} characters long.',
         maxMessage: 'The title must be at most {{ limit }} characters long.'
     )]
@@ -39,7 +41,7 @@ final class QuestionPostInput
         // `Collection` laisse passer `null`, que le Processor lirait comme une réponse.
         new Assert\NotNull(),
         new Assert\Collection(
-            fields: ['title' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100, minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')]],
+            fields: ['title' => [new Assert\Type('string'), new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(min: 2, max: 100, normalizer: 'trim', minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')]],
             allowExtraFields: false,
         ),
     ])]

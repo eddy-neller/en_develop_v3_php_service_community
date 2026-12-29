@@ -10,26 +10,29 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Bornes du Domain, répétées ici pour rendre toutes les violations d'un coup, champ par champ.
+ * Comme lui, elles ne comptent pas les espaces autour.
  * Une traduction s'écrit `{"en": "…", "fr": "…"}` : l'anglais est obligatoire, le français non.
  */
 final class PartnerPostInput
 {
     #[Groups(['partner:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Length(
         min: 2,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The title must be at least {{ limit }} characters long.',
         maxMessage: 'The title must be at most {{ limit }} characters long.'
     )]
     public string $title;
 
     #[Groups(['partner:write'])]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(normalizer: 'trim')]
     #[Assert\Url(normalizer: 'trim', requireTld: true)]
     #[Assert\Length(
         min: 10,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The url must be at least {{ limit }} characters long.',
         maxMessage: 'The url must be at most {{ limit }} characters long.'
     )]
@@ -40,8 +43,8 @@ final class PartnerPostInput
     #[Assert\NotBlank]
     #[Assert\Collection(
         fields: [
-            'en' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)],
-            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)]),
+            'en' => [new Assert\Type('string'), new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(min: 2, max: 1000, normalizer: 'trim')],
+            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(min: 2, max: 1000, normalizer: 'trim')]),
         ],
         allowExtraFields: false,
     )]

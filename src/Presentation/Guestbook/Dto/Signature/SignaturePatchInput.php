@@ -13,6 +13,7 @@ final class SignaturePatchInput
     #[Assert\Length(
         min: 2,
         max: 40,
+        normalizer: 'trim',
         minMessage: 'The author must be at least {{ limit }} characters long.',
         maxMessage: 'The author must be at most {{ limit }} characters long.'
     )]
@@ -22,6 +23,7 @@ final class SignaturePatchInput
     #[Assert\Length(
         min: 4,
         max: 500,
+        normalizer: 'trim',
         minMessage: 'The message must be at least {{ limit }} characters long.',
         maxMessage: 'The message must be at most {{ limit }} characters long.'
     )]

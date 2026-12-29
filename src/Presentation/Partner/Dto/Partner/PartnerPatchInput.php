@@ -18,6 +18,7 @@ final class PartnerPatchInput
     #[Assert\Length(
         min: 2,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The title must be at least {{ limit }} characters long.',
         maxMessage: 'The title must be at most {{ limit }} characters long.'
     )]
@@ -28,6 +29,7 @@ final class PartnerPatchInput
     #[Assert\Length(
         min: 10,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The url must be at least {{ limit }} characters long.',
         maxMessage: 'The url must be at most {{ limit }} characters long.'
     )]
@@ -37,8 +39,8 @@ final class PartnerPatchInput
     #[Groups(['partner:write'])]
     #[Assert\Collection(
         fields: [
-            'en' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)],
-            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 1000)]),
+            'en' => [new Assert\Type('string'), new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(min: 2, max: 1000, normalizer: 'trim')],
+            'fr' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(min: 2, max: 1000, normalizer: 'trim')]),
         ],
         allowExtraFields: false,
     )]

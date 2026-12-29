@@ -18,6 +18,7 @@ final class QuestionPatchInput
     #[Assert\Length(
         min: 2,
         max: 100,
+        normalizer: 'trim',
         minMessage: 'The title must be at least {{ limit }} characters long.',
         maxMessage: 'The title must be at most {{ limit }} characters long.'
     )]
@@ -41,7 +42,7 @@ final class QuestionPatchInput
         new Assert\Collection(
             fields: [
                 'id' => new Assert\Optional([new Assert\Type('string'), new Assert\NotBlank(allowNull: true), new Assert\Uuid(versions: RouteRequirements::UUID_VERSIONS)]),
-                'title' => [new Assert\Type('string'), new Assert\NotBlank(), new Assert\Length(min: 2, max: 100, minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')],
+                'title' => [new Assert\Type('string'), new Assert\NotBlank(normalizer: 'trim'), new Assert\Length(min: 2, max: 100, normalizer: 'trim', minMessage: 'The answer must be at least {{ limit }} characters long.', maxMessage: 'The answer must be at most {{ limit }} characters long.')],
             ],
             allowExtraFields: false,
         ),

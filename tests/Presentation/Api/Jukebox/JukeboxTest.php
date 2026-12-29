@@ -246,6 +246,11 @@ final class JukeboxTest extends BaseTest
         yield 'Shortest title' => [['title' => 'Ab'], ['title' => 'Ab', 'slug' => 'ab', 'level' => 0]];
         yield 'Longest title' => [['title' => $longest], ['title' => $longest]];
         yield 'Longest description' => [['title' => 'Music', 'description' => str_repeat('é', 1000)], ['description' => str_repeat('é', 1000)]];
+        // Les espaces autour sont retirés : ils ne comptent pas dans la longueur.
+        yield 'Longest texts, with spaces around' => [
+            ['title' => " {$longest} ", 'description' => ' ' . str_repeat('é', 1000) . "\n"],
+            ['title' => $longest, 'description' => str_repeat('é', 1000)],
+        ];
         yield 'Spaces around' => [['title' => '  Music ', 'description' => " About it\n"], ['title' => 'Music', 'slug' => 'music', 'description' => 'About it']];
         yield 'Another alphabet' => [['title' => '東京'], ['title' => '東京', 'slug' => 'dong-jing']];
         yield 'Description on several lines' => [['title' => 'Music', 'description' => "One\nTwo"], ['description' => "One\nTwo"]];
@@ -274,13 +279,13 @@ final class JukeboxTest extends BaseTest
         yield 'Title null' => ['user_admin', ['title' => null], $unreadable, $misformatted];
         yield 'Title is a number' => ['user_admin', ['title' => 12], $unreadable, $misformatted];
         yield 'Title too short' => ['user_admin', ['title' => 'M'], $invalid, 'title: The title must be at least 2 characters long.'];
-        yield 'Title too short without its spaces' => ['user_admin', ['title' => '  a '], $invalid, 'The title must be at least 2 characters long.'];
-        yield 'Title made of spaces' => ['user_admin', ['title' => '   '], $invalid, 'The title cannot be empty.'];
+        yield 'Title too short without its spaces' => ['user_admin', ['title' => '  a '], $invalid, 'title: The title must be at least 2 characters long.'];
+        yield 'Title made of spaces' => ['user_admin', ['title' => '   '], $invalid, 'title: This value should not be blank.'];
         yield 'Title too long' => ['user_admin', ['title' => str_repeat('é', 101)], $invalid, 'title: The title must be at most 100 characters long.'];
         yield 'Title without a letter or a digit' => ['user_admin', ['title' => '???'], $invalid, 'The title or name must contain at least one letter or digit.'];
         yield 'Title with a null character' => ['user_admin', ['title' => "Ab\0c"], $invalid, 'A text cannot contain control characters.'];
         yield 'Description empty' => ['user_admin', ['title' => 'Music', 'description' => ''], $invalid, 'description: The description must be at least 2 characters long.'];
-        yield 'Description made of spaces' => ['user_admin', ['title' => 'Music', 'description' => '    '], $invalid, 'The description must be at least 2 characters long.'];
+        yield 'Description made of spaces' => ['user_admin', ['title' => 'Music', 'description' => '    '], $invalid, 'description: The description must be at least 2 characters long.'];
         yield 'Description too long' => ['user_admin', ['title' => 'Music', 'description' => str_repeat('é', 1001)], $invalid, 'description: The description must be at most 1000 characters long.'];
         yield 'Parent not a uuid' => ['user_admin', ['title' => 'Music', 'parentId' => 'nope'], $invalid, 'parentId: This value is not a valid UUID.'];
         yield 'Parent is a number' => ['user_admin', ['title' => 'Music', 'parentId' => 12], $unreadable, $misformatted];
@@ -367,6 +372,10 @@ final class JukeboxTest extends BaseTest
     {
         yield 'Title' => [['title' => 'Pastel'], ['title' => 'Pastel', 'slug' => 'pastel']];
         yield 'Case of the title' => [['title' => 'HEAVY'], ['title' => 'HEAVY']];
+        yield 'Longest texts, with spaces around' => [
+            ['title' => ' ' . str_repeat('b', 100) . ' ', 'description' => ' ' . str_repeat('é', 1000) . "\n"],
+            ['title' => str_repeat('b', 100), 'slug' => str_repeat('b', 100), 'description' => str_repeat('é', 1000)],
+        ];
         yield 'Description' => [['description' => ' Soft '], ['description' => 'Soft']];
         yield 'Everything' => [
             ['title' => 'Pastel', 'description' => 'Soft', 'parentId' => strtoupper(JukeboxTestDataSeeder::JAZZ)],
@@ -422,11 +431,11 @@ final class JukeboxTest extends BaseTest
         $cycle = 'A category cannot be moved under itself or one of its subcategories.';
 
         yield 'Title empty' => [['title' => ''], $invalid, 'title: The title must be at least 2 characters long.'];
-        yield 'Title made of spaces' => [['title' => '   '], $invalid, 'The title cannot be empty.'];
+        yield 'Title made of spaces' => [['title' => '   '], $invalid, 'title: The title must be at least 2 characters long.'];
         yield 'Title without a letter or a digit' => [['title' => '!!'], $invalid, 'The title or name must contain at least one letter or digit.'];
         yield 'Title is a number' => [['title' => 5], Response::HTTP_BAD_REQUEST, 'The input data is misformatted.'];
         yield 'Description empty' => [['description' => ''], $invalid, 'description: The description must be at least 2 characters long.'];
-        yield 'Description made of spaces' => [['description' => '   '], $invalid, 'The description must be at least 2 characters long.'];
+        yield 'Description made of spaces' => [['description' => '   '], $invalid, 'description: The description must be at least 2 characters long.'];
         yield 'Description too long' => [['description' => str_repeat('a', 1001)], $invalid, 'description: The description must be at most 1000 characters long.'];
         yield 'Parent is a number' => [['parentId' => 5], Response::HTTP_BAD_REQUEST, 'The input data is misformatted.'];
         yield 'Under itself' => [['parentId' => JukeboxTestDataSeeder::METAL], $invalid, $cycle];

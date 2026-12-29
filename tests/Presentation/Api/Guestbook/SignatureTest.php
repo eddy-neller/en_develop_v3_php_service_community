@@ -233,6 +233,8 @@ final class SignatureTest extends BaseTest
         $author = str_repeat('é', 40);
         $message = str_repeat('é', 500);
         yield 'Longest texts, with accents' => [['auteur' => $author, 'message' => $message], $author, $message];
+        // Les espaces autour sont retirés : ils ne comptent pas dans la longueur.
+        yield 'Longest texts, with spaces around' => [['auteur' => " {$author} ", 'message' => " {$message}\n"], $author, $message];
         yield 'Spaces around, line break inside' => [
             ['auteur' => 'Eddy', 'message' => "  Bravo\npour le site  "], 'Eddy', "Bravo\npour le site",
         ];
@@ -278,7 +280,7 @@ final class SignatureTest extends BaseTest
     public static function provideFrenchRefusals(): Generator
     {
         yield 'Validation' => ['E', "auteur: L'auteur doit contenir au moins 2 caractères."];
-        yield 'Domain' => ['     ', "L'auteur ne peut pas être vide."];
+        yield 'Domain' => ["Ed\0dy", 'Un texte ne peut pas contenir de caractères de contrôle.'];
     }
 
     #[DataProvider('provideRefusedPosts')]
@@ -329,27 +331,25 @@ final class SignatureTest extends BaseTest
             Response::HTTP_UNPROCESSABLE_ENTITY,
             'message: The message must be at most 500 characters long.',
         ];
-        // La longueur est vérifiée avant le trim par le DTO : c'est le Domain qui refuse une
-        // signature faite d'espaces.
         yield 'Blank author' => [
             ['json' => ['auteur' => '     ', 'message' => 'Bravo pour le site']],
             Response::HTTP_UNPROCESSABLE_ENTITY,
-            'The author cannot be empty.',
+            'auteur: This value should not be blank.',
         ];
         yield 'Blank message' => [
             ['json' => ['auteur' => 'Eddy', 'message' => '      ']],
             Response::HTTP_UNPROCESSABLE_ENTITY,
-            'The message cannot be empty.',
+            'message: This value should not be blank.',
         ];
         yield 'Author too short without its spaces' => [
             ['json' => ['auteur' => 'E    ', 'message' => 'Bravo pour le site']],
             Response::HTTP_UNPROCESSABLE_ENTITY,
-            'The author must be at least 2 characters long.',
+            'auteur: The author must be at least 2 characters long.',
         ];
         yield 'Message too short without its spaces' => [
             ['json' => ['auteur' => 'Eddy', 'message' => ' abc ']],
             Response::HTTP_UNPROCESSABLE_ENTITY,
-            'The message must be at least 4 characters long.',
+            'message: The message must be at least 4 characters long.',
         ];
         yield 'No author' => [
             ['json' => ['message' => 'Bravo pour le site']],
@@ -439,6 +439,9 @@ final class SignatureTest extends BaseTest
     {
         yield 'Author' => [['auteur' => '  Marie  '], 'Marie', SignatureTestDataSeeder::ANCHOR_MESSAGE];
         yield 'Message' => [['message' => 'Corrigé'], SignatureTestDataSeeder::ANCHOR_AUTHOR, 'Corrigé'];
+        $author = str_repeat('é', 40);
+        $message = str_repeat('é', 500);
+        yield 'Longest texts, with spaces around' => [['auteur' => " {$author} ", 'message' => " {$message}\n"], $author, $message];
         yield 'Both' => [['auteur' => 'Marie', 'message' => 'Corrigé'], 'Marie', 'Corrigé'];
     }
 
@@ -518,7 +521,7 @@ final class SignatureTest extends BaseTest
         yield 'Blank author' => [
             $moder + ['json' => ['auteur' => '     ']],
             Response::HTTP_UNPROCESSABLE_ENTITY,
-            'The author cannot be empty.',
+            'auteur: The author must be at least 2 characters long.',
         ];
         yield 'Message is not a string' => [
             $moder + ['json' => ['message' => ['Corrigé']]],

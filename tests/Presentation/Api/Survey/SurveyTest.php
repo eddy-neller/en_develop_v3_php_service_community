@@ -705,6 +705,13 @@ final class SurveyTest extends BaseTest
 
         yield 'Spaces around are removed' => [['title' => '  Un titre  '] + $list(' PHP ', "\tGo\n"), 'Un titre', 'un-titre', ['PHP', 'Go']];
         yield 'Longest title, counted in characters' => [['title' => str_repeat('é', 100)], str_repeat('é', 100), str_repeat('e', 100), ['PHP', 'Python']];
+        // Les espaces autour sont retirés : ils ne comptent pas dans la longueur.
+        yield 'Longest texts, with spaces around' => [
+            ['title' => ' ' . str_repeat('é', 100) . ' '] + $list(' ' . str_repeat('b', 100) . "\n", 'Go'),
+            str_repeat('é', 100),
+            str_repeat('e', 100),
+            [str_repeat('b', 100), 'Go'],
+        ];
         yield 'Shortest title' => [['title' => 'Où'], 'Où', 'ou', ['PHP', 'Python']];
         yield 'Longest and shortest answers' => [$list(str_repeat('é', 100), 'ab'), $title, $slug, [str_repeat('é', 100), 'ab']];
         yield 'Eight answers' => [$list(...$eight), $title, $slug, $eight];
@@ -735,8 +742,8 @@ final class SurveyTest extends BaseTest
         $python = ['title' => 'Python'];
         $answer = static fn (mixed $title): array => ['answers' => [['title' => $title], $python]];
 
-        yield 'Title made of spaces' => [['title' => '    '], $invalid, 'The title cannot be empty.'];
-        yield 'Title too short without its spaces' => [['title' => '  a  '], $invalid, 'The title must be at least 2 characters long.'];
+        yield 'Title made of spaces' => [['title' => '    '], $invalid, 'title: This value should not be blank.'];
+        yield 'Title too short without its spaces' => [['title' => '  a  '], $invalid, 'title: The title must be at least 2 characters long.'];
         yield 'Title too long' => [['title' => str_repeat('é', 101)], $invalid, 'title: The title must be at most 100 characters long.'];
         yield 'Title without a letter or a digit' => [['title' => '???'], $invalid, 'The title or name must contain at least one letter or digit.'];
         yield 'Title with a null character' => [['title' => "Ab\0cd"], $invalid, 'A text cannot contain control characters.'];
@@ -757,8 +764,8 @@ final class SurveyTest extends BaseTest
         yield 'Answer title empty' => [$answer(''), $invalid, 'answers[0][title]: This value should not be blank.'];
         yield 'Answer title is a number' => [$answer(12), $invalid, 'answers[0][title]: This value should be of type string.'];
         yield 'Answer title is a list' => [$answer(['PHP']), $invalid, 'answers[0][title]: This value should be of type string.'];
-        yield 'Answer made of spaces' => [$answer('   '), $invalid, 'The answer cannot be empty.'];
-        yield 'Answer too short without its spaces' => [$answer(' a '), $invalid, 'The answer must be at least 2 characters long.'];
+        yield 'Answer made of spaces' => [$answer('   '), $invalid, 'answers[0][title]: This value should not be blank.'];
+        yield 'Answer too short without its spaces' => [$answer(' a '), $invalid, 'answers[0][title]: The answer must be at least 2 characters long.'];
         yield 'Answer too long' => [$answer(str_repeat('é', 101)), $invalid, 'answers[0][title]: The answer must be at most 100 characters long.'];
         yield 'Answer with a null character' => [$answer("P\0HP"), $invalid, 'A text cannot contain control characters.'];
         yield 'Answer with an identifier' => [
@@ -827,6 +834,12 @@ final class SurveyTest extends BaseTest
         yield 'Computed fields are ignored' => [['nbVote' => 0, 'nbAnswer' => 0, 'slug' => 'autre', 'createdAt' => '2000-01-01']];
     }
 
+    public function testTheSpacesAroundTheLongestCorrectedTitleAreRemoved(): void
+    {
+        self::assertSame(str_repeat('é', 100), $this->revise(['title' => ' ' . str_repeat('é', 100) . "\n"])['title']);
+        self::assertSame(str_repeat('é', 100), $this->ok(Request::METHOD_GET, self::ITEM)['title']);
+    }
+
     /**
      * @param list<array<string, string|null>> $answers
      * @param list<string>                     $expected
@@ -858,6 +871,11 @@ final class SurveyTest extends BaseTest
         $no = SurveyTestDataSeeder::UNVOTED_NO;
 
         yield 'Reordered' => [[['id' => $no, 'title' => 'Non'], ['id' => $yes, 'title' => 'Oui']], ['Non', 'Oui'], [$no, $yes]];
+        yield 'Longest answers, with spaces around' => [
+            [['id' => $yes, 'title' => ' ' . str_repeat('é', 100) . ' '], ['title' => str_repeat('b', 100) . "\n"]],
+            [str_repeat('é', 100), str_repeat('b', 100)],
+            [$yes, null],
+        ];
         yield 'Titles swapped' => [[['id' => $yes, 'title' => 'Non'], ['id' => $no, 'title' => 'Oui']], ['Non', 'Oui'], [$yes, $no]];
         yield 'Case changed' => [[['id' => $yes, 'title' => 'OUI'], ['id' => $no, 'title' => 'Non']], ['OUI', 'Non'], [$yes, $no]];
         yield 'One inserted in the middle' => [
@@ -918,7 +936,7 @@ final class SurveyTest extends BaseTest
             'A survey question already has this title.',
         ];
         yield 'Title empty' => [self::ITEM, ['title' => ''], $invalid, 'title: The title must be at least 2 characters long.'];
-        yield 'Title made of spaces' => [self::ITEM, ['title' => '   '], $invalid, 'The title cannot be empty.'];
+        yield 'Title made of spaces' => [self::ITEM, ['title' => '   '], $invalid, 'title: The title must be at least 2 characters long.'];
         yield 'Title without a letter or a digit' => [self::ITEM, ['title' => '???'], $invalid, 'The title or name must contain at least one letter or digit.'];
         yield 'Publication is a text' => [self::ITEM, ['published' => 'no'], Response::HTTP_BAD_REQUEST, 'The input data is misformatted.'];
         yield 'No answer left' => [self::UNVOTED_ITEM, ['answers' => []], $invalid, 'answers: A question must have at least 2 answers.'];

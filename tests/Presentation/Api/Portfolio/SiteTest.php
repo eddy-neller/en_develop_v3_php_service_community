@@ -392,6 +392,22 @@ final class SiteTest extends BaseTest
             $longest + ['role' => ['en' => str_repeat('é', 200)], 'description' => ['en' => str_repeat('é', 1000)]],
             ['title' => $longest['title'], 'role' => str_repeat('é', 200), 'technologie' => $longest['technologie'], 'description' => str_repeat('é', 1000)],
         ];
+        // Les espaces autour sont retirés : ils ne comptent pas dans la longueur.
+        $spaced = static fn (int $length): string => ' ' . str_repeat('é', $length) . "\n";
+        $url = 'https://www.example.com/' . str_repeat('a', 176);
+        yield 'Longest texts, with spaces around' => [
+            [
+                'title' => $spaced(100),
+                'url' => " {$url} ",
+                'technologie' => $spaced(200),
+                'role' => ['en' => $spaced(200), 'fr' => $spaced(200)],
+                'description' => ['en' => $spaced(1000), 'fr' => $spaced(1000)],
+            ],
+            ['title' => $longest['title'], 'url' => $url, 'technologie' => $longest['technologie'], 'translations' => [
+                'role' => ['en' => str_repeat('é', 200), 'fr' => str_repeat('é', 200)],
+                'description' => ['en' => str_repeat('é', 1000), 'fr' => str_repeat('é', 1000)],
+            ]],
+        ];
         yield 'Url with a port, a query and a fragment' => [
             ['url' => 'http://www.example.com:8080/a?b=c#d'], ['url' => 'http://www.example.com:8080/a?b=c#d'],
         ];
@@ -494,13 +510,13 @@ final class SiteTest extends BaseTest
 
         $refused = [
             'Title too long' => [['title' => str_repeat('a', 101)], 'title: The title must be at most 100 characters long.'],
-            'Blank title' => [['title' => '     '], 'The title cannot be empty.'],
+            'Blank title' => [['title' => '     '], 'title: This value should not be blank.'],
             'Title without a letter or a digit' => [['title' => '🎉🎉🎉'], 'The title or name must contain at least one letter or digit.'],
-            'Blank technology' => [['technologie' => '     '], 'The technology cannot be empty.'],
+            'Blank technology' => [['technologie' => '     '], 'technologie: This value should not be blank.'],
             'Technology too short' => [['technologie' => 'C'], 'technologie: The technology must be at least 2 characters long.'],
             'Technology too long' => [['technologie' => str_repeat('a', 201)], 'technologie: The technology must be at most 200 characters long.'],
             'Role too short' => [['role' => ['en' => 'D']], 'role[en]: This value is too short.'],
-            'Role too short without its spaces' => [['role' => ['en' => 'D   ']], 'The "en" role must be at least 2 characters long.'],
+            'Role too short without its spaces' => [['role' => ['en' => 'D   ']], 'role[en]: This value is too short.'],
             'Role too long' => [['role' => ['en' => str_repeat('a', 201)]], 'role[en]: This value is too long.'],
             'Role is a list' => [['role' => ['Developer']], 'role[en]: This field is missing.'],
             'Role of a language is a list' => [['role' => ['en' => ['Developer']]], 'role[en]: This value should be of type string.'],
@@ -508,7 +524,7 @@ final class SiteTest extends BaseTest
             'French role is a number' => [['role' => ['en' => 'Developer', 'fr' => 1.55]], 'role[fr]: This value should be of type string.'],
             'Description is a number' => [['description' => ['en' => 12]], 'description[en]: This value should be of type string.'],
             'Null French role' => [['role' => ['en' => 'Developer', 'fr' => null]], 'role[fr]: This value should not be blank.'],
-            'Blank French role' => [['role' => ['en' => 'Developer', 'fr' => '    ']], 'The "fr" translation cannot be empty.'],
+            'Blank French role' => [['role' => ['en' => 'Developer', 'fr' => '    ']], 'role[fr]: This value should not be blank.'],
             'Description too long' => [['description' => ['en' => str_repeat('a', 1001)]], 'description[en]: This value is too long.'],
             // Le lien s'affiche sur le site : un `javascript:` s'y exécuterait au clic.
             'Script as url' => [['url' => 'javascript:alert(1)'], 'url: This value is not a valid URL.'],
@@ -584,6 +600,27 @@ final class SiteTest extends BaseTest
 
         yield 'Url' => [['url' => 'https://www.example.com'], ['url' => 'https://www.example.com']];
         yield 'Url with accents, and spaces around' => [['url' => ' https://www.exämple.com/été '], ['url' => 'https://www.exämple.com/été']];
+        $url = 'https://www.example.com/' . str_repeat('a', 176);
+        $short = str_repeat('b', 200);
+        $long = str_repeat('b', 1000);
+        yield 'Longest texts, with spaces around' => [
+            [
+                'title' => ' ' . str_repeat('b', 100) . ' ',
+                'url' => " {$url} ",
+                'technologie' => " {$short} ",
+                'role' => ['en' => " {$short} ", 'fr' => " {$short} "],
+                'description' => ['en' => " {$long}\n", 'fr' => " {$long}\n"],
+            ],
+            [
+                'title' => str_repeat('b', 100),
+                'slug' => str_repeat('b', 100),
+                'url' => $url,
+                'technologie' => $short,
+                'role' => $short,
+                'description' => $long,
+                'translations' => ['role' => ['en' => $short, 'fr' => $short], 'description' => ['en' => $long, 'fr' => $long]],
+            ],
+        ];
         yield 'Date' => [['date' => '2020-02-29'], ['date' => '2020-02-29']];
         yield 'Technology' => [['technologie' => ' Symfony '], ['technologie' => 'Symfony']];
         yield 'Case of the title, same slug' => [['title' => 'SITE 3'], ['title' => 'SITE 3']];
@@ -660,7 +697,7 @@ final class SiteTest extends BaseTest
 
         yield 'Member' => [['auth_bearer' => self::PLACEHOLDERS['TOKENS']['MEMBER']], Response::HTTP_FORBIDDEN, null];
         yield 'Empty title' => [$admin + ['json' => ['title' => '']], $unprocessable, 'title: The title must be at least 2 characters long.'];
-        yield 'Blank title' => [$admin + ['json' => ['title' => '     ']], $unprocessable, 'The title cannot be empty.'];
+        yield 'Blank title' => [$admin + ['json' => ['title' => '     ']], $unprocessable, 'title: The title must be at least 2 characters long.'];
         yield 'Invalid url' => [$admin + ['json' => ['url' => 'javascript:alert(1)']], $unprocessable, 'url: This value is not a valid URL.'];
         yield 'Invalid date' => [$admin + ['json' => ['date' => '2021-02-29']], $unprocessable, 'date: This value is not a valid date.'];
         yield 'Empty date' => [$admin + ['json' => ['date' => '']], $unprocessable, 'is not a valid YYYY-MM-DD date.'];
