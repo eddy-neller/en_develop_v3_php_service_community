@@ -21,6 +21,10 @@ final class TextSearchTest extends TestCase
         yield 'accented, whatever the case' => ['NOËL', ['Noël - Local'], true];
         yield 'without its accents' => ['annee 70', ['Année 70'], true];
         yield 'with an accent the text lacks' => ['pàysage', ['Paysage'], true];
+        yield 'a ligature as two letters' => ['OEUVRE', ["Chef-d'œuvre"], true];
+        yield 'two letters as a ligature' => ['cœx', ['Coexister'], true];
+        yield 'an accented ligature' => ['aegir', ['Ǽgir'], true];
+        yield 'one letter of a ligature is not enough' => ['cour', ['Cœur'], false];
         yield 'symbols' => ['r&b', ['Rap - R&B'], true];
         yield 'in another of the texts' => ['foret', ['Paysage', 'En forêt'], true];
         yield 'in none of them' => ['manga', ['Paysage', null], false];

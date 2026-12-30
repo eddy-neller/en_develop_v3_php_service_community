@@ -647,6 +647,22 @@ final class SurveyTest extends BaseTest
         }
     }
 
+    public function testSearchFindsALigatureAndItsTwoLetters(): void
+    {
+        $this->ok(Request::METHOD_POST, self::URL_API_OPE, ['json' => [
+            'title' => 'Votre œuvre préférée ?',
+            'answers' => [['title' => 'Ægir'], ['title' => 'Coexister']],
+            'published' => true,
+        ]], 'user_admin', Response::HTTP_CREATED);
+
+        foreach (['oeuvre', 'ŒUVRE', 'AEGIR', 'æg', 'cœx'] as $search) {
+            $list = $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => $search]]);
+            self::assertSame(['Votre œuvre préférée ?'], array_column($list, 'title'), $search);
+        }
+
+        self::assertSame([], $this->ok(Request::METHOD_GET, self::URL_API_OPE, ['query' => ['q' => 'ouvre']]));
+    }
+
     /**
      * Le statut de publication ne dit rien à qui ne voit que des questions publiées.
      */

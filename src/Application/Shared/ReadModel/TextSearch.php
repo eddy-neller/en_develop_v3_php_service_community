@@ -12,6 +12,9 @@ use Normalizer;
  */
 final readonly class TextSearch
 {
+    /** « coeur » trouve « cœur », et l'inverse. */
+    private const array LIGATURES = ['œ' => 'oe', 'æ' => 'ae'];
+
     private function __construct(
         private string $text,
     ) {
@@ -35,6 +38,8 @@ final readonly class TextSearch
      */
     private static function fold(string $text): string
     {
-        return mb_strtolower((string) preg_replace('/[\x{0300}-\x{036f}]/u', '', (string) Normalizer::normalize($text, Normalizer::FORM_D)));
+        $unaccented = (string) preg_replace('/[\x{0300}-\x{036f}]/u', '', (string) Normalizer::normalize($text, Normalizer::FORM_D));
+
+        return strtr(mb_strtolower($unaccented), self::LIGATURES);
     }
 }

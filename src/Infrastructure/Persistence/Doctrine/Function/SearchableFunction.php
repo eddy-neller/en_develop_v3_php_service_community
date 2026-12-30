@@ -14,7 +14,8 @@ use Doctrine\ORM\Query\TokenType;
  * `SEARCHABLE(texte)` : le texte sans accents ni majuscules, à appliquer des deux côtés d'un `LIKE`, ou
  * dans un tri.
  * `normalize()` sépare chaque lettre de ses accents, que l'expression retire : PostgreSQL le fait
- * sans l'extension `unaccent`.
+ * sans l'extension `unaccent`. « œ » et « æ » n'ont pas d'accent à retirer : ils s'écrivent en deux
+ * lettres, et « coeur » trouve « cœur » comme l'inverse.
  */
 final class SearchableFunction extends FunctionNode
 {
@@ -23,7 +24,7 @@ final class SearchableFunction extends FunctionNode
     public function getSql(SqlWalker $sqlWalker): string
     {
         return sprintf(
-            "LOWER(REGEXP_REPLACE(NORMALIZE(%s, NFD), '[\\u0300-\\u036f]', '', 'g'))",
+            "REPLACE(REPLACE(LOWER(REGEXP_REPLACE(NORMALIZE(%s, NFD), '[\\u0300-\\u036f]', '', 'g')), 'œ', 'oe'), 'æ', 'ae')",
             $sqlWalker->walkStringPrimary($this->text),
         );
     }
