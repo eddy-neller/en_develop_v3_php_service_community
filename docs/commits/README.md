@@ -324,3 +324,9 @@ Chaque page décrit le code **au moment du commit**. Pour l'état actuel, le cod
 | 18:49 | [Corriger ce que couvre la recherche des sujets](2026-12-29-1849-correct-what-the-search-of-the-topics-covers.md) `7787516` | Documentation : aussi le pseudo de l'auteur. |
 | 18:54 | [Ignorer les espaces autour des textes de six modules](2026-12-29-1854-ignore-the-spaces-around-the-texts-of-six-modules.md) `8cc5f83` | La fin de la série : livre d'or, sondages, galerie, jukebox, partenaires, sites. |
 | 21:27 | [Ne laisser aucun fichier orphelin quand plusieurs sont envoyés à la fois](2026-12-29-2127-leave-no-file-behind-when-several-are-sent-at-once.md) `d606e9f` | Deux envois simultanés remplaçaient la même image ; l'un des nouveaux fichiers restait pour toujours. |
+
+### Mercredi 30 décembre 2026
+
+| Heure | Commit | Ce qu'il change |
+|---|---|---|
+| 19:37 | [Trouver « cœur » en tapant « coeur »](2026-12-30-1937-find-and-oe-with-either-spelling.md) `584521f` | Et l'inverse, dans toutes les recherches. |

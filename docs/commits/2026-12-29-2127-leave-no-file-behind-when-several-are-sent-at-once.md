@@ -63,4 +63,4 @@ le produit porte un numéro de version. Le second envoi n'attend pas, il est ref
 
 ---
 
-[← précédent](2026-12-29-1854-ignore-the-spaces-around-the-texts-of-six-modules.md) · [index](README.md)
+[← précédent](2026-12-29-1854-ignore-the-spaces-around-the-texts-of-six-modules.md) · [index](README.md) · [suivant →](2026-12-30-1937-find-and-oe-with-either-spelling.md)
