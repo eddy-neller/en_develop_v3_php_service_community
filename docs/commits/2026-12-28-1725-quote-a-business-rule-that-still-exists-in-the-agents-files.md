@@ -13,4 +13,4 @@ La règle elle-même ne change pas.
 
 ---
 
-[index](README.md) · [suivant →](2026-12-28-1747-replace-the-shop-examples-of-the-docs-with-this-services-own.md)
+[← précédent](2026-12-27-1702-document-how-to-tighten-a-value-object-limit.md) · [index](README.md) · [suivant →](2026-12-28-1747-replace-the-shop-examples-of-the-docs-with-this-services-own.md)
